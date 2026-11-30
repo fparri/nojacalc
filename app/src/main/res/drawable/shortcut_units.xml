@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icona della scorciatoia "Unità": cerchio con il colore dell'app e un righello in diagonale. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:fillColor="@color/ic_launcher_background"
+        android:pathData="M24,0a24,24 0,1 1,0 48a24,24 0,1 1,0 -48z" />
+    <group
+        android:pivotX="24"
+        android:pivotY="24"
+        android:rotation="-45">
+        <path
+            android:pathData="M10,19H38V29H10Z"
+            android:strokeWidth="2"
+            android:strokeColor="@color/ic_launcher_foreground"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M15,19V24M19.5,19V22M24,19V25M28.5,19V22M33,19V24"
+            android:strokeWidth="1.8"
+            android:strokeColor="@color/ic_launcher_foreground"
+            android:strokeLineCap="round" />
+    </group>
+</vector>

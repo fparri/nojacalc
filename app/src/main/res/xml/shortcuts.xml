@@ -18,23 +18,23 @@
     </shortcut>
     <shortcut
         android:enabled="true"
-        android:icon="@drawable/shortcut_statistics"
-        android:shortcutId="statistics"
-        android:shortcutLongLabel="@string/statistics"
-        android:shortcutShortLabel="@string/shortcut_statistics_short">
-        <intent
-            android:action="io.github.calcolatrice.action.STATISTICS"
-            android:targetClass="io.github.calcolatrice.MainActivity"
-            android:targetPackage="io.github.calcolatrice" />
-    </shortcut>
-    <shortcut
-        android:enabled="true"
         android:icon="@drawable/shortcut_functions"
         android:shortcutId="functions"
         android:shortcutLongLabel="@string/functions"
         android:shortcutShortLabel="@string/shortcut_functions_short">
         <intent
             android:action="io.github.calcolatrice.action.FUNCTIONS"
+            android:targetClass="io.github.calcolatrice.MainActivity"
+            android:targetPackage="io.github.calcolatrice" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/shortcut_units"
+        android:shortcutId="units"
+        android:shortcutLongLabel="@string/units"
+        android:shortcutShortLabel="@string/shortcut_units_short">
+        <intent
+            android:action="io.github.calcolatrice.action.UNITS"
             android:targetClass="io.github.calcolatrice.MainActivity"
             android:targetPackage="io.github.calcolatrice" />
     </shortcut>

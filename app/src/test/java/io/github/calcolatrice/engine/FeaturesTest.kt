@@ -201,4 +201,14 @@ class FeaturesTest {
         assertEquals("0,33", f.value(n("0.333333"), asFraction = false))
         assertEquals("3/4", f.value(n("0.75"), asFraction = true))
     }
+
+    @Test
+    fun deepNestingIsAnErrorNotACrash() {
+        val deep = "(".repeat(5000) + "1" + ")".repeat(5000)
+        assertEquals(EvalResult.Failure(CalcError.TOO_COMPLEX), evaluate(deep, AngleUnit.DEGREES))
+        val minus = "-".repeat(5000) + "1"
+        assertEquals(EvalResult.Failure(CalcError.TOO_COMPLEX), evaluate(minus, AngleUnit.DEGREES))
+        // Un annidamento da quaderno funziona.
+        assertEquals("1", ResultFormatter.toInternal((evaluate("(".repeat(40) + "1" + ")".repeat(40), AngleUnit.DEGREES) as EvalResult.Success).value))
+    }
 }

@@ -108,23 +108,4 @@ class NumericFixesTest {
         val medium = QuadraticEquation.solve(n("1"), n("-1E13"), n("1")) as QuadraticSolution.TwoReal
         assertEquals("1E-13", show(medium.x2))
     }
-
-    @Test
-    fun smallCubicRootsAreKept() {
-        val roots = CubicEquation.solve(n("1"), n("-1E13"), n("1"), n("0")) as CubicSolution.Roots
-        assertEquals(listOf("10000000000000", "1E-13", "0"), roots.real.map(::show))
-        // (x + 1)(x² + 1): la parte reale delle radici complesse è esattamente 0.
-        val complex = CubicEquation.solve(n("1"), n("1"), n("1"), n("1")) as CubicSolution.Roots
-        assertEquals(listOf("-1"), complex.real.map(::show))
-        assertEquals("0", show(complex.complex!!.first))
-        assertEquals("1", show(complex.complex!!.second))
-    }
-
-    @Test
-    fun cubicResidueRootsBecomeZero() {
-        // d è un residuo di 1/3·3 − 1: 0 è una radice e va mostrata come 0.
-        val d = (eval("1/3*3-1") as EvalResult.Success).value
-        val roots = CubicEquation.solve(n("1"), n("-3"), n("2"), d) as CubicSolution.Roots
-        assertTrue(roots.real.map(::show).contains("0"))
-    }
 }

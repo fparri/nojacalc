@@ -6,7 +6,8 @@ import java.math.BigDecimal
 enum class AngleUnit { DEGREES, RADIANS }
 
 /** Errori che possono emergere dalla valutazione di un'espressione. */
-enum class CalcError { DIVISION_BY_ZERO, UNDEFINED, OVERFLOW, SYNTAX, NO_SOLUTION }
+/** Errori di calcolo. [TOO_COMPLEX]: troppi livelli annidati (parentesi, frazioni, funzioni). */
+enum class CalcError { DIVISION_BY_ZERO, UNDEFINED, OVERFLOW, SYNTAX, NO_SOLUTION, TOO_COMPLEX, NOT_RATIONAL, REMAINDER }
 
 /**
  * Variabili utilizzabili nelle espressioni, come sulle calcolatrici scientifiche.
@@ -30,7 +31,7 @@ internal class CalcException(val error: CalcError) : RuntimeException(error.name
  * - costanti `π`, `e` e `@` (risultato precedente, "Ans"); variabili `A B C D X Y M` (valore 0 se non definite)
  * - `√` (radice quadrata, prefisso) e funzioni `sin( cos( tan( asin( acos( atan( ln( log(`
  * - funzioni con più argomenti separati da `;`: `log(b;x)` (logaritmo in base b), `root(n;x)`, `ncr(n;k)`,
- *   `npr(n;k)`, `gcd(a;b;…)`, `lcm(a;b;…)`, `binp(n;p;k)`, `binc(n;p;k)`, `normc(a;b)` e `normc(a;b;μ;σ)`;
+ *   `npr(n;k)`, `gcd(a;b;…)` e `lcm(a;b;…)`;
  *   inoltre `abs(`
  *
  * `√` si applica solo all'operando che lo segue: `√9! = (√9)!`, `√4^2 = (√4)^2`.
@@ -75,7 +76,7 @@ internal sealed interface Token {
 internal object Tokenizer {
     /** Nomi delle funzioni, dal più lungo al più corto (così "asin" ha la precedenza su "sin"). */
     val FUNCTIONS = listOf(
-        "normc", "asin", "acos", "atan", "root", "binp", "binc",
+        "asin", "acos", "atan", "root",
         "sin", "cos", "tan", "abs", "ncr", "npr", "gcd", "lcm", "log", "ln",
     )
 
@@ -85,14 +86,30 @@ internal object Tokenizer {
             "log" -> 1..2
             "root", "ncr", "npr" -> 2..2
             "gcd", "lcm" -> 2..Int.MAX_VALUE
-            "binp", "binc" -> 3..3
-            "normc" -> 2..4
             else -> 1..1
         }
     }
 
     /** Funzioni che accettano più di un argomento: dopo di esse il tasto `;` è attivo. */
     val MULTI_ARGUMENT: Set<String> = ARITY.filterValues { it.last > 1 }.keys
+
+    /**
+     * Valore di un numero periodico `a.b_c` (antiperiodo b, periodo c): (abc − ab) / (10^|b| · (10^|c| − 1)),
+     * la regola della frazione generatrice. Senza cifre di periodo vale a.b.
+     */
+    fun periodic(text: String): BigDecimal {
+        val (base, period) = text.split(ExpressionText.PERIOD)
+        val plain = base.toBigDecimalOrNull() ?: throw CalcException(CalcError.SYNTAX)
+        if (period.isEmpty()) return plain
+        val dot = base.indexOf('.')
+        if (dot < 0) throw CalcException(CalcError.SYNTAX)
+        val integer = base.substring(0, dot)
+        val pre = base.substring(dot + 1)
+        val all = java.math.BigInteger((integer + pre + period).ifEmpty { "0" })
+        val head = java.math.BigInteger((integer + pre).ifEmpty { "0" })
+        val denominator = java.math.BigInteger.TEN.pow(pre.length) * (java.math.BigInteger.TEN.pow(period.length) - java.math.BigInteger.ONE)
+        return BigDecimal(all - head).divide(BigDecimal(denominator), MathSupport.MC)
+    }
 
     fun tokenize(input: String): List<Token> {
         val tokens = mutableListOf<Token>()
@@ -103,6 +120,12 @@ internal object Tokenizer {
                 c.isDigit() || c == '.' -> {
                     val start = i
                     while (i < input.length && (input[i].isDigit() || input[i] == '.')) i++
+                    if (i < input.length && input[i] == ExpressionText.PERIOD) {
+                        i++
+                        while (i < input.length && input[i].isDigit()) i++
+                        tokens += Token.Number(periodic(input.substring(start, i)))
+                        continue
+                    }
                     if (i < input.length && input[i] == 'E') {
                         i++
                         if (i < input.length && input[i] == '-') i++
@@ -204,6 +227,9 @@ internal class ExpressionParser private constructor(private val tokens: List<Tok
     private var termIsPercent = false
 
     companion object {
+        /** Annidamento massimo: molto più di quanto serva a mano, molto meno di quanto regga lo stack. */
+        const val MAX_DEPTH = 150
+
         fun parse(text: String): Expr = parse(Tokenizer.tokenize(text))
 
         fun parse(tokens: List<Token>): Expr {
@@ -256,17 +282,26 @@ internal class ExpressionParser private constructor(private val tokens: List<Tok
     private fun startsOperand(t: Token) = t is Token.Number || t is Token.Constant || t is Token.Variable ||
         t is Token.Function || t == Token.OpenParen || t == Token.Sqrt || t == Token.FractionOpen
 
+    /** Livelli di annidamento aperti: ogni ricorsione del parser passa di qui. */
+    private var depth = 0
+
     private fun unary(): Expr {
-        val t = peek()
-        if (isOperator(t, '-')) {
-            pos++
-            return Expr.Neg(unary())
+        // Oltre un certo annidamento ci si ferma con un errore invece di esaurire lo stack (crash).
+        if (++depth > MAX_DEPTH) throw CalcException(CalcError.TOO_COMPLEX)
+        try {
+            val t = peek()
+            if (isOperator(t, '-')) {
+                pos++
+                return Expr.Neg(unary())
+            }
+            if (isOperator(t, '+')) {
+                pos++
+                return unary()
+            }
+            return power()
+        } finally {
+            depth--
         }
-        if (isOperator(t, '+')) {
-            pos++
-            return unary()
-        }
-        return power()
     }
 
     private fun power(): Expr {
@@ -304,7 +339,7 @@ internal class ExpressionParser private constructor(private val tokens: List<Tok
             }
             expectCloseParen()
             val arity = Tokenizer.ARITY.getValue(t.name)
-            if (args.size !in arity || (t.name == "normc" && args.size == 3)) throw CalcException(CalcError.SYNTAX)
+            if (args.size !in arity) throw CalcException(CalcError.SYNTAX)
             Expr.Call(t.name, args)
         }
         Token.Sqrt -> Expr.Sqrt(sqrtOperand())
@@ -417,13 +452,6 @@ internal class Evaluation(
             "npr" -> MoreMath.permutations(x, args[1])
             "gcd" -> MoreMath.gcd(args)
             "lcm" -> MoreMath.lcm(args)
-            "binp" -> MoreMath.binomialPdf(x, args[1], args[2])
-            "binc" -> MoreMath.binomialCdf(x, args[1], args[2])
-            "normc" -> if (args.size == 2) {
-                MoreMath.normalCdf(x, args[1], BigDecimal.ZERO, BigDecimal.ONE)
-            } else {
-                MoreMath.normalCdf(x, args[1], args[2], args[3])
-            }
             else -> throw CalcException(CalcError.SYNTAX)
         }
     }

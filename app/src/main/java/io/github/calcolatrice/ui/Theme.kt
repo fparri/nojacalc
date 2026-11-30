@@ -5,27 +5,25 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
 import android.content.res.Configuration
-import android.os.Build
 import io.github.calcolatrice.R
 
 /**
- * Colori dell'app scelti dal menu ⋮ → Colori. Corallo e azzurro sono tavolozze fisse, uguali su
- * tutte le versioni di Android; "dal sistema" usa i colori dinamici (Material You), da Android 12.
+ * Colori dell'app scelti dal menu ⋮ → Colori. Corallo e azzurro hanno una versione chiara e una scura;
+ * "Classica" imita una calcolatrice vera (corpo grafite, display LCD) ed è sempre uguale.
  */
 enum class ColorTheme(val code: String) {
     CORAL("coral"),
     BLUE("blue"),
-    SYSTEM("system");
+    CLASSIC("classic");
 
     companion object {
         val DEFAULT = CORAL
 
-        /** Le scelte offerte su questo telefono: i colori dinamici esistono da Android 12. */
-        val available: List<ColorTheme>
-            get() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) entries else listOf(CORAL, BLUE)
-
-        fun parse(code: String?): ColorTheme =
-            entries.firstOrNull { it.code == code }?.takeIf { it in available } ?: DEFAULT
+        /** "system" (i colori dinamici delle versioni precedenti) diventa Classica, con la stessa icona grafite. */
+        fun parse(code: String?): ColorTheme = when (code) {
+            "system" -> CLASSIC
+            else -> entries.firstOrNull { it.code == code } ?: DEFAULT
+        }
     }
 }
 
@@ -49,9 +47,23 @@ data class ColorScheme(
     val onOperator: Int,
     val clear: Int,
     val onClear: Int,
+    /** + − × ÷ nelle espressioni scritte (display, cronologia). */
+    val symbol: Int = accent,
+    val equals: Int = accent,
+    val onEquals: Int = onAccent,
+    /** ⌫ colorato come AC (Classica) invece che come le cifre. */
+    val backspaceAsClear: Boolean = false,
+    /** Display: senza [displayOutline] è lo sfondo stesso; con il bordo è un riquadro (LCD). */
+    val display: Int = background,
+    val onDisplay: Int = onBackground,
+    val onDisplayVariant: Int = onBackgroundVariant,
+    val displayError: Int = error,
+    val displayOutline: Int? = null,
+    /** Barre di sistema con icone scure. */
+    val light: Boolean = true,
 )
 
-/** Le tavolozze fisse, chiara e scura. I valori sono quelli dei mockup approvati. */
+/** Le tavolozze: corallo e azzurro chiare e scure, Classica unica. */
 object Schemes {
     private fun c(hex: Long) = hex.toInt()
 
@@ -65,7 +77,7 @@ object Schemes {
         background = c(0xFF1A110F), onBackground = c(0xFFF1DFDA), onBackgroundVariant = c(0xFFD8C2BD),
         panel = c(0xFF271D1B), accent = c(0xFFFFB4A3), onAccent = c(0xFF5F1608), error = c(0xFFFFB4AB),
         outline = c(0xFF534341), number = c(0xFF3A2E2B), operator = c(0xFF5D3F37), onOperator = c(0xFFFFDAD0),
-        clear = c(0xFF574400), onClear = c(0xFFFFE08A),
+        clear = c(0xFF574400), onClear = c(0xFFFFE08A), light = false,
     )
     val blueLight = ColorScheme(
         background = c(0xFFF7F9FF), onBackground = c(0xFF181C22), onBackgroundVariant = c(0xFF43474E),
@@ -77,24 +89,18 @@ object Schemes {
         background = c(0xFF10141A), onBackground = c(0xFFE0E2EA), onBackgroundVariant = c(0xFFC3C6CF),
         panel = c(0xFF1C2026), accent = c(0xFFA2C9FF), onAccent = c(0xFF00315C), error = c(0xFFFFB4AB),
         outline = c(0xFF43474E), number = c(0xFF31353C), operator = c(0xFF2B4A6F), onOperator = c(0xFFD3E4FF),
-        clear = c(0xFF574400), onClear = c(0xFFFFE08A),
+        clear = c(0xFF574400), onClear = c(0xFFFFE08A), light = false,
     )
 
-    /** Colori dinamici del sistema (risorse in values-v31 e values-night-v31). */
-    fun system(context: Context) = ColorScheme(
-        background = context.getColor(R.color.background),
-        onBackground = context.getColor(R.color.on_background),
-        onBackgroundVariant = context.getColor(R.color.on_background_variant),
-        panel = context.getColor(R.color.panel),
-        accent = context.getColor(R.color.accent),
-        onAccent = context.getColor(R.color.on_accent),
-        error = context.getColor(R.color.error),
-        outline = context.getColor(R.color.outline),
-        number = context.getColor(R.color.key_number),
-        operator = context.getColor(R.color.key_operator),
-        onOperator = context.getColor(R.color.on_key_operator),
-        clear = context.getColor(R.color.key_clear),
-        onClear = context.getColor(R.color.on_key_clear),
+    /** Calcolatrice vera: corpo grafite, display LCD verde-grigio, AC e ⌫ arancioni, = chiaro, INV giallo. */
+    val classic = ColorScheme(
+        background = c(0xFF2A2C30), onBackground = c(0xFFF2F2F0), onBackgroundVariant = c(0xFFB4B7BC),
+        panel = c(0xFF33363B), accent = c(0xFFF2C230), onAccent = c(0xFF3A2C00), error = c(0xFFFFB4AB),
+        outline = c(0xFF5A5E66), number = c(0xFF3B3E44), operator = c(0xFF50545B), onOperator = c(0xFFFFFFFF),
+        clear = c(0xFFE2702D), onClear = c(0xFFFFFFFF), symbol = c(0xFF9A4A1C),
+        equals = c(0xFFD9DAD4), onEquals = c(0xFF1E1F22), backspaceAsClear = true,
+        display = c(0xFFC7CFBD), onDisplay = c(0xFF1F2419), onDisplayVariant = c(0xFF4A5242),
+        displayError = c(0xFF8C1D18), displayOutline = c(0xFF8E9784), light = false,
     )
 
     fun of(context: Context, theme: ColorTheme): ColorScheme {
@@ -102,7 +108,7 @@ object Schemes {
         return when (theme) {
             ColorTheme.CORAL -> if (night) coralDark else coralLight
             ColorTheme.BLUE -> if (night) blueDark else blueLight
-            ColorTheme.SYSTEM -> system(context)
+            ColorTheme.CLASSIC -> classic
         }
     }
 }
@@ -121,6 +127,12 @@ class Palette(context: Context, val theme: ColorTheme = Settings(context).colorT
     val onAccent = scheme.onAccent
     val error = scheme.error
     val outline = scheme.outline
+    val symbol = scheme.symbol
+    val display = scheme.display
+    val onDisplay = scheme.onDisplay
+    val onDisplayVariant = scheme.onDisplayVariant
+    val displayError = scheme.displayError
+    val displayOutline = scheme.displayOutline
 
     /** Contenitore tonale (tasti numerici, caselle) e contenitore evidenziato (operatori, selezione). */
     val container = scheme.number
@@ -132,7 +144,8 @@ class Palette(context: Context, val theme: ColorTheme = Settings(context).colorT
         KeyStyle.Number -> scheme.number to onBackground
         KeyStyle.Operator -> scheme.operator to scheme.onOperator
         KeyStyle.Clear -> scheme.clear to scheme.onClear
-        KeyStyle.Equals -> accent to onAccent
+        KeyStyle.Equals -> scheme.equals to scheme.onEquals
+        KeyStyle.Backspace -> if (scheme.backspaceAsClear) scheme.clear to scheme.onClear else scheme.number to onBackground
         KeyStyle.Function -> android.graphics.Color.TRANSPARENT to onBackground
         // Interruttori e schede: pieni con il colore d'accento se attivi, tonali se no.
         KeyStyle.Toggle -> if (key.active) accent to onAccent else scheme.number to onBackgroundVariant
@@ -148,13 +161,13 @@ fun Activity.applyColorTheme() {
         when (Settings(this).colorTheme) {
             ColorTheme.CORAL -> R.style.Theme_Calcolatrice_Coral
             ColorTheme.BLUE -> R.style.Theme_Calcolatrice_Blue
-            ColorTheme.SYSTEM -> R.style.Theme_Calcolatrice
+            ColorTheme.CLASSIC -> R.style.Theme_Calcolatrice_Classic
         },
     )
 }
 
 /**
- * Icona dell'app sulla schermata Home: corallo, azzurra o grafite (per i colori del sistema). Il manifest
+ * Icona dell'app sulla schermata Home: corallo, azzurra o grafite (Classica). Il manifest
  * dichiara un activity-alias della stessa schermata per ogni icona; se ne tiene attivo uno solo.
  */
 object LauncherIcon {
@@ -166,7 +179,7 @@ object LauncherIcon {
     private fun aliasFor(theme: ColorTheme) = when (theme) {
         ColorTheme.CORAL -> CORAL
         ColorTheme.BLUE -> BLUE
-        ColorTheme.SYSTEM -> GRAPHITE
+        ColorTheme.CLASSIC -> GRAPHITE
     }
 
     /** True se scegliendo [theme] l'icona sulla Home cambierebbe. */

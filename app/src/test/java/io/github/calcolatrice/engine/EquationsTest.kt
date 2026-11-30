@@ -131,7 +131,7 @@ class EquationsTest {
         assertEquals("0,75", f.value(n("0.75"), asFraction = false))
         assertEquals("−5/2", f.value(n("-2.5"), asFraction = true))
         assertEquals("1/3", f.value(n("1/3"), asFraction = true))
-        assertEquals("0,333333333333333", f.value(n("1/3"), asFraction = false))
+        assertEquals("0,3\u0305", f.value(n("1/3"), asFraction = false))
         // Con la forma esatta anche i radicali: √2 resta √2 (prima era decimale).
         assertEquals("√2", f.value(n("√2"), asFraction = true))
         assertEquals("1,4142135623731", f.value(n("√2"), asFraction = false))

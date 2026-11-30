@@ -87,7 +87,11 @@ object NumericSolver {
         if (fa.signum() == 0) return a
         if (fb.signum() == 0) return b
         if (fa.signum() == fb.signum()) return null
-        return refine(f, a, fa, b, fb)?.let { tidy(f, it) }
+        val root = refine(f, a, fa, b, fb) ?: return null
+        // Il valore "più pulito" deve restare nell'intervallo: in (x − 1)(x − 1,001) arrotondare 1,001 a 1
+        // darebbe ancora f = 0, ma sarebbe l'altro zero.
+        val clean = tidy(f, root)
+        return if (clean >= a.min(b) && clean <= a.max(b)) clean else root
     }
 
     private fun newton(f: (BigDecimal) -> Sample?, start: BigDecimal): BigDecimal? {

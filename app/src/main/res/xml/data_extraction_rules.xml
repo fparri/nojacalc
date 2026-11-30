@@ -1,7 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    Backup (Android 12+). Nel backup sul cloud vanno impostazioni, variabili e calcolo in corso, non la
+    cronologia dei calcoli (file calculator_history), per riservatezza. Nel passaggio diretto a un nuovo
+    telefono va tutto.
+-->
 <data-extraction-rules>
     <cloud-backup>
         <include domain="sharedpref" path="." />
+        <exclude domain="sharedpref" path="calculator_history.xml" />
     </cloud-backup>
     <device-transfer>
         <include domain="sharedpref" path="." />

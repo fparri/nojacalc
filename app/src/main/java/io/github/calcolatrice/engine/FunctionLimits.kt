@@ -21,6 +21,14 @@ sealed interface LimitResult {
         override val reliability: Reliability get() = maxOf(left.reliability, right.reliability)
     }
 
+    /**
+     * I valori cambiano sempre nello stesso verso ma troppo lentamente per capire se si fermano o no
+     * (1 − 1/ln x per x → +∞): il limite potrebbe esistere, ma il calcolo numerico non lo può dire.
+     */
+    data object Undetermined : LimitResult {
+        override val reliability = Reliability.RISKY
+    }
+
     /** La funzione oscilla (sin(1/x) in 0): il limite non esiste. */
     data class Oscillating(override val reliability: Reliability = Reliability.APPROXIMATE) : LimitResult
 
@@ -52,6 +60,7 @@ object FunctionLimits {
                 left is LimitResult.Undefined -> right
                 right is LimitResult.Undefined -> left
                 same(left, right) -> if (left.reliability >= right.reliability) left else right
+                left is LimitResult.Undetermined || right is LimitResult.Undetermined -> LimitResult.Undetermined
                 left is LimitResult.Oscillating || right is LimitResult.Oscillating -> LimitResult.Oscillating()
                 else -> LimitResult.Different(left, right)
             }
@@ -111,12 +120,21 @@ object FunctionLimits {
         val shrinking = ratios.all { it != null && it in -0.8..0.8 }
         if (shrinking) return converge(v)
 
-        // Divergenza: |f| cresce sempre, con lo stesso segno, senza rallentare (anche lentamente come ln).
+        // Divergenza: |f| cresce sempre, con lo stesso segno, e i passi non si accorciano. Passi che crescono
+        // (1/x, √x a +∞): ±∞. Passi costanti (ln x in 0⁺, che va come k·ln 2): ±∞ da verificare. Passi che si
+        // accorciano lentamente (1 − 1/ln x): potrebbe fermarsi oppure no, quindi non determinabile.
         val growing = v.zipWithNext().takeLast(8).all { (a, b) -> b.abs() > a.abs() && a.signum() == b.signum() && a.signum() != 0 }
+        val slowest = ratios.minOfOrNull { it ?: 0.0 } ?: 0.0
         if (growing) {
-            val fast = ratios.all { it != null && it >= 1.5 }
-            return LimitResult.Infinite(v.last().signum(), if (fast) Reliability.APPROXIMATE else Reliability.RISKY)
+            return when {
+                slowest >= 1.2 -> LimitResult.Infinite(v.last().signum(), Reliability.APPROXIMATE)
+                slowest >= 0.97 -> LimitResult.Infinite(v.last().signum(), Reliability.RISKY)
+                else -> LimitResult.Undetermined
+            }
         }
+        // Valori che vanno sempre nello stesso verso ma rallentano poco (1 + 1/ln x): non determinabile.
+        val monotone = d.takeLast(10).let { list -> list.all { it.signum() > 0 } || list.all { it.signum() < 0 } }
+        if (monotone) return LimitResult.Undetermined
         // Oscilla ma sempre meno (x·sin(1/x) in 0): converge, senza poter estrapolare. Da verificare.
         // Ampiezza delle oscillazioni all'inizio e alla fine della coda.
         fun range(list: List<BigDecimal>) = list.maxOrNull()!!.subtract(list.minOrNull()!!, WORK)

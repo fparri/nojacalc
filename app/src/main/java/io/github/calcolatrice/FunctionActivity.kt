@@ -23,12 +23,14 @@ import io.github.calcolatrice.engine.FunctionSheet
 import io.github.calcolatrice.engine.FunctionTab
 import io.github.calcolatrice.engine.ResultFormatter
 import io.github.calcolatrice.engine.UserFunction
-import io.github.calcolatrice.ui.stackedFractions
+import io.github.calcolatrice.ui.resultText
 import io.github.calcolatrice.engine.FunctionStudyResult
 import io.github.calcolatrice.engine.LimitResult
 import io.github.calcolatrice.engine.LimitSide
 import io.github.calcolatrice.engine.Reliability
 import io.github.calcolatrice.ui.Chip
+import io.github.calcolatrice.ui.ParameterSliders
+import io.github.calcolatrice.ui.operatorSpans
 import io.github.calcolatrice.ui.angleChip
 import io.github.calcolatrice.ui.showAngle
 import io.github.calcolatrice.ui.showFraction
@@ -44,7 +46,7 @@ import io.github.calcolatrice.ui.SheetCommand
 import io.github.calcolatrice.ui.cellBackground
 import io.github.calcolatrice.ui.dp
 import io.github.calcolatrice.ui.errorMessage
-import io.github.calcolatrice.ui.mathEntries
+import io.github.calcolatrice.ui.expressionMathEntries
 import io.github.calcolatrice.ui.roundedDrawable
 import io.github.calcolatrice.ui.showMathMenu
 import io.github.calcolatrice.ui.showSaveToVariable
@@ -78,7 +80,8 @@ class FunctionActivity : SheetActivity() {
 
     private lateinit var graphBox: View
     private lateinit var graphView: GraphView
-    private var graphKey: Triple<String, String, AngleUnit>? = null
+    private var graphKey: Any? = null
+    private lateinit var sliders: ParameterSliders
     private var currentFunction: UserFunction? = null
     private var currentSecond: UserFunction? = null
 
@@ -98,6 +101,17 @@ class FunctionActivity : SheetActivity() {
 
     /** Cresce a ogni modifica: un calcolo in background ormai superato non viene mostrato. */
     private var generation = 0
+
+    /** Fogli dei calcoli in background in corso: [cancelBackground] li interrompe davvero. */
+    private var runningAnalysis: FunctionSheet? = null
+    private var runningStudy: FunctionSheet? = null
+
+    private fun cancelBackground() {
+        runningAnalysis?.cancelled = true
+        runningStudy?.cancelled = true
+        runningAnalysis = null
+        runningStudy = null
+    }
     private var storable: List<NamedValue> = emptyList()
 
     /** Risultati in forma esatta (frazioni, radici, π), come nelle equazioni. */
@@ -124,6 +138,7 @@ class FunctionActivity : SheetActivity() {
     override fun onDestroy() {
         super.onDestroy()
         generation++ // un calcolo ancora in corso non aggiornerà più lo schermo
+        cancelBackground()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -153,7 +168,6 @@ class FunctionActivity : SheetActivity() {
                     sheet.clearAll()
                     invalidateAnalysis()
                 }
-                SheetCommand.DELETE_ROW -> Unit
             }
             PadAction.ToggleAngle -> {
                 sheet.angleUnit = if (sheet.angleUnit == AngleUnit.DEGREES) AngleUnit.RADIANS else AngleUnit.DEGREES
@@ -163,7 +177,7 @@ class FunctionActivity : SheetActivity() {
                 asFraction = !asFraction
                 prefs.edit().putBoolean(PREF_FRACTION, asFraction).apply()
             }
-            PadAction.ShowMath -> showMathMenu(mathMenu(), palette) { onAction(PadAction.Input(it)) }
+            PadAction.ShowMath -> showMathMenu(mathMenu(), palette) { onAction(it) }
             PadAction.Back -> {
                 finish()
                 return
@@ -174,20 +188,10 @@ class FunctionActivity : SheetActivity() {
     }
 
     /** Nella schermata funzioni il menu MATH contiene anche le funzioni che qui non hanno un tasto. */
-    private fun mathMenu(): List<MathEntry> {
-        fun describe(id: Int) = getString(id).replaceFirstChar { it.uppercase() }
-        return listOf(
-            MathEntry("log(x)", describe(R.string.key_log), CalcKey.Function("log")),
-            MathEntry("eˣ", describe(R.string.key_exp_e), CalcKey.ExpE),
-            MathEntry("e", describe(R.string.key_e), CalcKey.Constant('e')),
-            MathEntry("sin⁻¹(x)", describe(R.string.key_asin), CalcKey.Function("asin")),
-            MathEntry("cos⁻¹(x)", describe(R.string.key_acos), CalcKey.Function("acos")),
-            MathEntry("tan⁻¹(x)", describe(R.string.key_atan), CalcKey.Function("atan")),
-            MathEntry("x!", describe(R.string.key_factorial), CalcKey.Factorial),
-        ) + mathEntries(display)
-    }
+    private fun mathMenu(): List<MathEntry> = expressionMathEntries(display, withBasics = false)
 
     private fun invalidateAnalysis() {
+        cancelBackground()
         analysis = null
         analysisRunning = false
         if (study != null) graphKey = null // i punti dello studio spariscono dal grafico
@@ -202,6 +206,8 @@ class FunctionActivity : SheetActivity() {
         val current = ++generation
         studyRunning = true
         val snapshot = FunctionSheet(sheet.cells(), FunctionTab.STUDY, sheet.angleUnit)
+        runningStudy?.cancelled = true
+        runningStudy = snapshot
         val key = sheet.expression to sheet.angleUnit
         val variables = settings.variables
         Thread {
@@ -229,6 +235,8 @@ class FunctionActivity : SheetActivity() {
         val current = ++generation
         analysisRunning = true
         val snapshot = FunctionSheet(sheet.cells(), FunctionTab.ANALYSIS, sheet.angleUnit, sheet.limitSide)
+        runningAnalysis?.cancelled = true
+        runningAnalysis = snapshot
         val variables = settings.variables
         Thread {
             // Qualunque errore imprevisto diventa un messaggio, mai una chiusura dell'app.
@@ -283,7 +291,8 @@ class FunctionActivity : SheetActivity() {
             val first = cell == FunctionCell.EXPRESSION
             val valid = expression.isEmpty() || (if (first) sheet.function() else sheet.secondFunction())?.isSuccess != false
             view.text = when {
-                expression.isNotEmpty() -> display.format(expression)
+                // Nelle funzioni la variabile si scrive minuscola, come sul quaderno.
+                expression.isNotEmpty() -> operatorSpans(display.format(expression).replace('X', 'x'), palette.symbol)
                 first -> getString(R.string.function_hint)
                 else -> getString(R.string.second_function_hint)
             }
@@ -331,7 +340,7 @@ class FunctionActivity : SheetActivity() {
 
     /** Un risultato: in forma esatta se a/b è attivo e il valore ne ha una. */
     /** Frazioni su due livelli quando i risultati sono in forma esatta. */
-    private fun stacked(text: String): CharSequence = if (asFraction) stackedFractions(text) else text
+    private fun stacked(text: String): CharSequence = resultText(text, asFraction)
 
     private fun result(x: BigDecimal, approximate: Boolean = false) = solutions.value(x, asFraction && !approximate)
 
@@ -379,13 +388,20 @@ class FunctionActivity : SheetActivity() {
         view.contentDescription = spoken(view.text)
     }
 
+    /** Parametri A–D che compaiono in f o in g, in ordine alfabetico. */
+    private fun usedParameters(): List<Char> =
+        "ABCD".filter { it in sheet.expression || it in sheet.secondExpression }.toList()
+
     private fun renderGraph() {
-        // Si ricompila solo quando cambiano le funzioni o l'unità degli angoli.
-        val key = Triple(sheet.expression, sheet.secondExpression, sheet.angleUnit)
+        // Si ricompila solo quando cambiano le funzioni, l'unità degli angoli o i parametri usati.
+        val variables = settings.variables
+        val used = usedParameters()
+        sliders.show(used, variables)
+        val key = listOf(sheet.expression, sheet.secondExpression, sheet.angleUnit, used.map { variables[it] })
         if (graphKey == key) return
         graphKey = key
-        currentFunction = sheet.function(settings.variables).getOrNull()
-        currentSecond = sheet.secondFunction(settings.variables)?.getOrNull()
+        currentFunction = sheet.function(variables).getOrNull()
+        currentSecond = sheet.secondFunction(variables)?.getOrNull()
         graphView.showFunctions(currentFunction?.fast(), currentSecond?.fast())
         graphView.marks = study?.getOrNull()?.takeIf { studyFor == (sheet.expression to sheet.angleUnit) }?.let { r ->
             GraphView.StudyMarks(
@@ -431,6 +447,7 @@ class FunctionActivity : SheetActivity() {
             is LimitResult.Value -> "≈ " + result(r.value) + mark(r)
             is LimitResult.Infinite -> (if (r.sign > 0) "+∞" else "−∞") + mark(r)
             is LimitResult.Oscillating -> getString(R.string.limit_oscillates) + mark(r)
+            is LimitResult.Undetermined -> getString(R.string.limit_undetermined)
             is LimitResult.Undefined -> getString(R.string.limit_undefined)
             is LimitResult.Different -> getString(R.string.limit_different)
         }
@@ -452,6 +469,8 @@ class FunctionActivity : SheetActivity() {
         val result = analysis
         storable = emptyList()
         analysisView.setTextColor(palette.onBackground)
+        // Le istruzioni e i messaggi si leggono da sinistra; i risultati restano allineati a destra.
+        analysisView.gravity = if (result?.isSuccess == true && !analysisRunning) Gravity.END else Gravity.START
         when {
             analysisRunning -> {
                 analysisView.text = getString(R.string.analysis_running)
@@ -503,7 +522,7 @@ class FunctionActivity : SheetActivity() {
             }
             else -> {
                 val text = StudyText(this, palette) { result(it) }.build(result.getOrThrow())
-                studyView.text = if (asFraction) stackedFractions(text) else text
+                studyView.text = resultText(text, asFraction)
                 studyView.contentDescription = spoken(text)
             }
         }
@@ -540,6 +559,7 @@ class FunctionActivity : SheetActivity() {
                         lines += "x = ${result(x)}"
                         values += NamedValue("x = ${result(x)}", x)
                     }
+                    if (zeros.truncated) lines += getString(R.string.zeros_truncated, zeros.values.size)
                 }
             }
             is AnalysisItem.Error -> lines += getString(R.string.analysis_zeros) + ": " + getString(errorMessage(zeros.error))
@@ -581,10 +601,10 @@ class FunctionActivity : SheetActivity() {
         angleChip = angleChip(this, palette) { onAction(PadAction.ToggleAngle) }
         fractionChip = fractionChip()
         editor.addView(
-            topBar(titleView(getString(R.string.functions)), fractionChip, angleChip),
+            topBar(titleView(getString(R.string.functions_short)), fractionChip, angleChip),
             LinearLayout.LayoutParams(MATCH_PARENT, dp(56)),
         )
-        val (tabRow, buttons) = pad.row(keys.functionTabs(sheet.tab), dp(6), 15f)
+        val (tabRow, buttons) = pad.row(keys.functionTabs(sheet.tab), dp(6), 15f, uniformText = true)
         tabButtons = buttons
         editor.addView(tabRow, LinearLayout.LayoutParams(MATCH_PARENT, dp(40)).apply { topMargin = dp(4) })
         val rowHeight = dp(if (landscape) 40 else 44)
@@ -734,8 +754,30 @@ class FunctionActivity : SheetActivity() {
         return box
     }
 
+    /**
+     * Mentre si trascina un cursore si ridisegna in double (FastEval); al rilascio il valore è definitivo
+     * e analisi e studio si ricalcolano.
+     */
+    private fun onParameter(name: Char, value: BigDecimal, final: Boolean) {
+        settings.storeVariable(name, value)
+        if (final) {
+            invalidateAnalysis()
+            graphKey = null
+            render()
+        } else {
+            val variables = settings.variables
+            graphKey = null
+            graphView.marks = null // i punti dello studio valgono per il valore di prima
+            graphView.showFunctions(
+                sheet.function(variables).getOrNull()?.fast(),
+                sheet.secondFunction(variables)?.getOrNull()?.fast(),
+            )
+        }
+    }
+
     private fun buildGraph(): View {
-        val box = FrameLayout(this)
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        sliders = ParameterSliders(this, palette, display, ::onParameter)
         graphView = GraphView(this, palette).apply {
             decimalSeparator = this@FunctionActivity.decimalSeparator
             emptyMessage = getString(R.string.graph_empty)
@@ -752,7 +794,8 @@ class FunctionActivity : SheetActivity() {
             }
             contentDescription = getString(R.string.graph_description, "−10", "10")
         }
-        box.addView(graphView, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        box.addView(graphView, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
+        box.addView(sliders, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(4) })
         return box
     }
 

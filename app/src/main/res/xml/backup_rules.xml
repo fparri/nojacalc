@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Backup fino ad Android 11: come data_extraction_rules.xml, senza la cronologia dei calcoli. -->
+<full-backup-content>
+    <include domain="sharedpref" path="." />
+    <exclude domain="sharedpref" path="calculator_history.xml" />
+</full-backup-content>

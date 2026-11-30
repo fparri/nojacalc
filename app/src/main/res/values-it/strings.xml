@@ -70,7 +70,6 @@
 
     <!-- Menu, formato dei numeri, variabili e memoria -->
     <string name="more_options">Altre opzioni</string>
-    <string name="statistics">Statistica</string>
     <string name="variables">Variabili</string>
     <string name="number_format">Formato dei numeri</string>
     <string name="format_normal">Normale</string>
@@ -89,25 +88,9 @@
     <string name="saved_in">Salvato in %1$s</string>
 
     <!-- Equazioni di terzo grado -->
-    <string name="mode_cubic">3° grado</string>
-    <string name="mode_cubic_description">Equazione di terzo grado</string>
-    <string name="quadratic_equation">a = 0: equazione di secondo grado</string>
-
-    <!-- Statistica -->
-    <string name="stat_one_variable">1 variabile</string>
-    <string name="stat_regression">Regressione</string>
-    <string name="stat_one_variable_description">Statistica a una variabile</string>
-    <string name="stat_regression_description">Regressione lineare y = a + bx</string>
-    <string name="stat_hint">Inserisci i dati e premi =</string>
-    <string name="stat_results_hint">Tocca per salvare un risultato in una variabile</string>
-    <string name="stat_not_enough">Inserisci almeno un valore</string>
-    <string name="stat_not_enough_regression">Servono almeno due punti</string>
-    <string name="stat_cell_description">Riga %1$d, %2$s: %3$s</string>
-    <string name="delete_row">Elimina riga</string>
 
     <!-- Scorciatoie dell'icona -->
     <string name="shortcut_equations_short">Equazioni</string>
-    <string name="shortcut_statistics_short">Statistica</string>
 
     <!-- Menu MATH -->
     <string name="key_math">Funzioni matematiche</string>
@@ -122,9 +105,6 @@
     <string name="math_npr">Disposizioni semplici di n elementi a k a k</string>
     <string name="math_gcd">Massimo comune divisore</string>
     <string name="math_lcm">Minimo comune multiplo</string>
-    <string name="math_binp">Binomiale: probabilità di esattamente k successi in n prove</string>
-    <string name="math_binc">Binomiale: probabilità di al massimo k successi in n prove</string>
-    <string name="math_normc">Normale: probabilità tra a e b, con media μ e deviazione standard σ (senza: normale standardizzata)</string>
     <string name="fn_gcd">MCD</string>
     <string name="fn_lcm">mcm</string>
 
@@ -167,17 +147,13 @@
     <string name="key_variable_x">variabile X</string>
     <string name="clear_cell">Cancella la casella. Tieni premuto per ricominciare da capo</string>
 
-    <!-- Statistica con frequenze -->
-    <string name="stat_frequency">Frequenze</string>
-    <string name="stat_frequency_description">Valori x con le loro frequenze f</string>
-
     <string name="fraction_short">Frazioni</string>
 
     <!-- Colori e icona -->
     <string name="colors">Colori</string>
     <string name="colors_coral">Corallo</string>
     <string name="colors_blue">Azzurro</string>
-    <string name="colors_system">Dal sistema (sfondo del telefono)</string>
+    <string name="colors_classic">Classica</string>
     <string name="icon_change_title">Cambierà anche l\'icona dell\'app</string>
     <string name="icon_change_message">Su alcuni telefoni l\'icona sparisce dalla schermata Home: in quel caso riaggiungila dall\'elenco delle app. L\'app potrebbe anche chiudersi un attimo.</string>
     <string name="icon_change_confirm">Cambia</string>
@@ -197,8 +173,8 @@
     <string name="key_cursor_left">Sposta il cursore a sinistra</string>
     <string name="key_cursor_right">Sposta il cursore a destra</string>
     <string name="fraction_input">Scrittura delle frazioni</string>
-    <string name="fraction_input_key">Con il tasto ▫/▫ (÷ resta la divisione)</string>
-    <string name="fraction_input_division">Con il tasto ÷, come sulle Casio</string>
+    <string name="fraction_input_key">Tasto ▫/▫ (÷ divide)</string>
+    <string name="fraction_input_division">Tasto ÷, come Casio</string>
 
     <!-- Disequazioni fratte -->
     <string name="mode_rational">Fratta</string>
@@ -245,7 +221,7 @@
     <string name="study_horizontal">orizzontale</string>
     <string name="study_oblique">obliquo</string>
     <string name="study_risky">da verificare</string>
-    <string name="study_legend">≈ trovato numericamente: preciso, ma non garantito. «Da verificare»: stimato con valori di x molto grandi; confermalo con i limiti.</string>
+    <string name="study_legend">Senza segno: valori precisi a 34 cifre, cercati campionando l\'intervallo (800 punti): punti vicinissimi tra loro possono sfuggire. ≈ trovato numericamente: preciso, ma non garantito. «Da verificare»: stimato con valori di x molto grandi; confermalo con i limiti.</string>
 
     <!-- Limiti -->
     <string name="limit_label">Limite</string>
@@ -253,4 +229,99 @@
     <string name="limit_oscillates">non esiste, la funzione oscilla</string>
     <string name="limit_undefined">f non è definita vicino a x₀ da questo lato</string>
     <string name="limit_different">limite sinistro e destro diversi: il limite non esiste</string>
+
+    <!-- Titolo breve della schermata Funzioni (accanto ai chip) -->
+    <string name="functions_short">Funzioni</string>
+    <string name="limit_undetermined">non determinabile numericamente: i valori cambiano troppo lentamente per capire se si fermano. Calcolalo con i limiti notevoli</string>
+    <string name="zeros_truncated">Sono mostrati solo i primi %1$d: potrebbero essercene altri. Restringi l\'intervallo.</string>
+    <string name="error_too_complex">Espressione troppo complessa</string>
+
+    <!-- Scomposizione dei polinomi -->
+    <string name="mode_factor">Scomp.</string>
+    <string name="mode_factor_description">Scomposizione in fattori di un polinomio fino al quarto grado</string>
+    <string name="factor_hint">Scrivi i coefficienti (lascia vuoti i gradi che non servono) e premi =. Vanno bene anche le frazioni.</string>
+    <string name="factor_irreducible">Non si scompone in ℚ.</string>
+    <string name="factor_negative_delta">I fattori di secondo grado hanno Δ &lt; 0: non si scompongono neanche in ℝ.</string>
+    <string name="factor_irrational">In ℝ si scompone ancora, ma con coefficienti irrazionali.</string>
+    <string name="factor_roots">Radici razionali: %1$s</string>
+    <string name="error_not_rational">Servono coefficienti razionali (interi o frazioni)</string>
+
+    <string name="tools">Strumenti: equazioni e funzioni</string>
+
+    <!-- Numeri della scuola: periodici e fattori primi -->
+    <string name="math_period">Numero periodico: le cifre che scrivi dopo sono il periodo</string>
+    <string name="math_prime_factors">Scomposizione in fattori primi del risultato (un intero da 2 a 10¹⁵)</string>
+    <string name="prime_number">numero primo</string>
+    <string name="prime_factors_unavailable">I fattori primi servono per un intero da 2 a 10¹⁵</string>
+
+    <!-- Equazioni scritte per intero e retta per due punti -->
+    <string name="mode_equation">Equaz.</string>
+    <string name="mode_equation_description">Equazione in x scritta per intero</string>
+    <string name="formula_equation">Equazione in x</string>
+    <string name="equation_hint">Scrivi i due membri con il tasto x, poi premi =. Le soluzioni reali si cercano numericamente.</string>
+    <string name="equation_left">primo membro</string>
+    <string name="equation_right">secondo membro</string>
+    <string name="equation_identity">Identità: vera per ogni x in cui i due membri sono definiti</string>
+    <string name="equation_range">Cercate tra −%1$s e %1$s</string>
+    <string name="equation_truncated">Più di %1$d soluzioni: si vedono le più vicine a 0</string>
+    <string name="no_real_solution">Nessuna soluzione reale</string>
+    <string name="mode_line">Retta</string>
+    <string name="mode_line_description">Retta per due punti</string>
+    <string name="formula_line">Retta per A e B</string>
+    <string name="line_hint">Scrivi le coordinate dei punti A e B, poi premi =.</string>
+    <string name="line_same_points">A e B coincidono: per un punto passano infinite rette</string>
+    <string name="line_vertical">Retta verticale: la pendenza non esiste</string>
+    <string name="line_cell_description">Punto %1$s, %2$s: %3$s</string>
+    <string name="equation_solving">Cerco le soluzioni…</string>
+    <string name="factor_real">In ℝ: %1$s</string>
+    <string name="parameter_slider">Parametro %1$s</string>
+    <string name="parameter_value_edit">Valore %1$s, tocca due volte per scriverlo</string>
+    <string name="format_sig">Cifre significative</string>
+    <string name="error_remainder">÷R vuole numeri interi: dividendo ≥ 0, divisore &gt; 0</string>
+    <string name="quotient_remainder">%1$s resto %2$s</string>
+    <string name="math_remainder">Divisione con resto</string>
+    <string name="units">Unità</string>
+    <string name="keep_screen_on">Schermo sempre acceso</string>
+    <string name="guide">Guida</string>
+    <string name="about">Informazioni</string>
+    <string name="about_title">%1$s %2$s</string>
+    <string name="about_text">Software libero con licenza GNU GPL versione 3: puoi usarlo, studiarlo, condividerlo e modificarlo.\n\nPrivacy: l\'app non raccoglie nessun dato e non ha accesso a Internet. Calcoli, cronologia e impostazioni restano sul telefono.\n\nNessuna libreria esterna: solo i componenti di sistema di Android.</string>
+    <string name="copy">Copia</string>
+    <string name="share">Condividi</string>
+    <string name="delete">Elimina</string>
+    <string name="edit_calculation">modificare il calcolo</string>
+    <string name="insert_result">inserire il risultato</string>
+    <string name="history_earlier">Prima</string>
+    <string name="history_today">Oggi</string>
+    <string name="history_yesterday">Ieri</string>
+    <string name="history_days_ago">%1$d giorni fa</string>
+    <string name="guide_next">Avanti</string>
+    <string name="guide_skip">Salta</string>
+    <string name="guide_done">Fine</string>
+    <string name="guide_counter">%1$d di %2$d</string>
+    <string name="guide_tools">Strumenti: equazioni, grafici delle funzioni (con i cursori per i parametri A–D) e convertitore di unità.</string>
+    <string name="guide_display">Tocca il display per spostare il cursore. Tocca la riga grigia sopra per modificare il calcolo precedente (o tieni premuto =).</string>
+    <string name="guide_backspace">Tieni premuto ⌫ per cancellare tutto.</string>
+    <string name="guide_fraction">Frazioni: risultati in forma esatta, come 3/4, √2/2 o 2π/3.</string>
+    <string name="guide_math">MATH: fattori primi, numeri periodici, divisione con resto e altre funzioni.</string>
+    <string name="quantity_length">Lunghezza</string>
+    <string name="quantity_area">Area</string>
+    <string name="quantity_volume">Volume e capacità</string>
+    <string name="quantity_mass">Massa</string>
+    <string name="quantity_time">Tempo</string>
+    <string name="quantity_speed">Velocità</string>
+    <string name="quantity_temperature">Temperatura</string>
+    <string name="quantity_angle">Angoli</string>
+    <string name="quantity_density">Densità</string>
+    <string name="quantity_pressure">Pressione</string>
+    <string name="quantity_energy">Energia</string>
+    <string name="quantity_power">Potenza</string>
+    <string name="quantity_prefix">Prefissi SI</string>
+    <string name="unit_value_hint">Valore</string>
+    <string name="unit_value_description">Valore: %1$s %2$s</string>
+    <string name="unit_below_absolute_zero">Sotto lo zero assoluto (−273,15 °C): questa temperatura non esiste</string>
+    <string name="unit_row_description">%1$s: %2$s</string>
+    <string name="unit_imperial">Unità anglosassoni</string>
+    <string name="unit_choose">usare come unità di partenza</string>
+    <string name="shortcut_units_short">Unità</string>
 </resources>

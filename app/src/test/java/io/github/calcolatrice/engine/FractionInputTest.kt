@@ -115,4 +115,27 @@ class FractionInputTest {
         assertEquals("1/(1/2)", f.format("{1~{1~2}}"))
         assertEquals("3 quarti più 1", SpokenMath.describe(f.layout("{3~4}+1").text, "it"))
     }
+
+    @Test
+    fun casioModeKeepsOperatorPrecedence() {
+        // 2÷3÷4 = (2/3)/4 e 2÷3+1 = 2/3 + 1, come scritti su una riga.
+        val twice = type("2/3/4", casio = true)
+        assertEquals("{{2~3}~4}", twice.expression)
+        assertEquals(value(type("1/6")), value(twice))
+        assertEquals("{2~3}+1", type("2/3+1", casio = true).expression)
+        assertEquals("{2~3}*4", type("2/3*4", casio = true).expression)
+        // La potenza resta nel denominatore; il meno all'inizio del denominatore è il segno.
+        assertEquals("{2~3^2}", type("2/3^2", casio = true).expression)
+        assertEquals("{2~-3}", type("2/-3", casio = true).expression)
+        // Dentro una parentesi aperta del denominatore si resta dentro.
+        assertEquals("{2~(3+1}", type("2/(3+1", casio = true).expression)
+        // Con il tasto ▫/▫ la frazione è una cornice: gli operatori restano dove si trova il cursore.
+        assertEquals("{3~4+1}", type("4+1", start = right(type("F3"))).expression)
+    }
+
+    @Test
+    fun fractionNestingIsLimited() {
+        val deep = type("F".repeat(20))
+        assertEquals(ExpressionText.MAX_FRACTION_DEPTH, deep.expression.count { it == '{' })
+    }
 }

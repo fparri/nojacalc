@@ -24,12 +24,20 @@ sealed interface NumberFormat {
         }
     }
 
+    /** Arrotondato a un numero di cifre significative (1–15), senza zeri finali: 9,8066 → 9,81. */
+    data class Sig(val digits: Int) : NumberFormat {
+        init {
+            require(digits in 1..15)
+        }
+    }
+
     /** Codice da salvare e da mostrare: NORM, FIX 2, SCI 4. */
     val code: String
         get() = when (this) {
             Normal -> "NORM"
             is Fix -> "FIX $decimals"
             is Sci -> "SCI $digits"
+            is Sig -> "SIG $digits"
         }
 
     companion object {
@@ -39,6 +47,7 @@ sealed interface NumberFormat {
             return when {
                 parts[0] == "FIX" && n != null && n in 0..9 -> Fix(n)
                 parts[0] == "SCI" && n != null && n in 1..10 -> Sci(n)
+                parts[0] == "SIG" && n != null && n in 1..15 -> Sig(n)
                 // "ENG" (formato tolto) e valori sconosciuti tornano al formato normale.
                 else -> Normal
             }
@@ -53,6 +62,51 @@ object ResultFormatter {
 
     private val LARGE = BigDecimal("1E15")
     private val SMALL = BigDecimal("1E-9")
+
+    /** Al massimo tante cifre tra parte intera, antiperiodo e periodo, come le altre cifre mostrate. */
+    private const val PERIODIC_DIGITS = 15
+
+    /**
+     * Il valore come numero periodico nel formato interno (`0.1_6`, `-2._142857`), se è una frazione il cui
+     * decimale si ripete e ci sta in [PERIODIC_DIGITS] cifre; altrimenti null (decimale limitato o troppo lungo).
+     */
+    fun periodic(value: BigDecimal): String? {
+        val f = Fractions.toFraction(value) ?: return null
+        var d = f.denominator
+        var twos = 0
+        var fives = 0
+        val two = BigInteger.valueOf(2)
+        val five = BigInteger.valueOf(5)
+        while (d.mod(two).signum() == 0) {
+            d /= two
+            twos++
+        }
+        while (d.mod(five).signum() == 0) {
+            d /= five
+            fives++
+        }
+        if (d == BigInteger.ONE) return null
+        val pre = maxOf(twos, fives)
+        // Lunghezza del periodo: il più piccolo k con 10^k ≡ 1 (mod d).
+        var k = 1
+        var power = BigInteger.TEN.mod(d)
+        while (power != BigInteger.ONE) {
+            if (++k > PERIODIC_DIGITS) return null
+            power = (power * BigInteger.TEN).mod(d)
+        }
+        val numerator = f.numerator.abs()
+        val integer = numerator / f.denominator
+        if (integer.toString().length + pre + k > PERIODIC_DIGITS) return null
+        var rest = numerator.mod(f.denominator)
+        val digits = StringBuilder()
+        repeat(pre + k) {
+            rest *= BigInteger.TEN
+            digits.append(rest / f.denominator)
+            rest = rest.mod(f.denominator)
+        }
+        val sign = if (f.numerator.signum() < 0) "-" else ""
+        return "$sign$integer.${digits.substring(0, pre)}${ExpressionText.PERIOD}${digits.substring(pre)}"
+    }
 
     fun toInternal(value: BigDecimal): String {
         if (value.signum() == 0) return "0"
@@ -71,6 +125,7 @@ object ResultFormatter {
         NumberFormat.Normal -> toInternal(value)
         is NumberFormat.Fix -> fixed(value, format.decimals)
         is NumberFormat.Sci -> scientific(value, format.digits)
+        is NumberFormat.Sig -> toInternal(value.round(MathContext(format.digits, RoundingMode.HALF_UP)))
     }
 
     private fun fixed(value: BigDecimal, decimals: Int): String {
@@ -163,7 +218,7 @@ class DisplayFormatter(
                     '/' -> '÷'
                     '-' -> '−'
                     else -> c
-                },
+                }.let { if (it == IntegerDivision.OPERATOR) IntegerDivision.SYMBOL else it.toString() },
             )
             i++
         }
@@ -174,16 +229,23 @@ class DisplayFormatter(
     /** Aggiunge il numero che inizia in [start] (con eventuale esponente) e restituisce dove finisce. */
     private fun appendNumber(s: String, start: Int, out: StringBuilder, positions: IntArray): Int {
         var i = start
-        while (i < s.length && (s[i].isDigit() || s[i] == '.')) i++
+        while (i < s.length && (s[i].isDigit() || s[i] == '.' || s[i] == ExpressionText.PERIOD)) i++
         val number = s.substring(start, i)
         val dot = number.indexOf('.')
-        val integerDigits = if (dot >= 0) dot else number.length
+        val integerDigits = if (dot >= 0) dot else number.indexOf(ExpressionText.PERIOD).takeIf { it >= 0 } ?: number.length
+        var repeating = false
         number.forEachIndexed { k, ch ->
             positions[start + k] = out.length
             if (groupingSeparator != null && k in 1 until integerDigits && (integerDigits - k) % 3 == 0) {
                 out.append(groupingSeparator)
             }
-            out.append(if (ch == '.') decimalSeparator else ch)
+            when {
+                // Il segno del periodo non si vede: le cifre dopo hanno la linea sopra.
+                ch == ExpressionText.PERIOD -> repeating = true
+                ch == '.' -> out.append(decimalSeparator)
+                repeating -> out.append(ch).append(OVERLINE)
+                else -> out.append(ch)
+            }
         }
         // Esponente della notazione scientifica: niente separatori delle migliaia.
         if (i < s.length && s[i] == 'E') {
@@ -220,20 +282,20 @@ class DisplayFormatter(
         return j
     }
 
-    private companion object {
+    companion object {
+        /** Linea sopra le cifre del periodo (carattere combinante, dopo ogni cifra). */
+        const val OVERLINE = '\u0305'
+
         /** Nomi mostrati per le funzioni il cui nome interno è diverso. */
-        val DISPLAY_NAMES = mapOf(
+        private val DISPLAY_NAMES = mapOf(
             "asin" to "sin⁻¹",
             "acos" to "cos⁻¹",
             "atan" to "tan⁻¹",
             "root" to "ⁿ√",
             "ncr" to "nCr",
             "npr" to "nPr",
-            "binp" to "BinomP",
-            "binc" to "BinomC",
-            "normc" to "NormC",
         )
-        val SUPERSCRIPTS = mapOf(
+        private val SUPERSCRIPTS = mapOf(
             '0' to '⁰', '1' to '¹', '2' to '²', '3' to '³', '4' to '⁴',
             '5' to '⁵', '6' to '⁶', '7' to '⁷', '8' to '⁸', '9' to '⁹', '-' to '⁻',
         )
@@ -252,6 +314,8 @@ class SolutionFormatter(
     /** @param asFraction true per la forma esatta (tasto a/b), se il valore ne ha una. */
     fun value(x: BigDecimal, asFraction: Boolean): String {
         if (asFraction) exact(x)?.let { return it }
+        // In decimale i numeri periodici si scrivono con il periodo: 0,3̅ invece di 0,333333333333333.
+        if (format == NumberFormat.Normal) ResultFormatter.periodic(x)?.let { return display.format(it) }
         return display.format(ResultFormatter.format(x, format))
     }
 

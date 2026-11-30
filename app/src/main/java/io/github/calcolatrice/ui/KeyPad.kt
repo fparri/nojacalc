@@ -13,17 +13,23 @@ class KeyPad(
     private val palette: Palette,
     private val onAction: (PadAction) -> Unit,
 ) {
+    /** L'ultimo tasto premuto (per l'animazione di AC, che parte dal tasto). */
+    var lastButton: KeyButton? = null
+        private set
+
     fun button(key: PadKey, textSp: Float): KeyButton {
         val button = KeyButton(context)
         button.setTextSizeSp(textSp)
         button.setOnClickListener {
             val key = button.key ?: return@setOnClickListener
             button.performHapticFeedback(feedbackFor(key))
+            lastButton = button
             onAction(key.action)
         }
         button.setOnLongClickListener {
             val action = button.key?.longPressAction ?: return@setOnLongClickListener false
             button.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            lastButton = button
             onAction(action)
             true
         }
@@ -37,7 +43,11 @@ class KeyPad(
         else -> HapticFeedbackConstants.KEYBOARD_TAP
     }
 
-    fun row(keys: List<PadKey>, spacing: Int, textSp: Float): Pair<LinearLayout, List<KeyButton>> {
+    /**
+     * Riga di tasti di uguale larghezza. Con [uniformText] tutte le etichette hanno la stessa dimensione,
+     * quella della più lunga (per le schede: "2° grado" non più piccolo di "2×2").
+     */
+    fun row(keys: List<PadKey>, spacing: Int, textSp: Float, uniformText: Boolean = false): Pair<LinearLayout, List<KeyButton>> {
         val line = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
         val buttons = keys.mapIndexed { index, key ->
             button(key, textSp).also { button ->
@@ -45,6 +55,12 @@ class KeyPad(
                     button,
                     LinearLayout.LayoutParams(0, MATCH_PARENT, 1f).apply { if (index > 0) marginStart = spacing },
                 )
+            }
+        }
+        if (uniformText) {
+            line.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+                val smallest = buttons.map { it.fittedTextSize() }.filter { it > 0f }.minOrNull() ?: return@addOnLayoutChangeListener
+                buttons.forEach { it.limitTextSize(smallest) }
             }
         }
         return line to buttons

@@ -8,6 +8,8 @@ import android.text.Spanned
 import android.text.TextPaint
 import android.text.style.ForegroundColorSpan
 import android.text.style.ReplacementSpan
+import android.text.style.TypefaceSpan
+import io.github.calcolatrice.engine.DisplayFormatter
 import io.github.calcolatrice.engine.ExpressionText
 import io.github.calcolatrice.engine.FractionText
 import kotlin.math.ceil
@@ -204,6 +206,63 @@ object MathText {
 }
 
 /** Il testo con le frazioni dei risultati esatti ("3/4", "√3/2") disegnate su due livelli. */
+/**
+ * Cifre del periodo con la linea sopra. Nel testo ogni cifra è seguita dal segno combinante
+ * [DisplayFormatter.OVERLINE] (così appunti e cronologia restano leggibili); qui la linea si disegna
+ * a mano, continua su tutto il periodo e alla giusta altezza con qualsiasi carattere.
+ */
+class PeriodSpan(private val digits: String) : ReplacementSpan() {
+    private val bounds = Rect()
+
+    override fun getSize(paint: Paint, text: CharSequence?, start: Int, end: Int, fm: Paint.FontMetricsInt?): Int {
+        if (fm != null) {
+            paint.getFontMetricsInt(fm)
+        }
+        return ceil(paint.measureText(digits)).toInt()
+    }
+
+    override fun draw(canvas: Canvas, text: CharSequence?, start: Int, end: Int, x: Float, top: Int, y: Int, bottom: Int, paint: Paint) {
+        canvas.drawText(digits, x, y.toFloat(), paint)
+        paint.getTextBounds("0", 0, 1, bounds)
+        val stroke = max(1f, paint.textSize * 0.055f)
+        val lineY = y + bounds.top - stroke * 1.8f
+        val inset = paint.textSize * 0.04f
+        val style = paint.style
+        val width = paint.strokeWidth
+        paint.style = Paint.Style.FILL
+        canvas.drawRect(x + inset, lineY - stroke / 2, x + paint.measureText(digits) - inset, lineY + stroke / 2, paint)
+        paint.style = style
+        paint.strokeWidth = width
+    }
+}
+
+/** Applica [PeriodSpan] alle cifre periodiche di [text] che non stanno già dentro una frazione disegnata. */
+fun periodSpans(text: CharSequence): CharSequence {
+    if (DisplayFormatter.OVERLINE !in text) return text
+    val builder = text as? SpannableStringBuilder ?: SpannableStringBuilder(text)
+    var i = 0
+    while (i < builder.length) {
+        if (i + 1 < builder.length && builder[i].isDigit() && builder[i + 1] == DisplayFormatter.OVERLINE) {
+            val start = i
+            val digits = StringBuilder()
+            while (i + 1 < builder.length && builder[i].isDigit() && builder[i + 1] == DisplayFormatter.OVERLINE) {
+                digits.append(builder[i])
+                i += 2
+            }
+            if (builder.getSpans(start, i, ReplacementSpan::class.java).isEmpty()) {
+                builder.setSpan(PeriodSpan(digits.toString()), start, i, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+        } else {
+            i++
+        }
+    }
+    return builder
+}
+
+/** Testo di un risultato: frazioni su due livelli se [stacked], e sempre i periodi con la linea sopra. */
+fun resultText(text: CharSequence, stacked: Boolean): CharSequence =
+    periodSpans(if (stacked) stackedFractions(text) else text)
+
 fun stackedFractions(text: CharSequence): CharSequence {
     val matches = FractionText.find(text)
     if (matches.isEmpty()) return text
@@ -219,7 +278,9 @@ fun stackedFractions(text: CharSequence): CharSequence {
  * dentro l'altra. Il testo sotto non cambia; segni senza la loro coppia (in un pezzo di testo tagliato)
  * restano come sono.
  */
-fun mathSpans(text: CharSequence): CharSequence {
+fun mathSpans(text: CharSequence): CharSequence = periodSpans(fractionSpans(text))
+
+private fun fractionSpans(text: CharSequence): CharSequence {
     if (!ExpressionText.hasFraction(text)) return text
     val builder = SpannableStringBuilder(text)
     var i = 0
@@ -245,9 +306,27 @@ fun mathSpans(text: CharSequence): CharSequence {
             i++
             continue
         }
-        val span = FractionSpan(mathSpans(text.subSequence(i + 1, bar)), mathSpans(text.subSequence(bar + 1, close)))
+        val span = FractionSpan(fractionSpans(text.subSequence(i + 1, bar)), fractionSpans(text.subSequence(bar + 1, close)))
         builder.setSpan(span, i, close + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         i = close + 1
     }
     return builder
 }
+
+/**
+ * + − × ÷ di un'espressione nel colore [color] e con un peso medio, perché si distinguano dalle cifre.
+ * I segni dentro le frazioni disegnate restano come sono.
+ */
+fun operatorSpans(text: CharSequence, color: Int): CharSequence {
+    val builder = text as? SpannableStringBuilder ?: SpannableStringBuilder(text)
+    for (i in builder.indices) {
+        if (builder[i] !in OPERATOR_SIGNS) continue
+        // Il meno di un numero negativo (−5, 3×(−2)) è un segno, non un'operazione.
+        if (builder[i] == '−' && (i == 0 || builder[i - 1] in "(+−×÷;{~|")) continue
+        builder.setSpan(ForegroundColorSpan(color), i, i + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        builder.setSpan(TypefaceSpan("sans-serif-medium"), i, i + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+    }
+    return builder
+}
+
+private const val OPERATOR_SIGNS = "+−×÷"

@@ -10,12 +10,17 @@ class UserFunction(
     val expression: String,
     val angleUnit: AngleUnit,
     val variables: Map<Char, BigDecimal> = emptyMap(),
+    /** Controllato a ogni valutazione: true interrompe il calcolo in corso con [Cancelled]. */
+    private val isCancelled: () -> Boolean = { false },
 ) {
     /** L'espressione analizzata una volta sola: ogni valutazione percorre solo l'albero. */
     private val root: Expr = ExpressionParser.parse(expression)
 
-    /** f(x); lancia [CalcException] fuori dal dominio. */
-    fun at(x: BigDecimal): BigDecimal = Evaluation(angleUnit, null, variables + ('X' to x)).result(root)
+    /** f(x); lancia [CalcException] fuori dal dominio e [Cancelled] se il calcolo non serve più. */
+    fun at(x: BigDecimal): BigDecimal {
+        if (isCancelled()) throw Cancelled()
+        return Evaluation(angleUnit, null, variables + ('X' to x)).result(root)
+    }
 
     fun atOrNull(x: BigDecimal): BigDecimal? = try {
         at(x)
@@ -36,6 +41,12 @@ class UserFunction(
     /** La stessa funzione in double, per i grafici e per cercare dove f cambia segno. */
     fun fast(): (Double) -> Double = FastEval.compile(root, angleUnit, variables)
 }
+
+/**
+ * Calcolo interrotto perché il risultato non serve più (l'utente ha cambiato la funzione o i parametri):
+ * non è un errore matematico e risale fino a chi ha avviato il calcolo.
+ */
+class Cancelled : RuntimeException()
 
 /** Integrale definito; [approximate] se l'integrazione adattiva non ha raggiunto la precisione piena. */
 data class IntegralResult(val value: BigDecimal, val approximate: Boolean)
@@ -264,11 +275,19 @@ object FunctionAnalysis {
 
     // ------------------------------------------------------------ zeri
 
+    /** Zeri trovati e se la ricerca si è fermata al numero massimo ([truncated]: potrebbero essercene altri). */
+    data class ZeroSearch(val zeros: List<BigDecimal>, val truncated: Boolean)
+
+    fun zeros(f: UserFunction, a: BigDecimal, b: BigDecimal, limit: Int = 20): List<BigDecimal> = findZeros(f, a, b, limit).zeros
+
     /**
-     * Zeri di f in [a, b]: dove f cambia segno (cercato su 1000 punti con il calcolo veloce e poi
-     * raffinato a 34 cifre) e dove |f| ha un minimo vicino a 0 (zeri doppi come in (x − 1)²).
+     * Zeri di f in [a, b], cercati su 1000 punti con il calcolo veloce e raffinati a 34 cifre:
+     * - dove f cambia segno tra due campioni;
+     * - dove |f| ha un minimo vicino a 0 (zeri doppi come in (x − 1)²);
+     * - tra un punto stazionario e il successivo: lì f è monotona e ha al massimo uno zero, quindi due zeri
+     *   più vicini di un passo di campionamento ((x − 1)(x − 1,001)) si trovano lo stesso.
      */
-    fun zeros(f: UserFunction, a: BigDecimal, b: BigDecimal, limit: Int = 20): List<BigDecimal> {
+    fun findZeros(f: UserFunction, a: BigDecimal, b: BigDecimal, limit: Int = 20): ZeroSearch {
         val low = a.min(b)
         val high = a.max(b)
         val fast = f.fast()
@@ -279,7 +298,8 @@ object FunctionAnalysis {
         val found = ArrayList<BigDecimal>()
         val exact: (BigDecimal) -> BigDecimal? = { f.atOrNull(it) }
         for (i in 0 until samples) {
-            if (found.size >= limit) break
+            // Oltre il limite non serve raffinare altro: basta sapere che ce ne sono di più.
+            if (found.size > limit) break
             val y0 = ys[i]
             val y1 = ys[i + 1]
             if (!y0.isFinite() || !y1.isFinite()) continue
@@ -290,10 +310,11 @@ object FunctionAnalysis {
             if ((y0 < 0 && y1 > 0) || (y0 > 0 && y1 < 0)) {
                 NumericSolver.rootBetween(exact, xs[i], xs[i + 1])?.let { found += it }
             } else if (i > 0) {
-                // Minimo di |f| senza cambio di segno: forse uno zero doppio, da verificare con SOLVE.
+                // Minimo di |f| senza cambio di segno: forse uno zero doppio, da verificare con il risolutore.
                 val previous = ys[i - 1]
+                // Solo un minimo vero, ben sotto i vicini: non il rumore di una funzione quasi costante.
                 if (previous.isFinite() && kotlin.math.abs(y0) < kotlin.math.abs(previous) && kotlin.math.abs(y0) <= kotlin.math.abs(y1) &&
-                    previous * y1 > 0 && y0 * y1 >= 0
+                    previous * y1 > 0 && y0 * y1 >= 0 && kotlin.math.abs(y0) <= 0.5 * maxOf(kotlin.math.abs(previous), kotlin.math.abs(y1))
                 ) {
                     val result = NumericSolver.solve(f.expression, f.angleUnit, null, f.variables, 'X', xs[i])
                     val root = (result as? EvalResult.Success)?.value
@@ -301,15 +322,56 @@ object FunctionAnalysis {
                 }
             }
         }
-        if (found.size < limit && ys[samples] == 0.0 && exact(xs[samples])?.signum() == 0) found += xs[samples]
+        if (ys[samples] == 0.0 && exact(xs[samples])?.signum() == 0) found += xs[samples]
+        if (found.size <= limit) found += monotoneZeros(fast, exact, xs, limit)
         // Radici trovate due volte (sul confine tra due tratti) si contano una volta.
-        val tolerance = step.abs().divide(BigDecimal(1000), WORK)
-        return found.map { it.round(MC).stripTrailingZeros() }
+        val tolerance = step.abs().divide(BigDecimal(100000), WORK)
+        val distinct = found.map { it.round(MC).stripTrailingZeros() }
             .sorted()
             .fold(ArrayList<BigDecimal>()) { list, x ->
                 if (list.isEmpty() || x.subtract(list.last()).abs() > tolerance) list += x
                 list
             }
+        return ZeroSearch(distinct.take(limit), distinct.size > limit)
+    }
+
+    /**
+     * Zeri nei tratti in cui f è monotona: i punti stazionari (dove la derivata stimata cambia segno) dividono
+     * l'intervallo, e un tratto con valori di segno opposto agli estremi (a 34 cifre) contiene uno zero.
+     */
+    private fun monotoneZeros(fast: (Double) -> Double, exact: (BigDecimal) -> BigDecimal?, xs: List<BigDecimal>, limit: Int): List<BigDecimal> {
+        fun slope(x: Double): Double {
+            val h = 1e-6 * maxOf(1.0, kotlin.math.abs(x))
+            return (fast(x + h) - fast(x - h)) / (2 * h)
+        }
+        val breaks = ArrayList<BigDecimal>()
+        breaks += xs.first()
+        var previous = slope(xs.first().toDouble())
+        for (i in 1 until xs.size) {
+            val current = slope(xs[i].toDouble())
+            if (previous.isFinite() && current.isFinite() && previous != 0.0 && current != 0.0 && (previous > 0) != (current > 0)) {
+                var lo = xs[i - 1].toDouble()
+                var hi = xs[i].toDouble()
+                val loPositive = previous > 0
+                repeat(60) {
+                    val mid = (lo + hi) / 2
+                    if ((slope(mid) > 0) == loPositive) lo = mid else hi = mid
+                }
+                breaks += BigDecimal((lo + hi) / 2)
+            }
+            if (current.isFinite() && current != 0.0) previous = current
+        }
+        breaks += xs.last()
+        // Nessun punto stazionario: bastano i cambi di segno. Troppi (una funzione che oscila più dei
+        // campioni): i tratti non sono davvero monotoni e controllarli costerebbe solo tempo.
+        if (breaks.size <= 2 || breaks.size > 4 * limit) return emptyList()
+        val roots = ArrayList<BigDecimal>()
+        for (i in 0 until breaks.size - 1) {
+            val ya = exact(breaks[i]) ?: continue
+            val yb = exact(breaks[i + 1]) ?: continue
+            if (ya.signum() * yb.signum() < 0) NumericSolver.rootBetween(exact, breaks[i], breaks[i + 1])?.let { roots += it }
+        }
+        return roots
     }
 
     // ------------------------------------------------------------ tabella

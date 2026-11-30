@@ -89,4 +89,29 @@ class FunctionStudyTest {
         assertEquals(listOf("-1.57079632679", "1.57079632679"), tan.vertical.map(::show))
         assertEquals(Parity.ODD, tan.parity)
     }
+
+    @Test
+    fun closeZerosAreFound() {
+        // Due zeri più vicini di un passo di campionamento: entrambi trovati.
+        val s = study("(X-1)*(X-1.001)")
+        assertEquals(listOf("1", "1.001"), s.zeros.map(::show))
+        val inside = FunctionAnalysis.zeros(UserFunction("(X-1.01)*(X-1.011)", AngleUnit.RADIANS), BigDecimal("-10"), BigDecimal("10"))
+        assertEquals(listOf("1.01", "1.011"), inside.map(::show))
+        // Più di 20 zeri: la ricerca lo dice.
+        val many = FunctionAnalysis.findZeros(UserFunction("sin(X)", AngleUnit.RADIANS), BigDecimal("0"), BigDecimal("100"))
+        assertEquals(20, many.zeros.size)
+        assertTrue(many.truncated)
+        assertTrue(!FunctionAnalysis.findZeros(UserFunction("sin(X)", AngleUnit.RADIANS), BigDecimal("0"), BigDecimal("10")).truncated)
+    }
+
+    @Test
+    fun cancellationStopsTheWork() {
+        val sheet = FunctionSheet()
+        sheet.onKey(CalcKey.Variable('X'))
+        sheet.cancelled = true
+        val started = System.nanoTime()
+        val result = runCatching { sheet.study() }
+        assertTrue(result.exceptionOrNull() is Cancelled || result.getOrNull()?.isFailure == true)
+        assertTrue(System.nanoTime() - started < 2_000_000_000L)
+    }
 }

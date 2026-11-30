@@ -49,4 +49,16 @@ class FunctionLimitsTest {
         assertEquals("0", value(damped))
         assertEquals(Reliability.RISKY, damped.reliability)
     }
+
+    @Test
+    fun slowCasesAreUndetermined() {
+        // Il caso segnalato: 1 − 1/ln x → 1 per x → +∞, troppo lentamente per dirlo con i numeri.
+        assertEquals(LimitResult.Undetermined, limit("1-1/ln(X)", "0", LimitSide.PLUS_INFINITY))
+        assertEquals(LimitResult.Undetermined, limit("1+1/ln(X)", "0", LimitSide.PLUS_INFINITY))
+        // Divergenze chiare restano ±∞: √x e x a +∞ (approssimate), ln x a +∞ (da verificare).
+        assertEquals(LimitResult.Infinite(1, Reliability.APPROXIMATE), limit("√(X)", "0", LimitSide.PLUS_INFINITY))
+        assertEquals(LimitResult.Infinite(1, Reliability.RISKY), limit("ln(X)", "0", LimitSide.PLUS_INFINITY))
+        // Convergenze che non sono lente restano valori: x^(1/x) → 1.
+        assertEquals("1", value(limit("X^(1/X)", "0", LimitSide.PLUS_INFINITY)))
+    }
 }

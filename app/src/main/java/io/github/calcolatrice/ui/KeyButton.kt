@@ -111,13 +111,32 @@ class KeyButton(context: Context) : View(context) {
             return
         }
         val label = key?.label ?: return
-        // Riduce il testo se non entra nel tasto.
+        textPaint.textSize = fittedTextSize(label)
+        val baseline = cy - (textPaint.descent() + textPaint.ascent()) / 2f
+        canvas.drawText(label, cx, baseline, textPaint)
+    }
+
+    /** Dimensione del testo: la massima, ridotta se l'etichetta non entra nel tasto. */
+    private fun fittedTextSize(label: String): Float {
         textPaint.textSize = min(maxTextSize, height * 0.5f)
         val available = width * 0.8f
         val measured = textPaint.measureText(label)
-        if (measured > available && measured > 0f) textPaint.textSize *= available / measured
-        val baseline = cy - (textPaint.descent() + textPaint.ascent()) / 2f
-        canvas.drawText(label, cx, baseline, textPaint)
+        return if (measured > available && measured > 0f) textPaint.textSize * available / measured else textPaint.textSize
+    }
+
+    /** Dimensione che il testo avrebbe adesso (0 se il tasto non ha etichetta o non è ancora misurato). */
+    fun fittedTextSize(): Float {
+        val label = key?.label?.takeIf { it.isNotEmpty() && icon == null } ?: return 0f
+        if (width == 0) return 0f
+        return fittedTextSize(label)
+    }
+
+    /** Limita la dimensione del testo (in px): serve per avere lo stesso testo in tutta una riga. */
+    fun limitTextSize(px: Float) {
+        if (px > 0f && px < maxTextSize) {
+            maxTextSize = px
+            invalidate()
+        }
     }
 
     /** TalkBack lo annuncia come pulsante. */

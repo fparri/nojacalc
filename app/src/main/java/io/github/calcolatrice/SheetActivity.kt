@@ -20,6 +20,7 @@ import io.github.calcolatrice.engine.SpokenMath
 import io.github.calcolatrice.ui.Chip
 import io.github.calcolatrice.ui.HardwareKeys
 import io.github.calcolatrice.ui.applyColorTheme
+import io.github.calcolatrice.ui.applyKeepScreenOn
 import io.github.calcolatrice.ui.KeyFactory
 import io.github.calcolatrice.ui.KeyPad
 import io.github.calcolatrice.ui.PadAction
@@ -36,7 +37,7 @@ import io.github.calcolatrice.ui.setupEdgeToEdge
 import java.text.DecimalFormatSymbols
 
 /**
- * Base delle schermate con caselle da compilare (equazioni, funzioni, statistica): impostazioni
+ * Base delle schermate con caselle da compilare (equazioni e funzioni): impostazioni
  * condivise, barra in alto, disposizione in verticale e in orizzontale, pannelli di strumenti,
  * copia dei risultati e tastiera fisica. Solo View di sistema, nessuna libreria.
  */
@@ -78,6 +79,7 @@ abstract class SheetActivity : Activity() {
         solutions = SolutionFormatter(display, settings.numberFormat)
         val config = resources.configuration
         landscape = config.screenWidthDp > config.screenHeightDp
+        applyKeepScreenOn()
     }
 
     protected fun copyResults() {

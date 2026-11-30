@@ -57,6 +57,7 @@ class StudyText(
                 if (r.zeros.isEmpty()) s(R.string.study_none) else r.zeros.joinToString("; ") { "x = ${value(it)}" },
             ),
         )
+        if (r.zerosTruncated) line(s(R.string.zeros_truncated, r.zeros.size), palette.onBackgroundVariant, small = true)
 
         heading(R.string.study_sign, Reliability.RELIABLE)
         line(s(R.string.study_positive, set(r.positive)))

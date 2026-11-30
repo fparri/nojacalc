@@ -6,7 +6,6 @@ import io.github.calcolatrice.engine.AngleUnit
 import io.github.calcolatrice.engine.CalcKey
 import io.github.calcolatrice.engine.EquationMode
 import io.github.calcolatrice.engine.FunctionTab
-import io.github.calcolatrice.engine.StatMode
 
 /** Azioni dei tasti: input per l'editor oppure comandi dell'interfaccia. */
 sealed interface PadAction {
@@ -16,22 +15,27 @@ sealed interface PadAction {
     data object ToggleScientific : PadAction
     data object ShowHistory : PadAction
     data object ShowMenu : PadAction
+    data object ShowTools : PadAction
     data object ShowVariables : PadAction
     data object ShowMath : PadAction
+
+    /** Scomposizione in fattori primi del risultato (calcolatrice). */
+    data object PrimeFactors : PadAction
     /** Sposta il cursore (frecce accanto all'anteprima, quando ci sono frazioni). */
     data class MoveCursor(val delta: Int) : PadAction
     data object ToggleFraction : PadAction
+    /** Riporta in modifica l'ultimo calcolo (pressione lunga su =). */
+    data object EditLast : PadAction
     data object Back : PadAction
     data class SetEquationMode(val mode: EquationMode) : PadAction
-    data class SetStatMode(val mode: StatMode) : PadAction
     data class SetFunctionTab(val tab: FunctionTab) : PadAction
     data class Sheet(val command: SheetCommand) : PadAction
 }
 
-/** Comandi delle tabelle (equazioni e statistica). */
-enum class SheetCommand { NEXT_CELL, PREVIOUS_CELL, CLEAR_CELLS, DELETE_ROW }
+/** Comandi delle tabelle (equazioni e funzioni). */
+enum class SheetCommand { NEXT_CELL, PREVIOUS_CELL, CLEAR_CELLS }
 
-enum class KeyStyle { Number, Operator, Clear, Equals, Function, Toggle }
+enum class KeyStyle { Number, Operator, Clear, Backspace, Equals, Function, Toggle }
 
 data class PadKey(
     val label: String,
@@ -73,10 +77,10 @@ class KeyFactory(private val context: Context) {
             digit('0'),
             PadKey(decimalSeparator.toString(), input(CalcKey.Decimal), KeyStyle.Number, s(R.string.key_decimal)),
             PadKey(
-                "", input(CalcKey.Backspace), KeyStyle.Number, s(R.string.key_backspace),
+                "", input(CalcKey.Backspace), KeyStyle.Backspace, s(R.string.key_backspace),
                 icon = R.drawable.ic_backspace, longPressAction = input(CalcKey.Clear),
             ),
-            PadKey("=", input(CalcKey.Equals), KeyStyle.Equals, s(R.string.key_equals)),
+            PadKey("=", input(CalcKey.Equals), KeyStyle.Equals, s(R.string.key_equals), longPressAction = PadAction.EditLast),
         ),
     )
 
@@ -101,6 +105,8 @@ class KeyFactory(private val context: Context) {
         "", PadAction.ShowHistory, KeyStyle.Function, s(R.string.history), icon = R.drawable.ic_history,
     )
 
+    fun toolsKey() = PadKey("", PadAction.ShowTools, KeyStyle.Function, s(R.string.tools), icon = R.drawable.ic_apps)
+
     fun menuKey() = PadKey("", PadAction.ShowMenu, KeyStyle.Function, s(R.string.more_options), icon = R.drawable.ic_more_vert)
 
     fun variableKey(name: Char) = PadKey(
@@ -116,22 +122,16 @@ class KeyFactory(private val context: Context) {
     fun backKey() = PadKey("", PadAction.Back, KeyStyle.Function, s(R.string.back), icon = R.drawable.ic_arrow_back)
 
     fun equationModes(current: EquationMode): List<PadKey> = listOf(
+        Triple(EquationMode.EQUATION, R.string.mode_equation, R.string.mode_equation_description),
+        Triple(EquationMode.QUADRATIC, R.string.mode_quadratic, R.string.mode_quadratic_description),
         Triple(EquationMode.SYSTEM_2, R.string.mode_system_2, R.string.mode_system_2_description),
         Triple(EquationMode.SYSTEM_3, R.string.mode_system_3, R.string.mode_system_3_description),
-        Triple(EquationMode.QUADRATIC, R.string.mode_quadratic, R.string.mode_quadratic_description),
-        Triple(EquationMode.CUBIC, R.string.mode_cubic, R.string.mode_cubic_description),
         Triple(EquationMode.INEQUALITY, R.string.mode_inequality, R.string.mode_inequality_description),
         Triple(EquationMode.RATIONAL, R.string.mode_rational, R.string.mode_rational_description),
+        Triple(EquationMode.FACTOR, R.string.mode_factor, R.string.mode_factor_description),
+        Triple(EquationMode.LINE, R.string.mode_line, R.string.mode_line_description),
     ).map { (mode, label, description) ->
         PadKey(s(label), PadAction.SetEquationMode(mode), KeyStyle.Toggle, s(description), active = mode == current)
-    }
-
-    fun statModes(current: StatMode): List<PadKey> = listOf(
-        Triple(StatMode.ONE_VARIABLE, R.string.stat_one_variable, R.string.stat_one_variable_description),
-        Triple(StatMode.FREQUENCY, R.string.stat_frequency, R.string.stat_frequency_description),
-        Triple(StatMode.REGRESSION, R.string.stat_regression, R.string.stat_regression_description),
-    ).map { (mode, label, description) ->
-        PadKey(s(label), PadAction.SetStatMode(mode), KeyStyle.Toggle, s(description), active = mode == current)
     }
 
     private fun cellNavigation() = listOf(
@@ -148,12 +148,8 @@ class KeyFactory(private val context: Context) {
     /** Spostamento tra i coefficienti e funzioni utili per scriverli. */
     fun equationTools(): List<PadKey> = cellNavigation() + listOf(rootKey(inverse = false), rootKey(inverse = true), piKey())
 
-    /** Come per le equazioni, con il tasto per eliminare la riga selezionata. */
-    fun statisticsTools(): List<PadKey> = cellNavigation() + listOf(
-        PadKey(s(R.string.delete_row_short), PadAction.Sheet(SheetCommand.DELETE_ROW), KeyStyle.Function, s(R.string.delete_row)),
-        rootKey(inverse = false),
-        piKey(),
-    )
+    /** Equazioni scritte per intero: potenze, radici e il menu MATH con le altre funzioni. */
+    fun freeEquationTools(): List<PadKey> = cellNavigation() + listOf(powerKey(), rootKey(inverse = false), mathKey())
 
     /** Tastierino della schermata equazioni: AC svuota la cella, "=" risolve. */
     fun equationMain(decimalSeparator: Char): List<List<PadKey>> = listOf(
@@ -173,7 +169,7 @@ class KeyFactory(private val context: Context) {
             digit('0'),
             PadKey(decimalSeparator.toString(), input(CalcKey.Decimal), KeyStyle.Number, s(R.string.key_decimal)),
             PadKey(
-                "", input(CalcKey.Backspace), KeyStyle.Number, s(R.string.key_backspace),
+                "", input(CalcKey.Backspace), KeyStyle.Backspace, s(R.string.key_backspace),
                 icon = R.drawable.ic_backspace,
             ),
             PadKey("=", input(CalcKey.Equals), KeyStyle.Equals, s(R.string.solve)),
@@ -223,6 +219,23 @@ class KeyFactory(private val context: Context) {
     private fun eKey() = fn("e", CalcKey.Constant('e'), R.string.key_e)
     private fun factorialKey() = fn("x!", CalcKey.Factorial, R.string.key_factorial)
 
+    // ------------------------------------------------------------ convertitore di unità
+
+    /** Strumenti per scrivere il valore: potenze, radici, π e notazione scientifica. */
+    fun unitTools(): List<PadKey> = listOf(powerKey(), rootKey(inverse = true), rootKey(inverse = false), piKey(), exponentKey())
+
+    /** Tastierino del convertitore: AC svuota il valore, "=" lo sostituisce con il risultato dell'espressione. */
+    fun unitMain(decimalSeparator: Char): List<List<PadKey>> = equationMain(decimalSeparator).map { row ->
+        row.map { key ->
+            when (key.action) {
+                PadAction.Input(CalcKey.Operator('^')) -> percentKey(KeyStyle.Operator)
+                PadAction.Input(CalcKey.Clear) -> key.copy(description = s(R.string.key_clear), longPressAction = null)
+                PadAction.Input(CalcKey.Equals) -> key.copy(description = s(R.string.key_equals))
+                else -> key
+            }
+        }
+    }
+
     // ------------------------------------------------------------ schermata funzioni
 
     fun functionTabs(current: FunctionTab): List<PadKey> = listOf(
@@ -251,7 +264,7 @@ class KeyFactory(private val context: Context) {
         row.map { key ->
             when (key.action) {
                 PadAction.Input(CalcKey.Operator('^')) ->
-                    PadKey("X", input(CalcKey.Variable('X')), KeyStyle.Operator, s(R.string.key_variable_x))
+                    PadKey("x", input(CalcKey.Variable('X')), KeyStyle.Operator, s(R.string.key_variable_x))
                 PadAction.Input(CalcKey.Clear) -> key.copy(description = s(R.string.clear_cell))
                 PadAction.Input(CalcKey.Equals) -> key.copy(description = s(R.string.key_equals))
                 else -> key

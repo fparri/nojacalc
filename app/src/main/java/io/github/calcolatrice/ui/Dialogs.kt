@@ -14,6 +14,7 @@ import android.widget.Toast
 import io.github.calcolatrice.R
 import io.github.calcolatrice.engine.CalcKey
 import io.github.calcolatrice.engine.DisplayFormatter
+import io.github.calcolatrice.engine.ExpressionText
 import io.github.calcolatrice.engine.NumberFormat
 import io.github.calcolatrice.engine.ResultFormatter
 import io.github.calcolatrice.engine.VARIABLES
@@ -55,17 +56,19 @@ private fun Activity.chooseVariable(value: BigDecimal, settings: Settings, displ
         .show()
 }
 
-/** Scelta del formato dei numeri: Normale, Fix (decimali), Sci (cifre significative). */
+/** Scelta del formato dei numeri: Normale, Fix (decimali), Sci (notazione scientifica), cifre significative. */
 fun Activity.showNumberFormatDialog(current: NumberFormat, onChosen: (NumberFormat) -> Unit) {
     val labels = arrayOf(
         getString(R.string.format_normal),
         getString(R.string.format_fix),
         getString(R.string.format_sci),
+        getString(R.string.format_sig),
     )
     val selected = when (current) {
         NumberFormat.Normal -> 0
         is NumberFormat.Fix -> 1
         is NumberFormat.Sci -> 2
+        is NumberFormat.Sig -> 3
     }
     AlertDialog.Builder(this)
         .setTitle(R.string.number_format)
@@ -76,8 +79,11 @@ fun Activity.showNumberFormatDialog(current: NumberFormat, onChosen: (NumberForm
                 1 -> chooseDigits(R.string.format_fix_digits, 0..9, (current as? NumberFormat.Fix)?.decimals ?: 2) {
                     onChosen(NumberFormat.Fix(it))
                 }
-                else -> chooseDigits(R.string.format_sci_digits, 1..10, (current as? NumberFormat.Sci)?.digits ?: 4) {
+                2 -> chooseDigits(R.string.format_sci_digits, 1..10, (current as? NumberFormat.Sci)?.digits ?: 4) {
                     onChosen(NumberFormat.Sci(it))
+                }
+                else -> chooseDigits(R.string.format_sci_digits, 1..15, (current as? NumberFormat.Sig)?.digits ?: 3) {
+                    onChosen(NumberFormat.Sig(it))
                 }
             }
         }
@@ -97,14 +103,18 @@ private fun Activity.chooseDigits(title: Int, range: IntRange, current: Int, onC
         .show()
 }
 
-/** Una voce del menu MATH: come si scrive, cosa fa e il tasto che la inserisce. */
-data class MathEntry(val label: String, val description: String, val key: CalcKey)
+/** Una voce del menu MATH: come si scrive, cosa fa e che cosa succede quando la si sceglie. */
+data class MathEntry(val label: String, val description: String, val action: PadAction) {
+    /** Voce che inserisce un tasto. */
+    constructor(label: String, description: String, key: CalcKey) : this(label, description, PadAction.Input(key))
+}
 
 /** Le funzioni del menu MATH, con i nomi nella lingua dell'utente (MCD, mcm…). */
 fun Activity.mathEntries(display: DisplayFormatter): List<MathEntry> {
     fun entry(name: String, arguments: String, description: Int) =
         MathEntry(display.format("$name(") + arguments + ")", getString(description), CalcKey.Function(name))
     return listOf(
+        MathEntry(display.format("0.1${ExpressionText.PERIOD}6"), getString(R.string.math_period), CalcKey.Period),
         entry("abs", "x", R.string.math_abs),
         entry("root", "n; x", R.string.math_root),
         entry("log", "b; x", R.string.math_log_base),
@@ -112,14 +122,39 @@ fun Activity.mathEntries(display: DisplayFormatter): List<MathEntry> {
         entry("npr", "n; k", R.string.math_npr),
         entry("gcd", "a; b; …", R.string.math_gcd),
         entry("lcm", "a; b; …", R.string.math_lcm),
-        entry("binp", "n; p; k", R.string.math_binp),
-        entry("binc", "n; p; k", R.string.math_binc),
-        entry("normc", "a; b; μ; σ", R.string.math_normc),
     )
 }
 
+/**
+ * Menu MATH delle caselle con la x (funzioni, equazioni scritte per intero): le funzioni senza un tasto.
+ * Con [withBasics] anche sin, cos, tan, ln e π, per le schermate che non hanno la loro riga di tasti.
+ */
+fun Activity.expressionMathEntries(display: DisplayFormatter, withBasics: Boolean): List<MathEntry> {
+    fun describe(id: Int) = getString(id).replaceFirstChar { it.uppercase() }
+    val basics = if (!withBasics) {
+        emptyList()
+    } else {
+        listOf(
+            MathEntry("sin(x)", describe(R.string.key_sin), CalcKey.Function("sin")),
+            MathEntry("cos(x)", describe(R.string.key_cos), CalcKey.Function("cos")),
+            MathEntry("tan(x)", describe(R.string.key_tan), CalcKey.Function("tan")),
+            MathEntry("ln(x)", describe(R.string.key_ln), CalcKey.Function("ln")),
+            MathEntry("π", describe(R.string.key_pi), CalcKey.Constant('π')),
+        )
+    }
+    return basics + listOf(
+        MathEntry("log(x)", describe(R.string.key_log), CalcKey.Function("log")),
+        MathEntry("eˣ", describe(R.string.key_exp_e), CalcKey.ExpE),
+        MathEntry("e", describe(R.string.key_e), CalcKey.Constant('e')),
+        MathEntry("sin⁻¹(x)", describe(R.string.key_asin), CalcKey.Function("asin")),
+        MathEntry("cos⁻¹(x)", describe(R.string.key_acos), CalcKey.Function("acos")),
+        MathEntry("tan⁻¹(x)", describe(R.string.key_atan), CalcKey.Function("atan")),
+        MathEntry("x!", describe(R.string.key_factorial), CalcKey.Factorial),
+    ) + mathEntries(display)
+}
+
 /** Menu MATH: tocca una funzione per inserirla; gli argomenti si separano con il tasto ";". */
-fun Activity.showMathMenu(entries: List<MathEntry>, palette: Palette, onChosen: (CalcKey) -> Unit) {
+fun Activity.showMathMenu(entries: List<MathEntry>, palette: Palette, onChosen: (PadAction) -> Unit) {
     var dialog: AlertDialog? = null
     val list = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
@@ -144,12 +179,12 @@ fun Activity.showMathMenu(entries: List<MathEntry>, palette: Palette, onChosen: 
             contentDescription = entry.description
             setOnClickListener {
                 dialog?.dismiss()
-                onChosen(entry.key)
+                onChosen(entry.action)
             }
         }
         row.addView(
             TextView(this).apply {
-                text = entry.label
+                text = periodSpans(entry.label)
                 textSize = 18f
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 setTextColor(palette.accent)

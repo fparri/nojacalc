@@ -59,24 +59,6 @@ class MathFunctionsTest {
     }
 
     @Test
-    fun distributions() {
-        assertEquals("0.24609375", value("binp(10;0.5;5)"))
-        assertEquals("0.164261985217236", value("binp(20;0.3;7)"))
-        assertEquals("0.77227179741816", value("binc(20;0.3;7)"))
-        assertEquals("0", value("binp(10;0.5;11)"))
-        assertEquals("1", value("binc(10;0.5;10)"))
-        assertEquals("UNDEFINED", value("binp(10;1.5;5)"))
-        assertEquals("0.682689492137086", value("normc(-1;1)"))
-        assertEquals("0.950004209703559", value("normc(-1.96;1.96)"))
-        assertEquals("0.382924922548026", value("normc(170;180;175;10)"))
-        assertEquals("0.5", value("normc(0;1E99)"))
-        // Coda minuscola: tutte le cifre corrette.
-        assertEquals("7.61985302416053E-24", value("normc(-1E99;-10)"))
-        assertEquals("UNDEFINED", value("normc(0;1;0;-1)"))
-        assertEquals("SYNTAX", value("normc(0;1;2)"))
-    }
-
-    @Test
     fun separatorsOutsideFunctionsAreErrors() {
         assertEquals("SYNTAX", value("(1;2)"))
         assertEquals("SYNTAX", value("1;2"))
@@ -111,7 +93,7 @@ class MathFunctionsTest {
 
     @Test
     fun backspaceRemovesWholeFunctionNames() {
-        assertEquals("", type(CalcKey.Function("normc"), CalcKey.Backspace))
+        assertEquals("", type(CalcKey.Function("gcd"), CalcKey.Backspace))
         assertEquals("ncr(5", type(CalcKey.Function("ncr"), d('5'), CalcKey.Separator, CalcKey.Backspace))
     }
 
@@ -132,7 +114,6 @@ class MathFunctionsTest {
         assertEquals("nCr(10; 3)", en.format("ncr(10;3)"))
         assertEquals("ⁿ√(3; 8)", en.format("root(3;8)"))
         assertEquals("gcd(12; 18)", en.format("gcd(12;18)"))
-        assertEquals("NormC(−1; 1)", en.format("normc(-1;1)"))
         assertEquals("sin⁻¹(0.5)", en.format("asin(0.5)"))
         val it = DisplayFormatter(',', '.', mapOf("gcd" to "MCD", "lcm" to "mcm"))
         assertEquals("MCD(1.200; 18)", it.format("gcd(1200;18)"))

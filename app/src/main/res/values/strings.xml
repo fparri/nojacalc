@@ -77,7 +77,6 @@
 
     <!-- Menu, formato dei numeri, variabili e memoria -->
     <string name="more_options">More options</string>
-    <string name="statistics">Statistics</string>
     <string name="variables">Variables</string>
     <string name="number_format">Number format</string>
     <string name="format_normal">Normal</string>
@@ -98,27 +97,9 @@
     <string name="saved_in">Saved in %1$s</string>
 
     <!-- Equazioni di terzo grado -->
-    <string name="mode_cubic">Cubic</string>
-    <string name="mode_cubic_description">Cubic equation</string>
-    <string name="formula_cubic" translatable="false">ax³ + bx² + cx + d = 0</string>
-    <string name="quadratic_equation">a = 0: quadratic equation</string>
-
-    <!-- Statistica -->
-    <string name="stat_one_variable">1 variable</string>
-    <string name="stat_regression">Regression</string>
-    <string name="stat_one_variable_description">Statistics of one variable</string>
-    <string name="stat_regression_description">Linear regression y = a + bx</string>
-    <string name="stat_hint">Enter the data and press =</string>
-    <string name="stat_results_hint">Tap to save a result in a variable</string>
-    <string name="stat_not_enough">Enter at least one value</string>
-    <string name="stat_not_enough_regression">At least two points are needed</string>
-    <string name="stat_cell_description">Row %1$d, %2$s: %3$s</string>
-    <string name="delete_row_short" translatable="false">DEL</string>
-    <string name="delete_row">Delete row</string>
 
     <!-- Scorciatoie dell'icona -->
     <string name="shortcut_equations_short">Equations</string>
-    <string name="shortcut_statistics_short">Statistics</string>
 
     <!-- Menu MATH -->
     <string name="math_short" translatable="false">MATH</string>
@@ -134,9 +115,6 @@
     <string name="math_npr">Permutations of n items taken k at a time</string>
     <string name="math_gcd">Greatest common divisor</string>
     <string name="math_lcm">Least common multiple</string>
-    <string name="math_binp">Binomial: probability of exactly k successes in n trials</string>
-    <string name="math_binc">Binomial: probability of at most k successes in n trials</string>
-    <string name="math_normc">Normal: probability between a and b, with mean μ and standard deviation σ (without them: standard normal)</string>
     <string name="fn_gcd">gcd</string>
     <string name="fn_lcm">lcm</string>
 
@@ -184,15 +162,11 @@
     <string name="key_variable_x">variable X</string>
     <string name="clear_cell">Clear this box. Hold to reset everything</string>
 
-    <!-- Statistica con frequenze -->
-    <string name="stat_frequency">Frequencies</string>
-    <string name="stat_frequency_description">Values x with their frequencies f</string>
-
     <!-- Colori e icona -->
     <string name="colors">Colors</string>
     <string name="colors_coral">Coral</string>
     <string name="colors_blue">Blue</string>
-    <string name="colors_system">From the system (wallpaper)</string>
+    <string name="colors_classic">Classic</string>
     <string name="icon_change_title">The app icon will change too</string>
     <string name="icon_change_message">On some phones the icon disappears from the Home screen: if that happens, add it again from the app list. The app may also close for a moment.</string>
     <string name="icon_change_confirm">Change</string>
@@ -213,8 +187,8 @@
     <string name="key_cursor_left">Move the cursor left</string>
     <string name="key_cursor_right">Move the cursor right</string>
     <string name="fraction_input">Writing fractions</string>
-    <string name="fraction_input_key">With the ▫/▫ key (÷ stays a division)</string>
-    <string name="fraction_input_division">With ÷, like Casio calculators</string>
+    <string name="fraction_input_key">▫/▫ key (÷ divides)</string>
+    <string name="fraction_input_division">÷ key, like Casio</string>
 
     <!-- Disequazioni fratte -->
     <string name="mode_rational">Rational</string>
@@ -262,7 +236,7 @@
     <string name="study_horizontal">horizontal</string>
     <string name="study_oblique">oblique</string>
     <string name="study_risky">to be checked</string>
-    <string name="study_legend">≈ found numerically: precise, but not guaranteed. "To be checked": estimated with very large values of x; confirm it with limits.</string>
+    <string name="study_legend">No mark: values precise to 34 digits, searched by sampling the interval (800 points): points extremely close together may be missed. ≈ found numerically: precise, but not guaranteed. "To be checked": estimated with very large values of x; confirm it with limits.</string>
 
     <!-- Limiti -->
     <string name="limit_label">Limit</string>
@@ -270,4 +244,100 @@
     <string name="limit_oscillates">does not exist, the function oscillates</string>
     <string name="limit_undefined">f is not defined near x₀ on this side</string>
     <string name="limit_different">left and right limits differ: the limit does not exist</string>
+
+    <!-- Titolo breve della schermata Funzioni (accanto ai chip) -->
+    <string name="functions_short">Functions</string>
+    <string name="limit_undetermined">cannot be determined numerically: the values change too slowly to tell whether they stop. Work it out with limits</string>
+    <string name="zeros_truncated">Only the first %1$d are shown: there may be more. Narrow the interval.</string>
+    <string name="error_too_complex">Expression too complex</string>
+
+    <!-- Scomposizione dei polinomi -->
+    <string name="mode_factor">Factor</string>
+    <string name="mode_factor_description">Factor a polynomial up to degree 4</string>
+    <string name="formula_factor" translatable="false">ax⁴ + bx³ + cx² + dx + e</string>
+    <string name="factor_hint">Enter the coefficients (leave empty the powers you don\'t need) and press =. Fractions are fine.</string>
+    <string name="factor_irreducible">It cannot be factored over ℚ.</string>
+    <string name="factor_negative_delta">The second-degree factors have Δ &lt; 0: they cannot be factored over ℝ either.</string>
+    <string name="factor_irrational">Over ℝ it can be factored further, but with irrational coefficients.</string>
+    <string name="factor_roots">Rational roots: %1$s</string>
+    <string name="error_not_rational">Rational coefficients are needed (integers or fractions)</string>
+
+    <string name="tools">Tools: equations and functions</string>
+
+    <!-- Numeri della scuola: periodici e fattori primi -->
+    <string name="math_period">Repeating decimal: the digits you type next are the repetend</string>
+    <string name="math_prime_factors">Prime factorization of the result (a whole number from 2 to 10¹⁵)</string>
+    <string name="prime_number">prime number</string>
+    <string name="prime_factors_unavailable">Prime factors need a whole number from 2 to 10¹⁵</string>
+
+    <!-- Equazioni scritte per intero e retta per due punti -->
+    <string name="mode_equation">Equation</string>
+    <string name="mode_equation_description">Equation in x written out in full</string>
+    <string name="formula_equation">Equation in x</string>
+    <string name="equation_hint">Write the two sides with the x key, then press =. Real solutions are searched numerically.</string>
+    <string name="equation_left">left side</string>
+    <string name="equation_right">right side</string>
+    <string name="equation_identity">Identity: true for every x where both sides are defined</string>
+    <string name="equation_range">Searched between −%1$s and %1$s</string>
+    <string name="equation_truncated">More than %1$d solutions: the ones closest to 0 are shown</string>
+    <string name="no_real_solution">No real solution</string>
+    <string name="mode_line">Line</string>
+    <string name="mode_line_description">Line through two points</string>
+    <string name="formula_line">Line through A and B</string>
+    <string name="line_hint">Write the coordinates of points A and B, then press =.</string>
+    <string name="line_same_points">A and B are the same point: infinitely many lines pass through it</string>
+    <string name="line_vertical">Vertical line: the slope does not exist</string>
+    <string name="line_cell_description">Point %1$s, %2$s: %3$s</string>
+    <string name="equation_solving">Looking for the solutions…</string>
+    <string name="factor_real">Over ℝ: %1$s</string>
+    <string name="parameter_slider">Parameter %1$s</string>
+    <string name="parameter_value_edit">Value %1$s, double tap to type it</string>
+    <string name="format_sig">Significant figures</string>
+    <string name="error_remainder">÷R needs whole numbers: dividend ≥ 0, divisor &gt; 0</string>
+    <string name="quotient_remainder">%1$s remainder %2$s</string>
+    <string name="math_remainder">Division with remainder</string>
+    <string name="units">Units</string>
+    <string name="keep_screen_on">Keep screen on</string>
+    <string name="guide">Guide</string>
+    <string name="about">About</string>
+    <string name="about_title">%1$s %2$s</string>
+    <string name="about_text">Free software under the GNU GPL version 3 licence: you can use, study, share and modify it.\n\nPrivacy: the app collects no data and has no Internet access. Calculations, history and settings stay on this phone.\n\nNo external libraries: only the system components of Android.</string>
+    <string name="copy">Copy</string>
+    <string name="share">Share</string>
+    <string name="delete">Delete</string>
+    <string name="edit_calculation">edit the calculation</string>
+    <string name="insert_result">insert the result</string>
+    <string name="history_earlier">Earlier</string>
+    <string name="history_today">Today</string>
+    <string name="history_yesterday">Yesterday</string>
+    <string name="history_days_ago">%1$d days ago</string>
+    <string name="guide_next">Next</string>
+    <string name="guide_skip">Skip</string>
+    <string name="guide_done">Done</string>
+    <string name="guide_counter">%1$d of %2$d</string>
+    <string name="guide_tools">Tools: equations, function graphs (with sliders for the parameters A–D) and the unit converter.</string>
+    <string name="guide_display">Tap the display to move the cursor. Tap the grey line above to edit the previous calculation (or hold =).</string>
+    <string name="guide_backspace">Hold ⌫ to clear everything.</string>
+    <string name="guide_fraction">Fractions: results in exact form, such as 3/4, √2/2 or 2π/3.</string>
+    <string name="guide_math">MATH: prime factors, repeating decimals, division with remainder and more functions.</string>
+    <string name="quantity_length">Length</string>
+    <string name="quantity_area">Area</string>
+    <string name="quantity_volume">Volume and capacity</string>
+    <string name="quantity_mass">Mass</string>
+    <string name="quantity_time">Time</string>
+    <string name="quantity_speed">Speed</string>
+    <string name="quantity_temperature">Temperature</string>
+    <string name="quantity_angle">Angle</string>
+    <string name="quantity_density">Density</string>
+    <string name="quantity_pressure">Pressure</string>
+    <string name="quantity_energy">Energy</string>
+    <string name="quantity_power">Power</string>
+    <string name="quantity_prefix">SI prefixes</string>
+    <string name="unit_value_hint">Value</string>
+    <string name="unit_value_description">Value: %1$s %2$s</string>
+    <string name="unit_below_absolute_zero">Below absolute zero (−273.15 °C): this temperature does not exist</string>
+    <string name="unit_row_description">%1$s: %2$s</string>
+    <string name="unit_imperial">Imperial units</string>
+    <string name="unit_choose">use as the starting unit</string>
+    <string name="shortcut_units_short">Units</string>
 </resources>

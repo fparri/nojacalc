@@ -23,7 +23,7 @@ class FunctionsTest {
             "X^2-3X+2", "sin(X)/X", "e^(-X^2)*cos(3X)", "ln(X^2+1)+√(X^2)", "(X^3-1)/(X-2)",
             "2X", "-X^2", "2^X^2", "X!", "200+X%", "50*X%", "√X+1", "√-X", "abs(X-1)", "root(3;X)",
             "log(2;X)", "log(X)", "tan(X)", "asin(X/10)", "ncr(10;abs(X))", "1/X", "3(X+1)(X-1)", "Xπ",
-            "e^X", "10^(X/3)", "gcd(12;X)", "normc(-1;X)", "binp(10;0.5;abs(X))",
+            "e^X", "10^(X/3)", "gcd(12;X)",
         )
         val xs = listOf(-7.5, -3.0, -1.0, -0.5, 0.0, 0.25, 1.0, 2.0, 3.0, 4.5, 6.0)
         for (unit in AngleUnit.entries) {

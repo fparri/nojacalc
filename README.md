@@ -1,7 +1,11 @@
 # Calcolatrice
 
-Una calcolatrice scientifica per Android, leggera e senza pubblicità, pensata per le scuole superiori:
-funzioni, variabili, equazioni, disequazioni e sistemi, grafici, derivate e integrali, statistica e probabilità.
+Software libero con licenza [GNU GPL versione 3](LICENSE): puoi usarlo, studiarlo, condividerlo e modificarlo.
+Nessuna libreria esterna: solo i componenti di sistema di Android.
+
+Una calcolatrice scientifica per Android, leggera e senza pubblicità, pensata per la matematica di scuola,
+dalle medie alla maturità: frazioni e numeri periodici, fattori primi, equazioni, disequazioni e sistemi,
+polinomi, retta, funzioni e grafici, limiti, derivate e integrali.
 Non chiede nessun permesso e non si collega a Internet: i tuoi calcoli restano sul telefono.
 
 Funziona su **Android 8.0 o successivo**, su telefoni, tablet e Chromebook.
@@ -19,30 +23,47 @@ Funziona su **Android 8.0 o successivo**, su telefoni, tablet e Chromebook.
 - **Operazioni di base**, parentesi e percentuali, con il risultato che appare in anteprima mentre scrivi.
 - **Funzioni scientifiche:** sin, cos, tan e le loro inverse, ln, log, eˣ, 10ˣ, √, x², xʸ, x!, 1/x, π ed e.
 - **Menu MATH:** valore assoluto, radice n-esima, logaritmo in qualunque base, combinazioni e disposizioni,
-  MCD e mcm, distribuzioni binomiale e normale.
-- **Precisione a 34 cifre** in tutti i calcoli, funzioni scientifiche comprese: anche dopo molti passaggi
-  il risultato mostrato è esatto (per esempio (√2)² fa proprio 2).
+  MCD e mcm, **scomposizione in fattori primi** (360 = 2³ × 3² × 5), **numeri periodici** (0,16̅…) e
+  **divisione con resto** (17 ÷R 5 = 3 resto 2).
+- **Precisione a 34 cifre** nei calcoli, funzioni scientifiche comprese: anche dopo molti passaggi
+  il risultato mostrato è esatto (per esempio (√2)² fa proprio 2). Derivate, integrali, limiti e studio di
+  funzione sono calcoli numerici e lo dicono (vedi [Precisione](#precisione)).
 - **Variabili** A, B, C, D, X e Y, per riusare i risultati nei problemi a più passaggi.
 - **Notazione scientifica** con il tasto **×10ⁿ**: 6,02×10²³ si scrive `6,02` **×10ⁿ** `23`.
 - **Risultati in forma esatta o in decimale:** frazioni, radici e multipli di π (√8 = `2√2`, sin 60° = `√3/2`),
-  con le frazioni scritte su due livelli, e formato dei numeri a scelta: normale, decimali fissi o notazione scientifica.
+  con le frazioni scritte su due livelli, e formato dei numeri a scelta: normale, decimali fissi, notazione
+  scientifica o cifre significative.
 - **Display su una riga:** le cifre si rimpiccioliscono man mano che l'espressione si allunga.
-- **Cursore:** tocca l'espressione per correggerla in qualunque punto.
-- **Equazioni e sistemi:** sistemi lineari a 2 e 3 incognite, equazioni di secondo e terzo grado.
+- **Cursore:** tocca l'espressione per correggerla in qualunque punto; il cursore lampeggia (resta fermo mentre
+  scrivi e con le animazioni di Android disattivate). Gli operatori + − × ÷ hanno il colore dell'app.
+- **Riprendi il calcolo:** tocca la riga grigia del calcolo precedente, o tieni premuto **=**, e l'espressione
+  torna modificabile.
+- **Equazioni scritte per intero** come sul libro (`3(x − 2) = x/2 + 1`), anche fratte, irrazionali ed
+  esponenziali, senza portarle prima in forma normale.
+- **Equazioni e sistemi:** equazioni di secondo grado e sistemi lineari a 2 e 3 incognite, con i
+  determinanti del metodo di Cramer.
+- **Scomposizione dei polinomi** fino al quarto grado: raccoglimento, Ruffini, prodotto di trinomi
+  (`2x³ + 10x² + 6x − 18 = 2(x − 1)(x + 3)²`).
 - **Disequazioni:** di primo e secondo grado, fratte, e sistemi fino a tre disequazioni, con le soluzioni
   scritte come a scuola.
 - **Funzioni e grafici:** una o due funzioni insieme, tabella dei valori, grafico da esplorare con le dita,
   derivata in un punto, integrale definito, zeri e punti d'intersezione in un intervallo, **limiti** (da
   destra, da sinistra, a ±∞) e lo **studio di
   funzione** (dominio, simmetrie, segno, crescenza, massimi e minimi, concavità e flessi, asintoti).
-- **Statistica:** media, moda, deviazione standard, quartili, dati con frequenze e retta di regressione.
+- **Retta per due punti:** equazione esplicita e implicita, distanza e punto medio.
+- **Cursori dei parametri:** nel grafico, se f o g usano A, B, C o D, un cursore per ciascuno li fa variare
+  e il grafico si muove insieme.
+- **Convertitore di unità** per lunghezza, area (con ettari, are e centiare), volume e capacità, massa,
+  tempo, velocità, temperatura, angoli, densità, pressione, energia, potenza e prefissi SI.
 - **Gradi e radianti**, con valori esatti per gli angoli notevoli (sin 180° = 0; tan 90° non è definita).
-- **Tutto resta salvato:** il calcolo in corso, la cronologia degli ultimi 100 calcoli, le variabili, i dati.
+- **Tutto resta salvato:** il calcolo in corso, la cronologia degli ultimi 100 calcoli (divisa per giorno:
+  Oggi, Ieri, 3 giorni fa…), le variabili, le tabelle.
 - **Numeri scritti come nella tua lingua** (1.234,5 in italiano, 1,234.5 in inglese) ed esponenti
   in apice (3², 10⁻³).
-- **Tema chiaro e scuro** automatici, con tre scelte di colori: **corallo**, **azzurro** e, da Android 12,
-  **dal sistema** (abbinati allo sfondo del telefono). L'icona dell'app segue il colore scelto (con i colori
-  del sistema è grigio grafite).
+- **Tre scelte di colori:** **corallo** e **azzurro**, chiari o scuri secondo il tema del telefono, e
+  **Classica**, come una calcolatrice vera (corpo grafite, display LCD, AC arancione), sempre uguale.
+  L'icona dell'app segue il colore scelto (con Classica è grigio grafite).
+- **Guida al primo avvio** in cinque passi, da rivedere quando vuoi con **⋮ → Guida**.
 - **Tablet e pieghevoli:** sugli schermi larghi la cronologia resta sempre visibile a fianco.
 - **Italiano e inglese**. Da Android 13 puoi scegliere la lingua solo per questa app dalle impostazioni.
 - **Accessibile con TalkBack:** ogni tasto ha una descrizione e i risultati vengono letti a parole
@@ -62,9 +83,12 @@ Funziona su **Android 8.0 o successivo**, su telefoni, tablet e Chromebook.
 | Scrivere un numero in notazione scientifica | Scrivi la mantissa, tocca **×10ⁿ** e poi l'esponente (il segno meno con **−**): `1,6` **×10ⁿ** `−19`. |
 | Usare le altre funzioni (nCr, MCD, log in base b…) | Tocca **MATH** e scegli la funzione. Se ha più valori, separali con il tasto **;**: `nCr(10; 3)`. |
 | Cambiare il formato dei numeri | Tocca **⋮ → Formato dei numeri** (vedi [Formato dei numeri](#formato-dei-numeri)). |
-| Cambiare i colori | Tocca **⋮ → Colori**: corallo, azzurro o dal sistema. Cambia anche l'icona dell'app: su alcuni telefoni sparisce dalla Home e va riaggiunta dall'elenco delle app. |
-| Riusare un calcolo precedente | Tocca l'icona della cronologia in alto a destra, poi il calcolo che ti interessa. |
-| Aprire equazioni, funzioni, statistica e il resto | Tocca **⋮** in alto a destra. Oppure tieni premuta l'icona dell'app sulla schermata Home. |
+| Cambiare i colori | Tocca **⋮ → Colori**: corallo, azzurro o Classica. Cambia anche l'icona dell'app: su alcuni telefoni sparisce dalla Home e va riaggiunta dall'elenco delle app. |
+| Correggere l'ultimo calcolo | Tocca la riga grigia sopra il risultato, oppure tieni premuto **=**: l'espressione torna modificabile. |
+| Riusare un calcolo precedente | Tocca l'icona della cronologia in alto a destra. Tocca l'**espressione** per modificarla, il **risultato** per inserirlo nel calcolo. Tieni premuto per **Copia**, **Condividi** o **Elimina**; trascina una voce verso sinistra per eliminarla. |
+| Aprire equazioni, funzioni e unità | Tocca l'icona degli **strumenti** (i nove quadratini) in alto a destra. Oppure tieni premuta l'icona dell'app sulla schermata Home. |
+| Cambiare le impostazioni (variabili, formato, frazioni, colori) | Tocca **⋮** in alto a destra. |
+| Tenere lo schermo acceso | **⋮ → Schermo sempre acceso** (spento all'inizio): utile durante una verifica o un compito lungo. |
 | Copiare il risultato | Tieni premuto sul display. |
 | Cancellare tutto | Tocca **AC**, oppure tieni premuto ⌫. |
 
@@ -91,19 +115,34 @@ Quando servono più valori, separali con il tasto **;**.
 | Disposizioni semplici | `nPr(10; 3)` | 720 |
 | Massimo comune divisore | `MCD(12; 18; 27)` | 3 |
 | Minimo comune multiplo | `mcm(4; 6; 10)` | 60 |
-| Binomiale: P(X = k) | `BinomP(10; 0,5; 5)` (n prove, probabilità p, k successi) | 0,24609375 |
-| Binomiale: P(X ≤ k) | `BinomC(20; 0,3; 7)` | 0,77227179741816 |
-| Normale: P(a ≤ X ≤ b) | `NormC(170; 180; 175; 10)` (a, b, media, deviazione standard) | 0,382924922548026 |
+| Divisione con resto | `17 ÷R 5`, `40 ÷R 6` | 3 resto 2, 6 resto 4 |
 
-Con due soli valori `NormC(a; b)` usa la normale standardizzata (media 0, deviazione standard 1).
-Per una coda usa un numero molto grande: P(X ≥ 180) = `NormC(180; 1E99; 175; 10)`.
+La **divisione con resto** vuole numeri interi, il dividendo maggiore o uguale a 0 e il divisore maggiore di 0;
+può comparire una volta sola nel calcolo (a sinistra e a destra puoi scrivere espressioni: `(2 + 7) ÷R 2`).
+Dopo, Ans è il quoziente.
+
+In cima al menu ci sono anche due voci che non sono funzioni:
+
+- **Fattori primi** (`2³ × 3² × 5`): scompone il risultato in fattori primi, come il tasto FACT delle Casio.
+  Se il calcolo non è ancora fatto, prima lo calcola. Funziona con gli interi da 2 a 10¹⁵; sotto compare il
+  numero scomposto, oppure "numero primo". Un tasto qualsiasi torna al numero.
+- **Periodo** (`0,16̅`): le cifre che scrivi dopo sono il periodo. Per 0,16̅ scrivi `0,1`, **Periodo**, `6`.
+  Il numero vale esattamente la sua frazione generatrice: con **Frazioni** attivo vedi `1/6`, e 3 × 0,3̅ fa 1.
+
+### Numeri periodici
+
+In decimale (chip **Frazioni** spento) i risultati periodici si scrivono con il periodo segnato: 1 ÷ 3 = `0,3̅`,
+1 ÷ 6 = `0,16̅`, 2 ÷ 7 = `0,2̅8̅5̅7̅1̅4̅`. Succede quando il valore è una frazione e tutte le cifre (parte intera,
+antiperiodo e periodo) stanno in 15; altrimenti il numero resta decimale (1 ÷ 17 ha un periodo di 16 cifre).
 
 ### Forma esatta
 
 Con **Frazioni** attivo i risultati compaiono, quando è possibile, in forma esatta: frazioni (`11/12`),
 radici (`2√2`, `√6/3`) e multipli di π (`3π/4`). La forma esatta si riconosce dal valore calcolato con
-34 cifre: per questo funziona anche dopo calcoli lunghi. Restano decimali le somme di radici diverse
-(√2 + √3) e i numeri come (1 + √5)/2.
+34 cifre: per questo funziona anche dopo calcoli lunghi. Nella calcolatrice restano decimali le somme di
+radici diverse (√2 + √3) e i numeri come (1 + √5)/2; nelle equazioni di 2° grado, nelle disequazioni e nella
+scomposizione invece le soluzioni con le radici escono esatte, perché si calcolano dai coefficienti:
+x² − x − 1 = 0 dà x = (1 ± √5)/2.
 
 Sullo schermo le frazioni si scrivono come sul quaderno, con il numeratore sopra la linea di frazione e il
 denominatore sotto (anche `√3/2`, `3π/4` e le parti immaginarie). Quando le copi diventano testo su una riga:
@@ -117,7 +156,7 @@ Anche mentre scrivi le frazioni stanno su due livelli. Ci sono due modi, da sceg
 | Modo | Come si scrive ¾ + 1 |
 |---|---|
 | **Tasto ▫/▫** (predefinito) | **▫/▫**, `3`, **▶**, `4`, **▶**, `+ 1`. Il tasto ÷ resta la divisione su una riga; % si sposta nel pannello scientifico e x! nel menu MATH. |
-| **Tasto ÷, come sulle Casio** | `3` **÷** `4`, **▶**, `+ 1`. Il ÷ prende come numeratore quello che hai appena scritto (un numero, una parentesi, una potenza…) e porta il cursore nel denominatore. |
+| **Tasto ÷, come sulle Casio** | `3` **÷** `4` `+ 1`. Il ÷ prende come numeratore quello che hai appena scritto (un numero, una parentesi, una potenza…) e porta il cursore nel denominatore. Si scrive come su una riga: un operatore dopo il denominatore esce dalla frazione (2 ÷ 3 ÷ 4 = (2/3)/4, 2 ÷ 3 + 1 = 2/3 + 1), una potenza resta dentro (2 ÷ 3² = 2/9). |
 
 - Quando c'è una frazione, accanto all'anteprima compaiono le frecce **◀ ▶** per spostarsi: da numeratore
   a denominatore e fuori dalla frazione. Una parte ancora vuota si vede come un riquadro.
@@ -139,7 +178,7 @@ Il tasto **VAR** si trova nell'ultima riga delle funzioni scientifiche.
   nel calcolo (per esempio `2 × A`); tocca **STO** accanto a una variabile per salvarci il risultato.
   Se c'è un calcolo non ancora fatto, STO lo calcola prima.
 - Le variabili non ancora usate valgono 0, e restano salvate anche chiudendo l'app.
-- Equazioni, funzioni e statistica possono salvare i loro risultati nelle stesse variabili.
+- Equazioni e funzioni possono salvare i loro risultati nelle stesse variabili.
 
 Non c'è la variabile E: sulla tastiera fisica la E maiuscola scrive ×10ⁿ.
 
@@ -155,16 +194,30 @@ Tocca **⋮ → Formato dei numeri** per scegliere come vengono mostrati i risul
 | Normale (**NORM**) | 1.234,5678 | Uso di tutti i giorni: fino a 15 cifre. |
 | Decimali fissi (**FIX**) | FIX 2: 1.234,57 | Soldi, misure: sempre lo stesso numero di decimali. |
 | Notazione scientifica (**SCI**) | SCI 3: 1,23×10³ | Numeri molto grandi o molto piccoli, con le cifre che ti servono. |
+| Cifre significative (**SIG**) | SIG 3: 1.230 | Fisica e chimica: 9,8066 diventa 9,81 e 0,0012345 diventa 0,00123. |
 
 Il formato cambia solo come vedi il risultato: i calcoli continuano a usare tutte le cifre.
-Vale anche per le schermate di equazioni e statistica.
+Vale anche per l'anteprima, la cronologia e le altre schermate.
 
 ### Precisione
 
-Tutti i calcoli, funzioni scientifiche comprese, sono fatti con 34 cifre significative; a schermo ne
-vedi al massimo 15. Oltre questo limite, o per numeri molto piccoli, si passa alla notazione
+I calcoli sono fatti con 34 cifre significative; a schermo ne vedi al massimo 15. Oltre questo limite, o per numeri molto piccoli, si passa alla notazione
 scientifica (per esempio `1,5×10²⁰`). La calcolatrice gestisce numeri fino a 10⁹⁹⁹⁹. Copiando un
 risultato in notazione scientifica si ottiene la forma con la E (`1,5E20`), che le altre app capiscono.
+
+Non tutto però è un calcolo diretto: alcune parti usano metodi numerici, con una precisione diversa.
+
+| Dove | Come | Precisione |
+|---|---|---|
+| Calcolatrice, equazioni di 2° grado, sistemi, disequazioni, retta | calcolo diretto | 34 cifre |
+| Scomposizione dei polinomi, fattori primi, numeri periodici | calcolo esatto con numeri interi | esatta |
+| Equazioni scritte per intero | ricerca degli zeri tra −10⁶ e 10⁶, poi raffinamento | 34 cifre per ogni soluzione trovata; fuori da quell'intervallo non si cerca |
+| Zeri e intersezioni | ricerca su 1000 punti, poi raffinamento | 34 cifre per ogni zero trovato; in rari casi due zeri vicinissimi tra loro possono sfuggire |
+| Derivata in un punto | differenze con estrapolazione | circa 20 cifre |
+| Integrale definito | quadratura adattiva | circa 20 cifre; **≈** se non converge |
+| Limiti | valori sempre più vicini, con estrapolazione | sempre **≈**; "da verificare" o "non determinabile" se converge troppo lentamente |
+| Studio di funzione | campionamento su 800 punti, poi raffinamento | vedi i segni ≈ e "da verificare" nello [studio](#studio-di-funzione) |
+| Grafici | 15 cifre (double), un punto per pixel | quanto basta per lo schermo |
 
 ### Messaggi di errore
 
@@ -174,13 +227,19 @@ risultato in notazione scientifica si ottiene la forma con la E (`1,5E20`), che 
 | Risultato non definito | L'operazione non ha un risultato reale, per esempio `√−4`, `ln 0` o `tan 90°`. |
 | Numero troppo grande | Il risultato supera 10⁹⁹⁹⁹, per esempio `5000!`. |
 | Espressione non valida | Manca qualcosa, per esempio un numero dopo un operatore. |
+| Espressione troppo complessa | Troppe parentesi o frazioni una dentro l'altra (più di 150 livelli, o 6 frazioni). |
+| ÷R vuole numeri interi | Nella divisione con resto un numero non è intero, il dividendo è negativo o il divisore non è positivo. |
+| Servono coefficienti razionali | Nella scomposizione un coefficiente non è un intero o una frazione, per esempio `√2`. |
 
 ## Equazioni e sistemi
 
-Tocca **⋮ → Equazioni e sistemi**, oppure tieni premuta l'icona dell'app e scegli **Equazioni**.
+Tocca l'icona degli **strumenti** in alto → **Equazioni e sistemi**, oppure tieni premuta l'icona dell'app
+e scegli **Equazioni**.
 
-1. Scegli il tipo di problema: sistema **2×2** o **3×3**, equazione di **2° grado** o di **3° grado**,
-   oppure **Diseq.** per le disequazioni (vedi sotto).
+1. Scegli il tipo di problema: **Equaz.** per un'equazione scritta per intero, equazione di **2° grado**,
+   sistema **2×2** o **3×3**, **Diseq.** e **Fratta** per le disequazioni, **Scomp.** per scomporre un
+   polinomio, **Retta** per la retta per due punti (vedi sotto). Sui telefoni stretti la fila dei tipi scorre
+   di lato.
    In alto vedi la forma dell'equazione (per esempio `ax + by = c`) e le lettere sopra la tabella
    ti dicono dove va ogni coefficiente.
 2. Scrivi i coefficienti. Tocca una casella per selezionarla, oppure passa alla precedente o alla
@@ -190,15 +249,48 @@ Tocca **⋮ → Equazioni e sistemi**, oppure tieni premuta l'icona dell'app e s
 
 | Problema | Cosa ottieni |
 |---|---|
-| Sistema 2×2 o 3×3 | I valori di x, y (e z), oppure "Nessuna soluzione" o "Infinite soluzioni". |
-| 2° grado, due soluzioni reali | x₁ e x₂, dalla più grande alla più piccola. |
+| Sistema 2×2 o 3×3 | I valori di x, y (e z), oppure "Nessuna soluzione" o "Infinite soluzioni"; sotto, i determinanti D, Dx, Dy (e Dz) del metodo di Cramer. |
+| 2° grado, due soluzioni reali | x₁ e x₂, dalla più grande alla più piccola. Con **Frazioni** attivo, le soluzioni irrazionali in forma esatta, x = (1 ± √5)/2, con i valori approssimati sotto. |
 | 2° grado, Δ = 0 | La soluzione doppia. |
-| 2° grado, Δ < 0 | Le due soluzioni complesse, nella forma `a + bi` e `a − bi`. |
-| 3° grado | Tre soluzioni reali (ripetute se sono doppie o triple), oppure una reale e due complesse. |
+| 2° grado, Δ < 0 | Le due soluzioni complesse, nella forma `a + bi` e `a − bi` (in forma esatta: `(−1 + i√3)/2`). |
 | a = 0 | L'equazione di grado inferiore che resta. |
 
 Per le equazioni di secondo grado viene mostrato anche il vertice della parabola, cioè il punto di
-minimo (se a > 0) o di massimo (se a < 0).
+minimo (se a > 0) o di massimo (se a < 0). Per il terzo e il quarto grado usa **Scomp.** (Ruffini) oppure
+**Equaz.**
+
+### Equazioni scritte per intero
+
+Con **Equaz.** scrivi i due membri come sul libro, con il tasto **x**: a sinistra il primo membro, a destra il
+secondo (vuoto vale 0). Premi **=**. Non serve portare l'equazione in forma normale.
+
+| Equazione | Soluzioni |
+|---|---|
+| 3(x − 2) = x/2 − 1 | x = 2 |
+| x² + x = 6 | x₁ = −3, x₂ = 2 |
+| x/(x − 1) = 1/(x − 1) | nessuna soluzione reale (x = 1 non è accettabile) |
+| √(x + 3) = x − 3 | x = 6 |
+| 2ˣ = 8 | x = 3 |
+| 2(x + 1) = 2x + 2 | identità: vera per ogni x |
+
+- Le soluzioni si cercano **numericamente** tra −1 000 000 e 1 000 000 e si raffinano a 34 cifre; quelle "belle"
+  escono in forma esatta (`x = √2`, `x = 3/4`). È un modo per **controllare** il risultato, non i passaggi.
+- Le soluzioni non accettabili (dove un membro non è definito) vengono scartate da sole.
+- Al massimo 20 soluzioni: con le equazioni goniometriche (sin x = 1/2) si vedono le più vicine a 0. Gli angoli
+  sono in gradi.
+- Per seno, coseno, logaritmi e le altre funzioni usa **MATH**.
+
+### Retta per due punti
+
+Con **Retta** scrivi le coordinate di A (prima riga) e B (seconda riga) e premi **=**:
+
+| A, B | Risultati |
+|---|---|
+| A(1; 3), B(3; 7) | y = 2x + 1, 2x − y + 1 = 0, AB = 2√5, M = (2; 5) |
+| A(2; 1), B(2; 5) | x = 2 (retta verticale: la pendenza non esiste), AB = 4, M = (2; 3) |
+
+La forma implicita ha coefficienti interi quando le coordinate sono razionali. Tocca i risultati per salvare
+m, q, la distanza o le coordinate del punto medio in una variabile.
 
 ### Disequazioni
 
@@ -208,7 +300,8 @@ Con **Diseq.** risolvi disequazioni del tipo ax² + bx + c > 0 (con a = 0 sono d
 - La **seconda e la terza riga sono facoltative** (finché sono vuote restano in disparte): se le compili,
   ottieni le soluzioni comuni a tutte le disequazioni scritte (sistema di due o tre).
 - Le soluzioni compaiono come a scuola, per esempio `x < −1 ∨ x > 3`, `−√2 < x < √2` o `x ≠ 2`,
-  e sotto come intervalli: `]−∞; −1[ ∪ ]3; +∞[`.
+  e sotto come intervalli: `]−∞; −1[ ∪ ]3; +∞[`. Con **Frazioni** attivo anche gli estremi irrazionali sono
+  esatti: x² − x − 1 > 0 dà `x < (1 − √5)/2 ∨ x > (1 + √5)/2`.
 
 | Disequazione | Soluzioni |
 |---|---|
@@ -235,6 +328,31 @@ Nella riga **N(x)** scrivi i coefficienti del numeratore, in **D(x)** quelli del
 | (x² − 1)/(x − 1) > 0 | −1 < x < 1 ∨ x > 1 |
 | 1/(x² + 1) > 0 | ∀x ∈ ℝ |
 
+### Scomposizione dei polinomi
+
+Con **Scomp.** scomponi in fattori un polinomio ax⁴ + bx³ + cx² + dx + e: lascia vuote le caselle dei gradi
+che non servono (per x² − 1 scrivi solo c = 1 ed e = −1). I coefficienti possono essere anche frazioni.
+
+L'app fa quello che faresti a mano, nell'ordine: **raccoglimento totale** (anche dei denominatori),
+**raccoglimento di x**, **regola di Ruffini** con le radici razionali p/q e, per il quarto grado senza radici
+razionali, prodotto di **due trinomi** a coefficienti interi. Sopra vedi il polinomio scritto per esteso,
+sotto la scomposizione; i fattori ripetuti hanno l'esponente.
+
+| Polinomio | Scomposizione |
+|---|---|
+| x² − 1 | (x + 1)(x − 1) |
+| 2x³ + 10x² + 6x − 18 | 2(x + 3)²(x − 1) |
+| 6x² + x − 2 | (3x + 2)(2x − 1) |
+| x⁴ − 4x³ + 6x² − 4x + 1 | (x − 1)⁴ |
+| x⁴ + x² + 1 | (x² − x + 1)(x² + x + 1) |
+| x³ + x | x(x² + 1) |
+| ½x − ½ | 1/2(x − 1) |
+| x² + x + 1 | non si scompone in ℚ |
+
+Sotto la scomposizione trovi le **radici razionali** (toccale per salvarne una in una variabile) e cosa
+succede in ℝ ai fattori rimasti: con Δ < 0 non si scompongono neanche lì, altrimenti, con **Frazioni** attivo,
+compare la scomposizione con le radici (In ℝ: x² − 2 = (x − √2)(x + √2)).
+
 **Forma esatta o decimali:** il chip **Frazioni** in alto a destra passa dai risultati in forma esatta
 (`x = −3/4`, `x = √2`, `x = −1/2 + (√3/2)i`) a quelli decimali (`x = −0,75`) e viceversa.
 
@@ -247,7 +365,8 @@ Altre cose utili:
 
 ## Funzioni e grafici
 
-Tocca **⋮ → Funzioni e grafici**, oppure tieni premuta l'icona dell'app e scegli **Funzioni**.
+Tocca l'icona degli **strumenti** in alto → **Funzioni e grafici**, oppure tieni premuta l'icona dell'app e
+scegli **Funzioni**.
 
 In alto scrivi la funzione `f(x) =` usando il tasto **X**. Se vuoi confrontarla con un'altra, scrivila
 nella casella `g(x) =` (è facoltativa). Sotto scegli una delle tre viste:
@@ -258,6 +377,10 @@ nella casella `g(x) =` (è facoltativa). Sotto scegli una delle tre viste:
 | **Grafico** | Il grafico di f, e quello di g tratteggiato, con i punti d'incontro cerchiati. **Trascina** per spostarti, **avvicina due dita** per ingrandire, **doppio tocco** per tornare alla vista iniziale, **tocca** un punto per leggerne le coordinate. |
 | **Analisi** | Scrivi x₀, a e b, poi premi **=**: ottieni f(x₀), la derivata f′(x₀), l'integrale da a a b, gli zeri di f tra a e b e, se c'è g, i punti d'intersezione dei due grafici tra a e b. |
 
+- **Cursori dei parametri:** nel **Grafico**, se f o g contengono A, B, C o D (per esempio f = Ax² + B),
+  sotto compare un cursore per ognuno, da −10 a 10 a passi di 0,1. Trascinalo e il grafico cambia subito;
+  tocca il valore per scriverne uno preciso (anche fuori da −10…10). Il valore resta salvato nella variabile;
+  analisi e studio si ricalcolano quando lasci il cursore. Con TalkBack si regola scorrendo su e giù.
 - **RAD/DEG** in alto sceglie radianti o gradi; per i grafici delle funzioni goniometriche si usano di solito i radianti.
 - **Frazioni** in alto mostra i risultati in forma esatta: ∫₀¹ (x² + x + 3) dx = `23/6`, zeri come `√2`.
 - Con g puoi risolvere graficamente equazioni e disequazioni: per x² = x + 2 scrivi f = x², g = x + 2
@@ -266,7 +389,10 @@ nella casella `g(x) =` (è facoltativa). Sotto scegli una delle tre viste:
 - La derivata è calcolata numericamente: dove la funzione ha uno spigolo (come |x| in 0) compare "non derivabile".
 - Gli integrali funzionano anche con estremi difficili, come ∫₀¹ 1/√x dx = 2. Se l'integrale non esiste
   (come ∫₀¹ 1/x dx) il valore compare con **≈** e un avviso.
+- Gli zeri mostrati sono al massimo 20: se ce ne sono di più (come per sin x su un intervallo lungo) compare
+  un avviso; restringi l'intervallo per vederli tutti.
 - Tocca i risultati dell'analisi per salvarne uno in una variabile.
+- Se cambi la funzione mentre un calcolo lungo è in corso, il calcolo vecchio si interrompe subito.
 
 ### Limiti
 
@@ -281,9 +407,11 @@ ottieni anche il limite di f.
 | 1/x per x → 0 | da sinistra −∞, da destra +∞: il limite non esiste |
 | ln x per x → 0⁺ | −∞ (da verificare: cresce lentamente) |
 | sin(1/x) per x → 0 | non esiste, la funzione oscilla |
+| 1 − 1/ln x per x → +∞ | non determinabile: converge troppo lentamente |
 
 Il limite è calcolato numericamente (valori di f sempre più vicini a x₀, a 34 cifre, con estrapolazione):
-per questo c'è sempre **≈**, e **da verificare** quando la convergenza è troppo lenta per esserne sicuri.
+per questo c'è sempre **≈**, e **da verificare** quando la convergenza è lenta. Quando è così lenta che
+i valori calcolati non bastano per decidere, l'app scrive **non determinabile** invece di tirare a indovinare.
 Serve per controllare un limite fatto a mano, non al posto del procedimento.
 
 ### Studio di funzione
@@ -305,26 +433,25 @@ Lo studio è numerico, quindi ogni parte dice quanto è affidabile:
 - I valori "belli" escono in forma esatta, come nel resto dell'app (`x = √3`, `(1; −2)`).
 - Le simmetrie si possono decidere solo con un intervallo simmetrico rispetto a 0.
 
-## Statistica
+## Convertitore di unità
 
-Tocca **⋮ → Statistica**, oppure tieni premuta l'icona dell'app e scegli **Statistica**.
+Tocca l'icona degli **strumenti** in alto → **Unità**, oppure tieni premuta l'icona dell'app e scegli **Unità**.
 
-1. Scegli **1 variabile** (una colonna di dati), **Frequenze** (ogni valore x con la sua frequenza f)
-   oppure **Regressione** (coppie di valori x e y).
-2. Scrivi i dati nella tabella: c'è sempre una riga vuota in fondo per aggiungerne. Passa da una
-   casella all'altra con **◀** e **▶**, o toccandola. **DEL** elimina la riga selezionata.
-3. Premi **=** per vedere i risultati. Tocca una casella (o ◀ ▶) per tornare ai dati.
+1. In alto scegli la grandezza: lunghezza, area, volume e capacità, massa, tempo, velocità, temperatura,
+   angoli, densità, pressione, energia, potenza o prefissi SI.
+2. Scrivi il valore con il tastierino: anche un'espressione, come `3/4`, `2 + 0,5` o `1,5 ×10ⁿ 6`.
+   **=** sostituisce l'espressione con il suo valore.
+3. La tabella mostra subito il valore in **tutte le unità**. Tocca un'unità per farla diventare quella di
+   partenza (evidenziata).
 
-| Modalità | Risultati |
-|---|---|
-| 1 variabile e Frequenze | numero di dati n, media x̄, somma Σx, somma dei quadrati Σx², deviazione standard della popolazione σx e del campione sx, minimo, primo quartile Q₁, mediana, terzo quartile Q₃, massimo, moda Mo |
-| Regressione | retta y = a + bx, coefficiente di correlazione r, medie x̄ e ȳ, deviazioni standard σx e σy |
-
-I quartili sono calcolati come sulle calcolatrici scientifiche: mediane della metà inferiore e di
-quella superiore dei dati. Con le frequenze ogni valore conta tante volte quanto la sua frequenza
-(che deve essere un numero intero). La moda può avere più valori (`Mo = 3; 5`); se tutti i valori
-compaiono lo stesso numero di volte non c'è moda (`Mo = —`). Come per le equazioni, tocca i risultati per salvarne uno in una variabile.
-I dati restano salvati anche se chiudi l'app.
+- Ci sono tutti i multipli e sottomultipli che si usano a scuola, anche al quadrato e al cubo (km² … mm²,
+  km³ … mm³), le misure agrarie (ha, a, ca) e la capacità insieme al volume: 1 dm³ = 1 L, 1 cm³ = 1 mL.
+- La massa va dalla tonnellata e dal quintale al milligrammo; il tempo dalle settimane ai millisecondi, e
+  sotto compare anche come sull'orologio (`= 1 h 2 min 5 s`). Gli angoli in gradi decimali si leggono anche
+  in gradi, primi e secondi (`= 12° 30′ 15″`).
+- Le unità anglosassoni (miglio, iarda, piede, pollice, libbra, oncia, °F) sono in fondo alla tabella.
+- I fattori di conversione sono esatti; i numeri molto grandi o molto piccoli si scrivono con ×10ⁿ.
+- Una temperatura sotto lo zero assoluto (−273,15 °C) non esiste: al posto dei numeri compare un avviso.
 
 ## Tastiera fisica
 
@@ -340,17 +467,25 @@ Con una tastiera collegata (Bluetooth, tablet, Chromebook) puoi scrivere diretta
 | `Backspace` | cancella il carattere prima del cursore |
 | `Esc` o `Canc` | cancella tutto |
 | `←` `→`, `Home` `Fine` | spostano il cursore |
-| `A` `B` `C` `D` `X` `Y` `M` (maiuscole) | variabili |
+| `A` `B` `C` `D` `X` `Y` (maiuscole) | variabili |
 | `s` `c` `t` | sin, cos, tan (con INV attivo: le inverse) |
 | `l` `g` | ln, log (con INV attivo: eˣ, 10ˣ) |
 | `r` `p` `e` | √, π, e |
 | `Ctrl + C` | copia il risultato |
 
-Nelle schermate di equazioni, funzioni e statistica: **Tab** passa alla casella successiva (**Maiusc + Tab**
-alla precedente) e **Invio** calcola. Nella schermata delle funzioni `x` scrive la variabile X
+Nelle schermate di equazioni e funzioni: **Tab** passa alla casella successiva (**Maiusc + Tab**
+alla precedente) e **Invio** calcola. Nella schermata delle funzioni e nelle equazioni scritte per intero `x` scrive la variabile X
 (per moltiplicare usa `*`).
 
 ## Privacy
 
-L'app non richiede permessi, non usa Internet e non raccoglie dati. Calcoli, variabili e dati sono
-salvati solo sul telefono e sono inclusi nel backup di Android, se lo hai attivato.
+Le stesse informazioni sono in **⋮ → Informazioni**. L'app non richiede permessi, non usa Internet e non raccoglie dati. Calcoli, variabili e dati sono
+salvati solo sul telefono. Il backup di Android, se lo hai attivato, comprende impostazioni, variabili e dati,
+ma **non la cronologia dei calcoli**, che resta solo sul telefono (passa invece a un telefono nuovo se lo
+trasferisci direttamente via cavo o Wi-Fi).
+
+## Licenza
+
+Copyright © gli autori di Calcolatrice. Questo programma è software libero: puoi ridistribuirlo e/o modificarlo
+secondo i termini della GNU General Public License, versione 3, pubblicata dalla Free Software Foundation.
+È distribuito nella speranza che sia utile, ma SENZA ALCUNA GARANZIA. Il testo completo è nel file [LICENSE](LICENSE).

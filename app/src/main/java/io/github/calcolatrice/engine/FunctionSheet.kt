@@ -21,7 +21,8 @@ enum class FunctionCell(val default: String) {
 /** Un risultato dell'analisi: un valore (eventualmente approssimato) o un errore. */
 sealed interface AnalysisItem {
     data class Value(val value: BigDecimal, val approximate: Boolean = false) : AnalysisItem
-    data class Values(val values: List<BigDecimal>) : AnalysisItem
+    /** Valori trovati; [truncated] se la ricerca si è fermata al numero massimo (potrebbero essercene altri). */
+    data class Values(val values: List<BigDecimal>, val truncated: Boolean = false) : AnalysisItem
     /** Punti (x; y), per le intersezioni dei due grafici. */
     data class Points(val points: List<Pair<BigDecimal, BigDecimal>>) : AnalysisItem
     data class Error(val error: CalcError) : AnalysisItem
@@ -55,6 +56,12 @@ class FunctionSheet(
     /** Verso del limite nella vista Analisi. */
     var limitSide: LimitSide = LimitSide.BOTH,
 ) {
+    /** Messo a true da un altro thread interrompe analisi e studio in corso su questo foglio. */
+    @Volatile
+    var cancelled = false
+
+    private val isCancelled: () -> Boolean = { cancelled }
+
     private val cells: MutableMap<FunctionCell, String> =
         FunctionCell.entries.associateWith { cells[it] ?: it.default }.toMutableMap()
 
@@ -120,7 +127,7 @@ class FunctionSheet(
     fun function(variables: Map<Char, BigDecimal> = emptyMap()): Result<UserFunction> {
         if (expression.isEmpty()) return Result.failure(CalcException(CalcError.SYNTAX))
         return try {
-            Result.success(UserFunction(expression, angleUnit, variables))
+            Result.success(UserFunction(expression, angleUnit, variables, isCancelled))
         } catch (e: CalcException) {
             Result.failure(e)
         }
@@ -130,7 +137,7 @@ class FunctionSheet(
     fun secondFunction(variables: Map<Char, BigDecimal> = emptyMap()): Result<UserFunction>? {
         if (secondExpression.isEmpty()) return null
         return try {
-            Result.success(UserFunction(secondExpression, angleUnit, variables))
+            Result.success(UserFunction(secondExpression, angleUnit, variables, isCancelled))
         } catch (e: CalcException) {
             Result.failure(e)
         }
@@ -179,7 +186,10 @@ class FunctionSheet(
                     val r = FunctionAnalysis.integral(f, number(FunctionCell.FROM), number(FunctionCell.TO))
                     AnalysisItem.Value(r.value, r.approximate)
                 },
-                zeros = item { AnalysisItem.Values(FunctionAnalysis.zeros(f, number(FunctionCell.FROM), number(FunctionCell.TO))) },
+                zeros = item {
+                    val search = FunctionAnalysis.findZeros(f, number(FunctionCell.FROM), number(FunctionCell.TO))
+                    AnalysisItem.Values(search.zeros, search.truncated)
+                },
                 limit = try {
                     val x0 = if (limitSide == LimitSide.PLUS_INFINITY || limitSide == LimitSide.MINUS_INFINITY) {
                         BigDecimal.ZERO
@@ -195,7 +205,7 @@ class FunctionSheet(
                 intersections = g?.let {
                     item {
                         // Le intersezioni sono gli zeri di f − g.
-                        val difference = UserFunction("($expression)-($secondExpression)", angleUnit, variables)
+                        val difference = UserFunction("($expression)-($secondExpression)", angleUnit, variables, isCancelled)
                         val xs = FunctionAnalysis.zeros(difference, number(FunctionCell.FROM), number(FunctionCell.TO))
                         AnalysisItem.Points(xs.mapNotNull { x -> (f.atOrNull(x) ?: it.atOrNull(x))?.let { y -> x to y } })
                     }

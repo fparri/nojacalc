@@ -1,11 +1,15 @@
 package io.github.calcolatrice.engine
 
 import java.math.BigDecimal
+import java.math.BigInteger
 
 /** Tasti che modificano l'espressione. */
 sealed interface CalcKey {
     data class Digit(val digit: Char) : CalcKey
     data object Decimal : CalcKey
+
+    /** Le cifre scritte dopo si ripetono: 0,1 → periodo → 6 è 0,1666… */
+    data object Period : CalcKey
     /** `+ - * / ^` */
     data class Operator(val symbol: Char) : CalcKey
     data object Percent : CalcKey
@@ -51,10 +55,12 @@ data class CalculatorState(
     val justEvaluated: Boolean = false,
     val error: CalcError? = null,
     val cursor: Int? = null,
+    /** Resto della divisione con resto (÷R): il risultato è "[ans] resto [remainder]". */
+    val remainder: BigInteger? = null,
 )
 
 /** Calcolo completato con "=", da salvare nella cronologia (formato interno). */
-data class CompletedCalculation(val expression: String, val result: String)
+data class CompletedCalculation(val expression: String, val result: String, val remainder: String? = null)
 
 data class Transition(val state: CalculatorState, val completed: CompletedCalculation? = null)
 
@@ -69,6 +75,12 @@ object ExpressionText {
     const val FRACTION_OPEN = '{'
     const val FRACTION_BAR = '~'
     const val FRACTION_CLOSE = '}'
+
+    /**
+     * Numeri periodici: le cifre dopo `_` sono il periodo (`0.1_6` = 0,1̅6̅… cioè 1/6). Sullo schermo `_`
+     * non si vede e le cifre del periodo hanno la linea sopra.
+     */
+    const val PERIOD = '_'
 
     /**
      * Inizio della parte in cui si sta scrivendo: subito dopo `{` o `~` della frazione aperta più
@@ -89,6 +101,30 @@ object ExpressionText {
         return stack.lastOrNull() ?: 0
     }
 
+    /**
+     * True se [s] finisce dentro il denominatore di una frazione con un operando completo e le parentesi
+     * del denominatore chiuse: il punto in cui, scrivendo "su una riga", la frazione è finita.
+     */
+    fun finishedDenominator(s: String): Boolean {
+        val start = slotStart(s)
+        if (start == 0 || s[start - 1] != FRACTION_BAR) return false
+        val slot = s.substring(start)
+        return slot.isNotEmpty() && slot.count { it == '(' } == slot.count { it == ')' } && endsWithOperand(s)
+    }
+
+    /** Frazioni ancora aperte prima della fine di [s] (quante frazioni contengono il cursore). */
+    fun fractionDepth(s: String): Int {
+        var depth = 0
+        for (c in s) {
+            if (c == FRACTION_OPEN) depth++
+            if (c == FRACTION_CLOSE) depth = maxOf(0, depth - 1)
+        }
+        return depth
+    }
+
+    /** Frazioni una dentro l'altra al massimo: oltre non si leggono più (e il disegno resta leggero). */
+    const val MAX_FRACTION_DEPTH = 6
+
     /** True se [s] contiene una frazione su due livelli. */
     fun hasFraction(s: CharSequence): Boolean = s.contains(FRACTION_OPEN)
 
@@ -98,7 +134,8 @@ object ExpressionText {
      */
     fun expandAns(expression: String, ans: BigDecimal): String {
         if ('@' !in expression) return expression
-        val text = ResultFormatter.toInternal(ans)
+        // Un periodico resta esatto: 1/3 diventa 0.3_ e non 0.333333333333333.
+        val text = ResultFormatter.periodic(ans) ?: ResultFormatter.toInternal(ans)
         val out = StringBuilder()
         expression.forEachIndexed { index, c ->
             if (c == '@') {
@@ -140,7 +177,7 @@ object ExpressionText {
         var i = s.length
         while (i > 0) {
             val c = s[i - 1]
-            if (c.isDigit() || c == '.' || c == 'E') {
+            if (c.isDigit() || c == '.' || c == 'E' || c == PERIOD) {
                 i--
             } else if (c == '-' && i >= 2 && s[i - 2] == 'E') {
                 i--
@@ -154,13 +191,13 @@ object ExpressionText {
     /** True se l'espressione termina con un operando completo (numero, costante, variabile, parentesi chiusa...). */
     fun endsWithOperand(s: String): Boolean {
         val c = s.lastOrNull() ?: return false
-        return c.isDigit() || c == '.' || c in ")πe!%@" || c == FRACTION_CLOSE || c in VARIABLES
+        return c.isDigit() || c == '.' || c == PERIOD || c in ")πe!%@" || c == FRACTION_CLOSE || c in VARIABLES
     }
 
     fun endsWithFunctionToken(s: String): String? = FUNCTION_TOKENS.firstOrNull { s.endsWith(it) }
 
     /** True se l'espressione è un solo numero: non c'è nulla da calcolare. */
-    fun isSingleNumber(s: String): Boolean = s.isNotEmpty() && currentNumber(s) == s
+    fun isSingleNumber(s: String): Boolean = s.isNotEmpty() && currentNumber(s) == s && PERIOD !in s
 
     /** Intervalli [inizio, fine) dei token di più caratteri (`sin(`, `asin(`…), dentro i quali il cursore non va. */
     fun tokenSpans(s: String): List<IntRange> {
@@ -203,7 +240,7 @@ object ExpressionText {
                 val function = FUNCTION_TOKENS.firstOrNull { s.startsWith(it, k - it.length + 1) && k - it.length + 1 >= 0 }
                 if (c == ')' && function != null) k - function.length + 1 else k
             }
-            else -> if (c.isDigit() || c == '.') end - currentNumber(s.substring(0, end)).length else end - 1
+            else -> if (c.isDigit() || c == '.' || c == PERIOD) end - currentNumber(s.substring(0, end)).length else end - 1
         }
         while (start > 0 && s[start - 1] == '√') start--
         // Una potenza resta intera: 2^3 ÷ … → (2³)/….
@@ -223,7 +260,7 @@ object ExpressionText {
 
 /** Logica di inserimento dei tasti, indipendente da Android e quindi facilmente testabile. */
 object CalculatorEditor {
-    private const val OPERATORS = "+-*/^"
+    private const val OPERATORS = "+-*/^" + IntegerDivision.OPERATOR
     private const val MAX_DIGITS = 20
 
     fun onKey(
@@ -243,6 +280,15 @@ object CalculatorEditor {
         val s = full.substring(0, position)
         val rest = full.substring(position)
         val fresh = state.justEvaluated
+        // Modalità "come Casio": le frazioni nascono dal ÷, quindi si scrive come su una riga. Un operatore
+        // dopo un denominatore finito esce dalla frazione, così 2÷3+1 è 2/3 + 1 e 2÷3÷4 è (2/3)/4, come
+        // vuole la precedenza delle operazioni (la potenza invece resta dentro: 2÷3² = 2/9).
+        if (divisionMakesFraction && !fresh && key is CalcKey.Operator && key.symbol in "+-*/" &&
+            rest.startsWith(ExpressionText.FRACTION_CLOSE) && ExpressionText.finishedDenominator(s)
+        ) {
+            val after = position + 1
+            return onKey(state.copy(cursor = after.takeIf { it < full.length }), key, angleUnit, variables, divisionMakesFraction)
+        }
         fractionKey(state, s, rest, key, divisionMakesFraction)?.let { return Transition(it) }
         // Dentro un esponente appena aperto ("1E", "1E-") vanno bene solo cifre, il segno meno e la cancellazione.
         val inExponent = !fresh && (s.endsWith('E') || s.endsWith("E-"))
@@ -250,6 +296,7 @@ object CalculatorEditor {
         val prefix = if (inExponent && !exponentKey) s else when (key) {
             is CalcKey.Digit -> if (fresh) key.digit.toString() else digit(s, key.digit)
             CalcKey.Decimal -> if (fresh) "0." else decimal(s)
+            CalcKey.Period -> if (fresh) "0.${ExpressionText.PERIOD}" else period(s)
             is CalcKey.Operator -> if (fresh) "@${key.symbol}" else operator(s, key.symbol)
             CalcKey.Percent -> postfix(s, "%", fresh)
             CalcKey.Factorial -> postfix(s, "!", fresh)
@@ -294,6 +341,8 @@ object CalculatorEditor {
     ): CalculatorState? {
         val fresh = state.justEvaluated
         if (!fresh && (s.endsWith('E') || s.endsWith("E-"))) return null
+        val makesFraction = key == CalcKey.Fraction || (key == CalcKey.Operator('/') && divisionMakesFraction)
+        if (makesFraction && !fresh && ExpressionText.fractionDepth(s) >= ExpressionText.MAX_FRACTION_DEPTH) return state
         val open = ExpressionText.FRACTION_OPEN
         val bar = ExpressionText.FRACTION_BAR
         val close = ExpressionText.FRACTION_CLOSE
@@ -343,12 +392,12 @@ object CalculatorEditor {
         if (state.justEvaluated || s.isEmpty()) {
             // Come dopo "=": il valore diventa Ans, quindi x², ! e % si applicano al numero intero
             // (anche negativo) e una cifra digitata subito dopo lo sostituisce.
-            val number = value.toBigDecimalOrNull()
+            val number = if (ExpressionText.PERIOD in value) runCatching { Tokenizer.periodic(value) }.getOrNull() else value.toBigDecimalOrNull()
             if (number != null) return CalculatorState(expression = "@", ans = number, justEvaluated = true)
         }
         // A metà espressione il valore resta un blocco unico: negativi e notazione E vanno tra parentesi,
         // altrimenti x² agirebbe senza il segno o una cifra digitata dopo finirebbe nell'esponente.
-        val text = if (value.startsWith('-') || 'E' in value) "($value)" else value
+        val text = if (value.startsWith('-') || 'E' in value || ExpressionText.PERIOD in value) "($value)" else value
         val position = (state.cursor ?: s.length).coerceIn(0, s.length)
         val before = s.substring(0, position)
         val after = s.substring(position)
@@ -410,6 +459,19 @@ object CalculatorEditor {
     private fun equals(state: CalculatorState, angleUnit: AngleUnit, variables: Map<Char, BigDecimal>): Transition {
         val s = state.expression
         if (s.isEmpty() || state.justEvaluated) return Transition(state)
+        if (IntegerDivision.OPERATOR in s) {
+            return when (val result = IntegerDivision.evaluate(s, angleUnit, state.ans, variables)) {
+                is IntegerDivision.Result.Success -> {
+                    val expanded = state.ans?.let { ExpressionText.expandAns(s, it) } ?: s
+                    val quotient = BigDecimal(result.quotient)
+                    Transition(
+                        state = CalculatorState(expression = "@", ans = quotient, justEvaluated = true, remainder = result.remainder),
+                        completed = CompletedCalculation(expanded, result.quotient.toString(), result.remainder.toString()),
+                    )
+                }
+                is IntegerDivision.Result.Failure -> Transition(state.copy(error = result.error))
+            }
+        }
         return when (val result = evaluate(s, angleUnit, state.ans, variables)) {
             is EvalResult.Success -> {
                 val expanded = state.ans?.let { ExpressionText.expandAns(s, it) } ?: s
@@ -418,7 +480,7 @@ object CalculatorEditor {
                     completed = if (ExpressionText.isSingleNumber(expanded)) {
                         null
                     } else {
-                        CompletedCalculation(expanded, ResultFormatter.toInternal(result.value))
+                        CompletedCalculation(expanded, ResultFormatter.periodic(result.value) ?: ResultFormatter.toInternal(result.value))
                     },
                 )
             }
@@ -443,6 +505,19 @@ object CalculatorEditor {
             number.isNotEmpty() -> "$s."
             ExpressionText.endsWithOperand(s) -> "$s*0."
             else -> "${s}0."
+        }
+    }
+
+    /** Inizio del periodo: dopo la virgola (aggiunta se manca), una volta sola per numero e mai con ×10ⁿ. */
+    private fun period(s: String): String {
+        val number = ExpressionText.currentNumber(s)
+        val mark = ExpressionText.PERIOD
+        return when {
+            mark in number || 'E' in number -> s
+            '.' in number -> "$s$mark"
+            number.isNotEmpty() -> "$s.$mark"
+            ExpressionText.endsWithOperand(s) -> "$s*0.$mark"
+            else -> "${s}0.$mark"
         }
     }
 
@@ -472,7 +547,7 @@ object CalculatorEditor {
     private fun exponent(s: String): String {
         val number = ExpressionText.currentNumber(s)
         return when {
-            'E' in number -> s
+            'E' in number || ExpressionText.PERIOD in number -> s
             number.any { it.isDigit() } -> "${s}E"
             ExpressionText.endsWithOperand(s) -> "$s*1E"
             else -> "${s}1E"

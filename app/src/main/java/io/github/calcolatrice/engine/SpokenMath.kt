@@ -55,10 +55,17 @@ object SpokenMath {
     private const val SUPERSCRIPT = "⁰¹²³⁴⁵⁶⁷⁸⁹⁻"
     private const val SUBSCRIPT = "₀₁₂₃₄₅₆₇₈₉"
 
+    /** Cifre con la linea del periodo (segno combinante dopo ogni cifra). */
+    private val REPEATING = Regex("(?:[0-9]\u0305)+")
+
     fun describe(text: CharSequence, language: String): String {
         val w = if (language == "it") ITALIAN else ENGLISH
         var s = FractionText.linearize(text.toString())
+        // 0,16̅: "0,1 periodo 6".
+        val period = if (language == "it") "periodo" else "repeating"
+        s = REPEATING.replace(s) { " $period " + it.value.filter(Char::isDigit) + " " }
         w.inverse.forEach { (symbol, name) -> s = s.replace(symbol, name) }
+        s = s.replace(IntegerDivision.SYMBOL, if (language == "it") " diviso con resto " else " divided with remainder by ")
         s = fractions(s, w)
         val out = StringBuilder()
         var i = 0

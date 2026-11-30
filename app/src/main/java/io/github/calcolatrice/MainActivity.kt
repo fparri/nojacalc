@@ -1,11 +1,14 @@
 package io.github.calcolatrice
 
 import android.animation.LayoutTransition
+import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
+import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.text.SpannableStringBuilder
 import android.text.Spanned
@@ -15,6 +18,8 @@ import android.view.Gravity
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewAnimationUtils
+import android.view.accessibility.AccessibilityNodeInfo
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.FrameLayout
@@ -31,11 +36,20 @@ import io.github.calcolatrice.engine.ResultFormatter
 import io.github.calcolatrice.engine.SolutionFormatter
 import io.github.calcolatrice.engine.VARIABLES
 import io.github.calcolatrice.engine.ExpressionText
+import io.github.calcolatrice.engine.PrimeFactors
 import io.github.calcolatrice.engine.FractionText
+import io.github.calcolatrice.engine.HistoryDays
+import io.github.calcolatrice.engine.IntegerDivision
 import io.github.calcolatrice.engine.SpokenMath
 import io.github.calcolatrice.ui.MathEntry
 import io.github.calcolatrice.ui.MathText
 import io.github.calcolatrice.ui.mathSpans
+import io.github.calcolatrice.ui.operatorSpans
+import io.github.calcolatrice.ui.CursorBlinker
+import io.github.calcolatrice.ui.GuideOverlay
+import io.github.calcolatrice.ui.GuideStep
+import io.github.calcolatrice.ui.SwipeToDelete
+import io.github.calcolatrice.ui.applyKeepScreenOn
 import io.github.calcolatrice.ui.CalculatorStore
 import io.github.calcolatrice.ui.Chip
 import io.github.calcolatrice.ui.angleChip
@@ -46,7 +60,8 @@ import io.github.calcolatrice.ui.ColorTheme
 import io.github.calcolatrice.ui.FitTextView
 import io.github.calcolatrice.ui.LauncherIcon
 import io.github.calcolatrice.ui.applyColorTheme
-import io.github.calcolatrice.ui.stackedFractions
+import io.github.calcolatrice.ui.periodSpans
+import io.github.calcolatrice.ui.resultText
 import io.github.calcolatrice.ui.HardwareKeys
 import io.github.calcolatrice.ui.KeyButton
 import io.github.calcolatrice.ui.KeyFactory
@@ -66,7 +81,9 @@ import io.github.calcolatrice.ui.roundedDrawable
 import io.github.calcolatrice.ui.setupEdgeToEdge
 import io.github.calcolatrice.ui.showNumberFormatDialog
 import java.math.BigDecimal
+import java.text.DateFormat
 import java.text.DecimalFormatSymbols
+import java.util.Date
 
 /**
  * Schermata principale, costruita solo con le View del sistema Android (nessuna libreria).
@@ -102,6 +119,11 @@ class MainActivity : Activity() {
     private lateinit var fractionChip: Chip
     private lateinit var menuButton: View
 
+    /** Fattori primi del risultato, quando li si è chiesti dal menu MATH. */
+    private var primeFactors: List<Pair<Long, Int>>? = null
+    private var primeFactorsUnavailable = false
+    private lateinit var toolsButton: View
+
     /** Cronologia sempre visibile a fianco della calcolatrice, sugli schermi larghi (tablet, pieghevoli). */
     private var historyPane: LinearLayout? = null
     private var shownHistory: List<HistoryEntry>? = null
@@ -122,6 +144,22 @@ class MainActivity : Activity() {
     private var touchX = 0f
     private var touchY = 0f
 
+    /** Testo e posizione del cursore mostrati nel display, per ridisegnarli quando il cursore lampeggia. */
+    private var shownExpression: Pair<String, Int>? = null
+    private val blinker = CursorBlinker { visible ->
+        shownExpression?.let { (text, cursor) -> mainView.text = displayText(text, cursor, operators = true, cursorVisible = visible) }
+    }
+
+    /** Riquadro del display (LCD in Classica) e il velo che si allarga da AC. */
+    private lateinit var displayFrame: FrameLayout
+    private lateinit var revealView: View
+    private lateinit var content: View
+    private var mainButtons: List<KeyButton> = emptyList()
+
+    /** Elenco della cronologia nel dialogo aperto (per aggiornarlo dopo un'eliminazione). */
+    private var historyDialogList: LinearLayout? = null
+    private var historyDialogClose: () -> Unit = {}
+
     override fun onCreate(savedInstanceState: Bundle?) {
         applyColorTheme()
         super.onCreate(savedInstanceState)
@@ -136,7 +174,9 @@ class MainActivity : Activity() {
         formatter = DisplayFormatter(symbols.decimalSeparator, symbols.groupingSeparator, localFunctionNames())
         plainFormatter = DisplayFormatter(symbols.decimalSeparator, null, localFunctionNames(), scientificPowers = false)
         numberFormat = settings.numberFormat
-        store = CalculatorStore(settings)
+        store = CalculatorStore(this, settings)
+        // La schermata Statistica non c'è più: i suoi dati salvati non servono.
+        if (savedInstanceState == null) deleteSharedPreferences("statistics")
         asFraction = store.asFraction
 
         session = store.restore()
@@ -146,9 +186,14 @@ class MainActivity : Activity() {
         val config = resources.configuration
         landscape = config.screenWidthDp > config.screenHeightDp
 
-        setContentView(buildContent())
+        val root = buildContent()
+        setContentView(root)
+        applyKeepScreenOn()
         render()
         if (savedInstanceState == null) openShortcut(intent)
+        if (!settings.guideShown && savedInstanceState == null && intent?.action !in listOf(ACTION_EQUATIONS, ACTION_FUNCTIONS, ACTION_UNITS)) {
+            root.post { startGuide() }
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -160,8 +205,8 @@ class MainActivity : Activity() {
     private fun openShortcut(intent: Intent?) {
         val target = when (intent?.action) {
             ACTION_EQUATIONS -> EquationActivity::class.java
-            ACTION_STATISTICS -> StatisticsActivity::class.java
             ACTION_FUNCTIONS -> FunctionActivity::class.java
+            ACTION_UNITS -> UnitActivity::class.java
             else -> return
         }
         startActivity(Intent(this, target))
@@ -177,6 +222,7 @@ class MainActivity : Activity() {
 
     override fun onPause() {
         super.onPause()
+        blinker.stop()
         saveState()
     }
 
@@ -188,7 +234,11 @@ class MainActivity : Activity() {
     // ---------------------------------------------------------------- azioni
 
     private fun onAction(action: PadAction) {
+        // La scomposizione in fattori primi resta finché non si tocca il calcolo.
+        if (action is PadAction.Input || action is PadAction.MoveCursor || action == PadAction.EditLast) clearPrimeFactors()
+        if (action == PadAction.Input(CalcKey.Clear) && (session.calc.expression.isNotEmpty() || session.calc.error != null)) revealClear()
         when (action) {
+            PadAction.EditLast -> session.editLast()
             is PadAction.Input -> if (session.onKey(action.key)) saveHistory()
             PadAction.ToggleInverse -> session.inverse = !session.inverse
             PadAction.ToggleAngle -> {
@@ -198,24 +248,47 @@ class MainActivity : Activity() {
             PadAction.ToggleScientific -> scientificExpanded = !scientificExpanded
             PadAction.ShowHistory -> showHistory()
             PadAction.ShowMenu -> showMenu()
+            PadAction.ShowTools -> showTools()
             PadAction.ShowVariables -> showVariables()
-            PadAction.ShowMath -> showMathMenu(mathMenu(), palette) { onAction(PadAction.Input(it)) }
+            PadAction.ShowMath -> showMathMenu(mathMenu(), palette) { onAction(it) }
+            PadAction.PrimeFactors -> showPrimeFactors()
             is PadAction.MoveCursor -> session.moveCursor(action.delta)
             PadAction.ToggleFraction -> {
                 asFraction = !asFraction
                 store.asFraction = asFraction
             }
             // Azioni delle altre schermate.
-            PadAction.Back, is PadAction.Sheet, is PadAction.SetEquationMode, is PadAction.SetStatMode,
+            PadAction.Back, is PadAction.Sheet, is PadAction.SetEquationMode,
             is PadAction.SetFunctionTab -> Unit
         }
         render()
     }
 
-    /** Menu MATH: con il tasto ▫/▫ nel tastierino, x! si trova qui (il suo posto è andato a %). */
+    /**
+     * Menu MATH: prima i fattori primi del risultato; con il tasto ▫/▫ nel tastierino anche x!
+     * (il suo posto è andato a %).
+     */
     private fun mathMenu(): List<MathEntry> {
+        val factors = MathEntry("2³ × 3² × 5", getString(R.string.math_prime_factors), PadAction.PrimeFactors)
+        val remainder = MathEntry("17 ${IntegerDivision.SYMBOL} 5", getString(R.string.math_remainder), CalcKey.Operator(IntegerDivision.OPERATOR))
         val factorial = MathEntry("x!", getString(R.string.key_factorial).replaceFirstChar { it.uppercase() }, CalcKey.Factorial)
-        return if (fractionKey) listOf(factorial) + mathEntries(formatter) else mathEntries(formatter)
+        return listOf(factors, remainder) + (if (fractionKey) listOf(factorial) else emptyList()) + mathEntries(formatter)
+    }
+
+    /** Fattori primi del risultato mostrato (prima si calcola, se serve), come il tasto FACT delle Casio. */
+    private fun showPrimeFactors() {
+        if (!session.calc.justEvaluated && session.onKey(CalcKey.Equals)) saveHistory()
+        val calc = session.calc
+        val ans = calc.ans
+        clearPrimeFactors()
+        if (calc.error != null) return
+        primeFactors = ans?.takeIf { calc.justEvaluated }?.let(PrimeFactors::of)
+        primeFactorsUnavailable = primeFactors == null
+    }
+
+    private fun clearPrimeFactors() {
+        primeFactors = null
+        primeFactorsUnavailable = false
     }
 
     /** Tastiere fisiche: tablet, Chromebook, tastiere Bluetooth. */
@@ -270,6 +343,11 @@ class MainActivity : Activity() {
         val calc = session.calc
         val ans = calc.ans
         val preview = session.preview
+        val remainder = calc.remainder
+        if (calc.justEvaluated && ans != null && remainder != null) {
+            copyText(getString(R.string.app_name), getString(R.string.quotient_remainder, ans.toPlainString(), remainder.toString()))
+            return
+        }
         val value = when {
             calc.justEvaluated && ans != null -> ResultFormatter.toInternal(ans)
             preview != null -> ResultFormatter.toInternal(preview)
@@ -280,6 +358,7 @@ class MainActivity : Activity() {
 
     /** Tocco sul display: sposta il cursore nel punto toccato. */
     private fun placeCursorAtTouch() {
+        clearPrimeFactors()
         val calc = session.calc
         if (calc.expression.isEmpty()) return
         val positions = displayPositions
@@ -308,12 +387,22 @@ class MainActivity : Activity() {
         displayPositions = null
         cursorGlyphAt = -1
         windowShift = 0
+        val factors = primeFactors.takeIf { showsResult }
         val main: CharSequence = when {
+            factors != null -> {
+                windowStart = 0
+                displayText(PrimeFactors.text(factors) { formatter.format(it) }, cursorAt = null)
+            }
+            showsResult && calc.remainder != null -> {
+                windowStart = 0
+                val quotient = formatter.format(ResultFormatter.toInternal(ans))
+                displayText(getString(R.string.quotient_remainder, quotient, formatter.format(calc.remainder.toString())), cursorAt = null)
+            }
             showsResult -> {
                 val value = solutions.value(ans, asFraction)
                 windowStart = 0
                 val shown = displayText(value, cursorAt = null)
-                if (asFraction) stackedFractions(shown) else shown
+                resultText(shown, asFraction)
             }
             calc.expression.isEmpty() -> {
                 windowStart = 0
@@ -324,16 +413,19 @@ class MainActivity : Activity() {
                 displayPositions = layout.positions
                 // Cursore visibile solo quando non è in fondo.
                 val cursor = calc.cursor?.let { layout.positions[it.coerceIn(0, layout.positions.size - 1)] }
-                displayText(layout.text, cursor)
+                shownExpression = cursor?.let { layout.text to it }
+                displayText(layout.text, cursor, operators = true, cursorVisible = true)
             }
         }
+        if (calc.justEvaluated || calc.expression.isEmpty() || calc.cursor == null) shownExpression = null
         mainView.text = main
+        blinker.restart(shownExpression != null)
         mainView.contentDescription = spoken(main.toString().replace(CURSOR, ""))
 
         val last = session.lastExpression
         // Anche la riga del calcolo precedente mostra le frazioni su due livelli.
         val previous = last?.let { formatter.layout(it).text + " =" }
-        previousView.text = previous?.let(::mathSpans) ?: ""
+        previousView.text = previous?.let { operatorSpans(mathSpans(it), palette.symbol) } ?: ""
         previousView.contentDescription = previous?.let(::spoken)
         previousView.visibility = if (previous == null) View.GONE else View.VISIBLE
 
@@ -341,8 +433,15 @@ class MainActivity : Activity() {
         val preview = session.preview
             ?.let { solutions.value(it, asFraction) }
             ?.takeIf { it != main.toString() }
-        secondaryView.text = error ?: preview?.let { if (asFraction) stackedFractions(it) else it } ?: ""
-        secondaryView.setTextColor(if (error != null) palette.error else palette.onBackgroundVariant)
+        // Sotto i fattori: il numero scomposto, oppure "numero primo"; se non si può scomporre, perché.
+        val factorsNote = when {
+            factors != null && factors.size == 1 && factors[0].second == 1 -> getString(R.string.prime_number)
+            factors != null && ans != null -> solutions.value(ans, asFraction = false)
+            primeFactorsUnavailable -> getString(R.string.prime_factors_unavailable)
+            else -> null
+        }
+        secondaryView.text = error ?: factorsNote ?: preview?.let { resultText(it, asFraction) } ?: ""
+        secondaryView.setTextColor(if (error != null || primeFactorsUnavailable) palette.displayError else palette.onDisplayVariant)
         secondaryView.contentDescription = spoken(secondaryView.text)
         cursorKeys.visibility =
             if (!calc.justEvaluated && ExpressionText.hasFraction(calc.expression)) View.VISIBLE else View.GONE
@@ -377,7 +476,7 @@ class MainActivity : Activity() {
      * Testo del display principale, sempre su una riga: le cifre si rimpiccioliscono fino al minimo leggibile,
      * poi si mostra la parte attorno al cursore (o la fine), con "…" dove l'espressione è tagliata.
      */
-    private fun displayText(text: String, cursorAt: Int?): CharSequence {
+    private fun displayText(text: String, cursorAt: Int?, operators: Boolean = false, cursorVisible: Boolean = blinker.visible): CharSequence {
         val focus = cursorAt ?: text.length
         val window = mainView.fittingWindow(text, focus, windowStart, extra = if (cursorAt != null) CURSOR else "")
         // Il taglio non spezza mai una frazione su due livelli.
@@ -388,20 +487,55 @@ class MainActivity : Activity() {
         val suffix = if (end < text.length) FitTextView.ELLIPSIS else ""
         windowShift = start - prefix.length
         val visible = prefix + text.substring(start, end) + suffix
-        if (cursorAt == null) return mathSpans(visible)
+        fun colored(t: CharSequence) = if (operators) operatorSpans(t, palette.symbol) else t
+        if (cursorAt == null) return colored(mathSpans(visible))
         val at = (cursorAt - start + prefix.length).coerceIn(prefix.length, prefix.length + end - start)
         cursorGlyphAt = at
-        return mathSpans(
-            SpannableStringBuilder(visible).apply {
-                insert(at, CURSOR)
-                setSpan(ForegroundColorSpan(palette.accent), at, at + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            },
+        val cursorColor = if (cursorVisible) cursorColor() else Color.TRANSPARENT
+        return colored(
+            mathSpans(
+                SpannableStringBuilder(visible).apply {
+                    insert(at, CURSOR)
+                    setSpan(ForegroundColorSpan(cursorColor), at, at + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                },
+            ),
         )
     }
+
+    /** Sul display LCD il cursore ha il colore degli operatori; altrove quello d'accento. */
+    private fun cursorColor() = if (palette.displayOutline != null) palette.symbol else palette.accent
+
+    /** AC: un velo colorato si allarga dal tasto premuto sul display e poi svanisce. */
+    private fun revealClear() {
+        if (!ValueAnimator.areAnimatorsEnabled() || !revealView.isAttachedToWindow) return
+        val button = pad.lastButton ?: return
+        val frame = IntArray(2).also(displayFrame::getLocationInWindow)
+        val key = IntArray(2).also(button::getLocationInWindow)
+        val cx = key[0] - frame[0] + button.width / 2
+        val cy = key[1] - frame[1] + button.height / 2
+        val w = displayFrame.width.toDouble()
+        val h = displayFrame.height.toDouble()
+        val radius = listOf(0.0 to 0.0, w to 0.0, 0.0 to h, w to h).maxOf { (x, y) -> Math.hypot(x - cx, y - cy) }.toFloat()
+        revealView.animate().cancel()
+        revealView.alpha = 1f
+        revealView.visibility = View.VISIBLE
+        ViewAnimationUtils.createCircularReveal(revealView, cx, cy, 0f, radius).apply {
+            duration = 280
+            doOnEnd { revealView.animate().alpha(0f).setDuration(220).withEndAction { revealView.visibility = View.INVISIBLE }.start() }
+            start()
+        }
+    }
+
+    private fun android.animation.Animator.doOnEnd(action: () -> Unit) = addListener(
+        object : android.animation.AnimatorListenerAdapter() {
+            override fun onAnimationEnd(animation: android.animation.Animator) = action()
+        },
+    )
 
     private fun buildContent(): View {
         val root = FrameLayout(this).apply { setBackgroundColor(palette.background) }
         val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        content = column
         val config = resources.configuration
         if (config.screenWidthDp >= WIDE_SCREEN_DP) {
             // Schermi larghi (tablet, pieghevoli aperti): calcolatrice a sinistra, cronologia a destra.
@@ -409,6 +543,7 @@ class MainActivity : Activity() {
             row.addView(column, LinearLayout.LayoutParams(0, MATCH_PARENT, 1f))
             row.addView(buildHistoryPane(), LinearLayout.LayoutParams(dp(HISTORY_PANE_DP), MATCH_PARENT).apply { marginStart = dp(24) })
             root.addView(row, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+            content = row
         } else {
             // Su tablet in verticale il contenuto resta centrato con una larghezza comoda.
             val width = if (!landscape && config.screenWidthDp > 600) dp(600) else MATCH_PARENT
@@ -432,15 +567,17 @@ class MainActivity : Activity() {
             panel.addView(scientificGrid, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
             bottom.addView(panel, LinearLayout.LayoutParams(0, MATCH_PARENT, 4f))
             bottom.addView(View(this), LinearLayout.LayoutParams(dp(12), MATCH_PARENT))
-            val (mainGrid, _) = pad.grid(keys.main(decimalSeparator, fractionKey, !fractionKey), dp(6), 22f)
+            val (mainGrid, gridButtons) = pad.grid(keys.main(decimalSeparator, fractionKey, !fractionKey), dp(6), 22f)
             mainGridView = mainGrid
+            mainButtons = gridButtons.flatten()
             bottom.addView(mainGrid, LinearLayout.LayoutParams(0, MATCH_PARENT, 4f))
             column.addView(bottom, LinearLayout.LayoutParams(MATCH_PARENT, 0, 2.2f))
         } else {
             column.addView(buildScientificPanel(), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             column.addView(View(this), LinearLayout.LayoutParams(MATCH_PARENT, dp(12)))
-            val (mainGrid, _) = pad.grid(keys.main(decimalSeparator, fractionKey, !fractionKey), dp(KEY_SPACING), 30f)
+            val (mainGrid, gridButtons) = pad.grid(keys.main(decimalSeparator, fractionKey, !fractionKey), dp(KEY_SPACING), 30f)
             mainGridView = mainGrid
+            mainButtons = gridButtons.flatten()
             column.addView(mainGrid, LinearLayout.LayoutParams(MATCH_PARENT, 0, 2f))
         }
 
@@ -464,6 +601,9 @@ class MainActivity : Activity() {
         if (resources.configuration.screenWidthDp < WIDE_SCREEN_DP) {
             bar.addView(pad.button(keys.historyKey(), 16f), LinearLayout.LayoutParams(dp(48), dp(48)))
         }
+        // Strumenti (equazioni, funzioni) a portata di pollice; nel menu ⋮ restano le impostazioni.
+        toolsButton = pad.button(keys.toolsKey(), 16f)
+        bar.addView(toolsButton, LinearLayout.LayoutParams(dp(48), dp(48)))
         menuButton = pad.button(keys.menuKey(), 16f)
         bar.addView(menuButton, LinearLayout.LayoutParams(dp(48), dp(48)))
         return bar
@@ -471,24 +611,29 @@ class MainActivity : Activity() {
 
     @SuppressLint("ClickableViewAccessibility")
     private fun buildDisplay(): View {
+        val lcd = palette.displayOutline
         val display = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.BOTTOM or Gravity.END
-            setPadding(dp(8), 0, dp(8), 0)
+            if (lcd != null) setPadding(dp(14), dp(8), dp(14), dp(6)) else setPadding(dp(8), 0, dp(8), 0)
             setOnLongClickListener {
                 copyResult()
                 true
             }
         }
+        // Tocco sulla riga grigia: il calcolo precedente torna modificabile.
         previousView = TextView(this).apply {
             textSize = 22f
-            setTextColor(palette.onBackgroundVariant)
+            setTextColor(palette.onDisplayVariant)
             gravity = Gravity.END
             maxLines = 2
             ellipsize = TextUtils.TruncateAt.END
+            background = rippleDrawable(palette.onDisplay, dp(12).toFloat())
+            setOnClickListener { onAction(PadAction.EditLast) }
+            clickLabel(getString(R.string.edit_calculation))
         }
         mainView = FitTextView(this).apply {
-            setTextColor(palette.onBackground)
+            setTextColor(palette.onDisplay)
             typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
             gravity = Gravity.END or Gravity.BOTTOM
             includeFontPadding = false
@@ -537,7 +682,35 @@ class MainActivity : Activity() {
         previewRow.addView(cursorKeys, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
         previewRow.addView(secondaryView, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginStart = dp(8) })
         display.addView(previewRow, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-        return display
+        displayFrame = FrameLayout(this).apply {
+            if (lcd != null) {
+                // Classica: display LCD con il bordo, come su una calcolatrice vera.
+                background = GradientDrawable().apply {
+                    setColor(palette.display)
+                    cornerRadius = dp(18).toFloat()
+                    setStroke(dp(2), lcd)
+                }
+                clipToOutline = true
+            }
+        }
+        revealView = View(this).apply {
+            setBackgroundColor(palette.symbol)
+            visibility = View.INVISIBLE
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        displayFrame.addView(revealView, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        displayFrame.addView(display, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        return displayFrame
+    }
+
+    /** Nome dell'azione letto da TalkBack per il tocco ("tocca due volte per …"). */
+    private fun View.clickLabel(label: String) {
+        accessibilityDelegate = object : View.AccessibilityDelegate() {
+            override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfo) {
+                super.onInitializeAccessibilityNodeInfo(host, info)
+                info.addAction(AccessibilityNodeInfo.AccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, label))
+            }
+        }
     }
 
     /**
@@ -571,24 +744,48 @@ class MainActivity : Activity() {
 
     // ---------------------------------------------------------------- menu e dialoghi
 
-    private fun showMenu() {
-        PopupMenu(this, menuButton).apply {
+    private fun showTools() {
+        PopupMenu(this, toolsButton).apply {
             menu.add(0, MENU_EQUATIONS, 0, R.string.equations)
             menu.add(0, MENU_FUNCTIONS, 1, R.string.functions)
-            menu.add(0, MENU_STATISTICS, 2, R.string.statistics)
+            menu.add(0, MENU_UNITS, 2, R.string.units)
+            setOnMenuItemClickListener { item ->
+                val screen = when (item.itemId) {
+                    MENU_EQUATIONS -> EquationActivity::class.java
+                    MENU_FUNCTIONS -> FunctionActivity::class.java
+                    else -> UnitActivity::class.java
+                }
+                startActivity(Intent(this@MainActivity, screen))
+                true
+            }
+            show()
+        }
+    }
+
+    private fun showMenu() {
+        PopupMenu(this, menuButton).apply {
             menu.add(0, MENU_VARIABLES, 3, R.string.variables)
             menu.add(0, MENU_FORMAT, 4, R.string.number_format)
             menu.add(0, MENU_FRACTION_INPUT, 5, R.string.fraction_input)
             menu.add(0, MENU_COLORS, 6, R.string.colors)
+            menu.add(0, MENU_SCREEN_ON, 7, R.string.keep_screen_on).apply {
+                isCheckable = true
+                isChecked = settings.keepScreenOn
+            }
+            menu.add(0, MENU_GUIDE, 8, R.string.guide)
+            menu.add(0, MENU_ABOUT, 9, R.string.about)
             setOnMenuItemClickListener { item ->
                 when (item.itemId) {
-                    MENU_EQUATIONS -> startActivity(Intent(this@MainActivity, EquationActivity::class.java))
-                    MENU_STATISTICS -> startActivity(Intent(this@MainActivity, StatisticsActivity::class.java))
-                    MENU_FUNCTIONS -> startActivity(Intent(this@MainActivity, FunctionActivity::class.java))
                     MENU_VARIABLES -> showVariables()
                     MENU_FORMAT -> chooseFormat()
                     MENU_COLORS -> chooseColors()
                     MENU_FRACTION_INPUT -> chooseFractionInput()
+                    MENU_SCREEN_ON -> {
+                        settings.keepScreenOn = !settings.keepScreenOn
+                        applyKeepScreenOn()
+                    }
+                    MENU_GUIDE -> startGuide()
+                    MENU_ABOUT -> showAbout()
                 }
                 true
             }
@@ -597,17 +794,17 @@ class MainActivity : Activity() {
     }
 
     /**
-     * Colori dell'app: corallo, azzurro o dal sistema. L'icona sulla Home segue la scelta; poiché su
+     * Colori dell'app: corallo, azzurro o Classica. L'icona sulla Home segue la scelta; poiché su
      * alcuni launcher l'icona sparisce e va riaggiunta, prima di cambiarla si chiede conferma.
      */
     private fun chooseColors() {
-        val choices = ColorTheme.available
+        val choices = ColorTheme.entries
         val labels = choices.map {
             getString(
                 when (it) {
                     ColorTheme.CORAL -> R.string.colors_coral
                     ColorTheme.BLUE -> R.string.colors_blue
-                    ColorTheme.SYSTEM -> R.string.colors_system
+                    ColorTheme.CLASSIC -> R.string.colors_classic
                 },
             )
         }.toTypedArray()
@@ -752,34 +949,30 @@ class MainActivity : Activity() {
     // ---------------------------------------------------------------- cronologia
 
     private fun showHistory() {
-        val history = session.history
-        var dialog: AlertDialog? = null
-        val content: View = if (history.isEmpty()) {
-            TextView(this).apply {
-                setText(R.string.history_empty)
-                textSize = 16f
-                setTextColor(palette.onBackgroundVariant)
-                setPadding(dp(24), dp(16), dp(24), dp(16))
-            }
-        } else {
-            val list = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(0, dp(8), 0, dp(8))
-            }
-            history.forEach { entry -> list.addView(historyItem(entry) { dialog?.dismiss() }) }
-            ScrollView(this).apply { addView(list) }
+        val list = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(4), 0, dp(8))
         }
+        var dialog: AlertDialog? = null
+        historyDialogClose = { dialog?.dismiss() }
+        historyDialogList = list
+        fillHistory(list)
         val builder = AlertDialog.Builder(this)
             .setTitle(R.string.history)
-            .setView(content)
+            .setView(ScrollView(this).apply { addView(list) })
             .setPositiveButton(R.string.close, null)
-        if (history.isNotEmpty()) {
+        if (session.history.isNotEmpty()) {
             builder.setNeutralButton(R.string.clear_history) { _, _ ->
                 session.clearHistory()
                 saveHistory()
+                render()
             }
         }
         dialog = builder.show()
+        dialog.setOnDismissListener {
+            historyDialogList = null
+            historyDialogClose = {}
+        }
     }
 
     /** Pannello della cronologia per gli schermi larghi: titolo, "Cancella" e l'elenco dei calcoli. */
@@ -837,54 +1030,185 @@ class MainActivity : Activity() {
         val history = session.history
         if (history === shownHistory) return
         shownHistory = history
+        fillHistory(list)
+    }
+
+    /**
+     * L'elenco dei calcoli, dal più recente, diviso per giorno (Oggi, Ieri, 3 giorni fa…).
+     * Tocco sull'espressione: torna in modifica; tocco sul risultato: lo inserisce; pressione lunga: Copia,
+     * Condividi, Elimina; trascinando verso sinistra la voce si elimina.
+     */
+    private fun fillHistory(list: LinearLayout) {
         list.removeAllViews()
+        val history = session.history
         if (history.isEmpty()) {
             list.addView(
                 TextView(this).apply {
                     setText(R.string.history_empty)
-                    textSize = 15f
+                    textSize = 16f
                     setTextColor(palette.onBackgroundVariant)
                     setPadding(dp(24), dp(16), dp(24), dp(16))
                 },
             )
             return
         }
-        history.forEach { entry -> list.addView(historyItem(entry) {}) }
+        val now = System.currentTimeMillis()
+        var lastDay: String? = null
+        for (entry in history) {
+            val day = dayLabel(entry.time, now)
+            if (day != lastDay) {
+                list.addView(dayHeader(day), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+                lastDay = day
+            }
+            list.addView(historyItem(entry), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+        }
     }
 
-    private fun historyItem(entry: HistoryEntry, onSelected: () -> Unit): View =
-        LinearLayout(this).apply {
+    private fun dayLabel(time: Long, now: Long): String = when (val days = HistoryDays.ago(time, now)) {
+        null -> getString(R.string.history_earlier)
+        0 -> getString(R.string.history_today)
+        1 -> getString(R.string.history_yesterday)
+        in 2..6 -> getString(R.string.history_days_ago, days)
+        else -> DateFormat.getDateInstance(DateFormat.MEDIUM, resources.configuration.locales[0]).format(Date(time))
+    }
+
+    private fun dayHeader(text: String) = TextView(this).apply {
+        this.text = text
+        textSize = 13f
+        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        setTextColor(palette.accent)
+        setPadding(dp(24), dp(12), dp(24), dp(2))
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) isAccessibilityHeading = true
+    }
+
+    /** Il risultato di una voce come si mostra: nel formato scelto, oppure "3 resto 2". */
+    private fun historyResult(entry: HistoryEntry): String {
+        val remainder = entry.remainder
+        if (remainder != null) return getString(R.string.quotient_remainder, formatter.format(entry.result), formatter.format(remainder))
+        if (numberFormat == NumberFormat.Normal) return formatter.format(entry.result)
+        val value = entry.result.toBigDecimalOrNull() ?: return formatter.format(entry.result)
+        return formatter.format(ResultFormatter.format(value, numberFormat))
+    }
+
+    private fun historyItem(entry: HistoryEntry): View {
+        val expressionText = formatter.format(entry.expression)
+        val resultText = historyResult(entry)
+        val item = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.END
-            setPadding(dp(24), dp(12), dp(24), dp(12))
-            background = rippleDrawable(palette.onBackground, 0f)
-            isClickable = true
-            isFocusable = true
-            setOnClickListener {
-                session.useHistoryValue(entry)
-                render()
-                onSelected()
-            }
-            contentDescription = spoken(formatter.format(entry.expression) + " = " + formatter.format(entry.result))
-            addView(
-                TextView(context).apply {
-                    text = formatter.format(entry.expression)
-                    textSize = 15f
-                    setTextColor(palette.onBackgroundVariant)
-                    gravity = Gravity.END
-                },
-                LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT),
-            )
-            addView(
-                TextView(context).apply {
-                    text = "= " + formatter.format(entry.result)
-                    textSize = 24f
-                    setTextColor(palette.onBackground)
-                    gravity = Gravity.END
-                },
-                LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT),
-            )
+            setPadding(dp(12), dp(4), dp(12), dp(4))
+            setBackgroundColor(palette.panel)
         }
+        fun part(text: CharSequence, size: Float, color: Int, label: Int, spokenText: String, onClick: () -> Unit) = TextView(this).apply {
+            this.text = text
+            textSize = size
+            setTextColor(color)
+            gravity = Gravity.END
+            setPadding(dp(12), dp(4), dp(12), dp(4))
+            background = rippleDrawable(palette.onBackground, dp(12).toFloat())
+            contentDescription = spokenText
+            setOnClickListener {
+                onClick()
+                render()
+                historyDialogClose()
+            }
+            setOnLongClickListener {
+                showHistoryMenu(this, entry, expressionText, resultText)
+                true
+            }
+            accessibilityDelegate = historyActions(getString(label), entry, expressionText, resultText)
+        }
+        item.addView(
+            part(
+                operatorSpans(periodSpans(expressionText), palette.symbol), 15f, palette.onBackgroundVariant,
+                R.string.edit_calculation, spoken(expressionText),
+            ) { session.editExpression(entry.expression) },
+            LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT),
+        )
+        item.addView(
+            part(periodSpans("= $resultText"), 24f, palette.onBackground, R.string.insert_result, spoken("= $resultText")) {
+                session.useHistoryValue(entry)
+            },
+            LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT),
+        )
+        return SwipeToDelete(this) { deleteHistory(entry) }.apply { addView(item) }
+    }
+
+    /** Con TalkBack le azioni della pressione lunga sono anche nel menu delle azioni. */
+    private fun historyActions(clickLabel: String, entry: HistoryEntry, expression: String, result: String) =
+        object : View.AccessibilityDelegate() {
+            override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfo) {
+                super.onInitializeAccessibilityNodeInfo(host, info)
+                info.addAction(AccessibilityNodeInfo.AccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, clickLabel))
+                info.addAction(AccessibilityNodeInfo.AccessibilityAction(R.id.action_copy, getString(R.string.copy)))
+                info.addAction(AccessibilityNodeInfo.AccessibilityAction(R.id.action_share, getString(R.string.share)))
+                info.addAction(AccessibilityNodeInfo.AccessibilityAction(R.id.action_delete, getString(R.string.delete)))
+            }
+
+            override fun performAccessibilityAction(host: View, action: Int, args: Bundle?): Boolean = when (action) {
+                R.id.action_copy -> true.also { copyText(getString(R.string.app_name), "$expression = $result") }
+                R.id.action_share -> true.also { share("$expression = $result") }
+                R.id.action_delete -> true.also { deleteHistory(entry) }
+                else -> super.performAccessibilityAction(host, action, args)
+            }
+        }
+
+    private fun showHistoryMenu(anchor: View, entry: HistoryEntry, expression: String, result: String) {
+        PopupMenu(this, anchor).apply {
+            menu.add(0, 1, 0, R.string.copy)
+            menu.add(0, 2, 1, R.string.share)
+            menu.add(0, 3, 2, R.string.delete)
+            setOnMenuItemClickListener { item ->
+                when (item.itemId) {
+                    1 -> copyText(getString(R.string.app_name), "$expression = $result")
+                    2 -> share("$expression = $result")
+                    else -> deleteHistory(entry)
+                }
+                true
+            }
+            show()
+        }
+    }
+
+    private fun share(text: String) {
+        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+        startActivity(Intent.createChooser(send, getString(R.string.share)))
+    }
+
+    private fun deleteHistory(entry: HistoryEntry) {
+        session.removeHistory(entry)
+        saveHistory()
+        historyDialogList?.let(::fillHistory)
+        render()
+    }
+
+    // ---------------------------------------------------------------- guida e informazioni
+
+    /** Guida in 5 passi sui comandi meno evidenti; si mostra al primo avvio e dal menu ⋮. */
+    private fun startGuide() {
+        settings.guideShown = true
+        val root = content.parent as? FrameLayout ?: return
+        val backspace = mainButtons.firstOrNull { it.key?.action == PadAction.Input(CalcKey.Backspace) }
+        val math = scientificButtons.flatten().firstOrNull { it.key?.action == PadAction.ShowMath }
+        val steps = listOfNotNull(
+            GuideStep(toolsButton, getString(R.string.guide_tools)),
+            GuideStep(mainView, getString(R.string.guide_display)),
+            backspace?.let { GuideStep(it, getString(R.string.guide_backspace)) },
+            GuideStep(fractionChip, getString(R.string.guide_fraction)),
+            math?.takeIf { it.isShown }?.let { GuideStep(it, getString(R.string.guide_math)) },
+        )
+        root.addView(GuideOverlay(this, palette, steps, content) {}, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+    }
+
+    @Suppress("DEPRECATION")
+    private fun showAbout() {
+        val version = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull().orEmpty()
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.about_title, getString(R.string.app_name), version))
+            .setMessage(R.string.about_text)
+            .setPositiveButton(R.string.close, null)
+            .show()
+    }
 
     // ---------------------------------------------------------------- salvataggio
 
@@ -897,8 +1221,8 @@ class MainActivity : Activity() {
     companion object {
         /** Azioni delle scorciatoie dell'icona (res/xml/shortcuts.xml). */
         const val ACTION_EQUATIONS = "io.github.calcolatrice.action.EQUATIONS"
-        const val ACTION_STATISTICS = "io.github.calcolatrice.action.STATISTICS"
         const val ACTION_FUNCTIONS = "io.github.calcolatrice.action.FUNCTIONS"
+        const val ACTION_UNITS = "io.github.calcolatrice.action.UNITS"
 
         private const val CURSOR = MathText.CURSOR.toString()
 
@@ -906,12 +1230,15 @@ class MainActivity : Activity() {
         private const val KEY_SPACING = 10
         private const val KEY_SCIENTIFIC_EXPANDED = "scientific_expanded"
         private const val MENU_EQUATIONS = 1
-        private const val MENU_STATISTICS = 2
         private const val MENU_VARIABLES = 3
         private const val MENU_FORMAT = 4
         private const val MENU_FUNCTIONS = 5
         private const val MENU_COLORS = 6
         private const val MENU_FRACTION_INPUT = 7
+        private const val MENU_UNITS = 8
+        private const val MENU_SCREEN_ON = 9
+        private const val MENU_GUIDE = 10
+        private const val MENU_ABOUT = 11
 
         /** Da questa larghezza (classe "expanded" di Material 3) la cronologia sta a fianco. */
         private const val WIDE_SCREEN_DP = 840

@@ -282,6 +282,8 @@ class GraphView(context: Context, private val palette: Palette) : View(context) 
 
     // ------------------------------------------------------------ disegno
 
+    private val density = resources.displayMetrics.density
+
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         if (width == 0 || height == 0) return
@@ -341,7 +343,11 @@ class GraphView(context: Context, private val palette: Palette) : View(context) 
             if (abs(x) > xStep * 1e-6) {
                 val text = label(x, xStep)
                 val ty = if (axisX + sp(14f) < height) axisX + sp(13f) else axisX - dp(4f)
-                canvas.drawText(text, px + dp(2f), ty, labelPaint)
+                // Lontano dai bordi: gli angoli arrotondati del riquadro taglierebbero le etichette.
+                val tx = px + dp(2f)
+                if (tx >= EDGE * density && tx + labelPaint.measureText(text) <= width - EDGE * density) {
+                    canvas.drawText(text, tx, ty, labelPaint)
+                }
             }
             val next = x + xStep
             if (next == x) break
@@ -355,7 +361,9 @@ class GraphView(context: Context, private val palette: Palette) : View(context) 
             if (abs(y) > yStep * 1e-6) {
                 val text = label(y, yStep)
                 val tx = if (axisY + dp(4f) + labelPaint.measureText(text) < width) axisY + dp(4f) else axisY - dp(4f) - labelPaint.measureText(text)
-                canvas.drawText(text, tx, py - dp(2f), labelPaint)
+                if (py - dp(2f) >= EDGE * density + labelPaint.textSize && py <= height - EDGE * density) {
+                    canvas.drawText(text, tx, py - dp(2f), labelPaint)
+                }
             }
             val next = y + yStep
             if (next == y) break
@@ -467,6 +475,9 @@ class GraphView(context: Context, private val palette: Palette) : View(context) 
     private companion object {
         const val MAX_LINES = 400
         const val MAX_INTERSECTIONS = 50
+
+        /** Margine (dp) dai bordi entro cui non si scrivono le etichette degli assi. */
+        const val EDGE = 14f
     }
 
     /** Riquadro in alto a sinistra con un testo su una riga, ridotto se non ci sta. */

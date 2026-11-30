@@ -1,5 +1,6 @@
 package io.github.calcolatrice.ui
 
+import android.content.Context
 import io.github.calcolatrice.engine.AngleUnit
 import io.github.calcolatrice.engine.CalculatorSession
 import io.github.calcolatrice.engine.CalculatorState
@@ -11,8 +12,11 @@ import org.json.JSONObject
  * Salvataggio della calcolatrice nelle SharedPreferences: il calcolo in corso, la cronologia, l'unità degli
  * angoli, le variabili e la scelta "Frazioni". Resta tutto anche chiudendo l'app, come sulle calcolatrici.
  */
-class CalculatorStore(private val settings: Settings) {
+class CalculatorStore(context: Context, private val settings: Settings) {
     private val prefs = settings.prefs
+
+    /** La cronologia sta in un file a parte, escluso dal backup sul cloud (vedi data_extraction_rules.xml). */
+    private val historyPrefs = context.getSharedPreferences(HISTORY_FILE, Context.MODE_PRIVATE)
 
     var asFraction: Boolean
         get() = prefs.getBoolean(PREF_FRACTION, false)
@@ -25,6 +29,7 @@ class CalculatorStore(private val settings: Settings) {
             expression = expression,
             ans = saved.optString("ans", "").toBigDecimalOrNull(),
             justEvaluated = saved.optBoolean("justEvaluated", false),
+            remainder = saved.optString("remainder", "").toBigIntegerOrNull(),
             cursor = saved.optInt("cursor", -1).takeIf { it in 0 until expression.length },
         )
         val angleUnit = prefs.getString(PREF_ANGLE, null)
@@ -34,7 +39,7 @@ class CalculatorStore(private val settings: Settings) {
             calc = calc,
             angleUnit = angleUnit,
             inverse = saved.optBoolean("inverse", false),
-            history = decodeHistory(prefs.getString(PREF_HISTORY, null)),
+            history = decodeHistory(loadHistory()),
             lastExpression = saved.optString("lastExpression", "").ifEmpty { null },
             variables = settings.variables,
         )
@@ -47,6 +52,7 @@ class CalculatorStore(private val settings: Settings) {
             .put("ans", calc.ans?.toString().orEmpty())
             .put("justEvaluated", calc.justEvaluated)
             .put("cursor", calc.cursor ?: -1)
+            .put("remainder", calc.remainder?.toString().orEmpty())
             .put("inverse", session.inverse)
             .put("lastExpression", session.lastExpression.orEmpty())
         prefs.edit().putString(PREF_STATE, state.toString()).apply()
@@ -59,8 +65,21 @@ class CalculatorStore(private val settings: Settings) {
 
     fun saveHistory(session: CalculatorSession) {
         val array = JSONArray()
-        session.history.forEach { array.put(JSONObject().put("e", it.expression).put("r", it.result)) }
-        prefs.edit().putString(PREF_HISTORY, array.toString()).apply()
+        session.history.forEach { entry ->
+            val item = JSONObject().put("e", entry.expression).put("r", entry.result).put("t", entry.time)
+            entry.remainder?.let { item.put("m", it) }
+            array.put(item)
+        }
+        historyPrefs.edit().putString(PREF_HISTORY, array.toString()).apply()
+    }
+
+    /** Cronologia salvata; quella delle versioni precedenti (nel file delle impostazioni) si sposta una volta. */
+    private fun loadHistory(): String? {
+        historyPrefs.getString(PREF_HISTORY, null)?.let { return it }
+        val old = prefs.getString(PREF_HISTORY, null) ?: return null
+        historyPrefs.edit().putString(PREF_HISTORY, old).apply()
+        prefs.edit().remove(PREF_HISTORY).apply()
+        return old
     }
 
     fun saveAngle(unit: AngleUnit) {
@@ -73,7 +92,7 @@ class CalculatorStore(private val settings: Settings) {
             val array = JSONArray(json)
             List(array.length()) { i ->
                 val item = array.getJSONObject(i)
-                HistoryEntry(item.getString("e"), item.getString("r"))
+                HistoryEntry(item.getString("e"), item.getString("r"), item.optLong("t", 0), item.optString("m", "").ifEmpty { null })
             }
         }.getOrDefault(emptyList())
     }
@@ -83,5 +102,6 @@ class CalculatorStore(private val settings: Settings) {
         const val PREF_HISTORY = "history"
         const val PREF_STATE = "state"
         const val PREF_FRACTION = "fraction_main"
+        const val HISTORY_FILE = "calculator_history"
     }
 }

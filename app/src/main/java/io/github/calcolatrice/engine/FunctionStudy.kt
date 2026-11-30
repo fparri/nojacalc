@@ -37,6 +37,8 @@ data class FunctionStudyResult(
     val parity: Parity?,
     val yIntercept: BigDecimal?,
     val zeros: List<BigDecimal>,
+    /** True se gli zeri sono più di quelli mostrati (la ricerca si ferma a 20). */
+    val zerosTruncated: Boolean,
     val positive: SolutionSet,
     val negative: SolutionSet,
     val increasing: SolutionSet,
@@ -97,7 +99,8 @@ object FunctionStudy {
         val parity = parity(f, low, high)
         val zero = BigDecimal.ZERO
         val yIntercept = if (zero in low..high) f.atOrNull(zero) else null
-        val zeros = FunctionAnalysis.zeros(f, low, high).filter { z -> poles.none { near(it, z, step) } }
+        val zeroSearch = FunctionAnalysis.findZeros(f, low, high)
+        val zeros = zeroSearch.zeros.filter { z -> poles.none { near(it, z, step) } }
 
         // ---------------------------------------------------------------- segno
         val breaks = (zeros + poles + boundaries.map { it.first }).sorted()
@@ -157,6 +160,7 @@ object FunctionStudy {
             parity = parity,
             yIntercept = yIntercept?.let(::tidy),
             zeros = zeros,
+            zerosTruncated = zeroSearch.truncated,
             positive = sign.first,
             negative = sign.second,
             increasing = growth.first,

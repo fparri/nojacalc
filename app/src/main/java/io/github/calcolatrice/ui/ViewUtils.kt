@@ -5,13 +5,13 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.res.ColorStateList
-import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.os.Build
 import android.view.View
+import android.view.WindowManager
 import android.view.WindowInsets
 import android.widget.Toast
 import io.github.calcolatrice.R
@@ -40,15 +40,24 @@ fun Activity.setupEdgeToEdge() {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
         window.setDecorFitsSystemWindows(false)
     } else {
-        val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-            Configuration.UI_MODE_NIGHT_YES
+        // Icone scure sulle barre solo con i colori chiari (Classica è sempre scura).
+        val light = Schemes.of(this, Settings(this).colorTheme).light
         var flags = View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
             View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
             View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-        if (!night) {
+        if (light) {
             flags = flags or View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         }
         window.decorView.systemUiVisibility = flags
+    }
+}
+
+/** Schermo sempre acceso se scelto nel menu ⋮ (vale per tutte le schermate dell'app). */
+fun Activity.applyKeepScreenOn() {
+    if (Settings(this).keepScreenOn) {
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    } else {
+        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     }
 }
 
@@ -105,8 +114,11 @@ fun errorMessage(error: CalcError): Int = when (error) {
     CalcError.DIVISION_BY_ZERO -> R.string.error_division_by_zero
     CalcError.UNDEFINED -> R.string.error_undefined
     CalcError.OVERFLOW -> R.string.error_overflow
+    CalcError.TOO_COMPLEX -> R.string.error_too_complex
+    CalcError.NOT_RATIONAL -> R.string.error_not_rational
     CalcError.SYNTAX -> R.string.error_syntax
     CalcError.NO_SOLUTION -> R.string.error_no_solution
+    CalcError.REMAINDER -> R.string.error_remainder
 }
 
 /**

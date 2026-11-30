@@ -4,6 +4,8 @@ Informazioni per chi mantiene il progetto. Il [README](README.md) è rivolto a c
 
 ## Tecnologie
 
+Licenza GNU GPL versione 3 (file `LICENSE`).
+
 - Kotlin, senza librerie: solo le API di sistema di Android (niente Jetpack Compose, AndroidX o Material Components).
   L'unica dipendenza è la libreria standard di Kotlin, ridotta da R8 alle poche funzioni usate.
 - Android Gradle Plugin 9.3.3 con Kotlin integrato, Gradle 9.5.0, JDK 17+ (la CI usa il 21).
@@ -17,15 +19,20 @@ gradle/libs.versions.toml          Versioni di plugin e librerie
 app/build.gradle.kts               Configurazione dell'app e della firma
 app/src/main/java/io/github/calcolatrice/
 ├── MainActivity.kt                Calcolatrice: display con cursore, menu, variabili, cronologia, salvataggio
-├── EquationActivity.kt            Equazioni, sistemi e disequazioni: tabella dei coefficienti e risultati
-├── FunctionActivity.kt            Funzioni e grafici: tabella dei valori, grafico, analisi
-├── SheetActivity.kt               Base delle tre schermate con caselle: impostazione, layout, strumenti, copia, tastiera fisica
-├── StatisticsActivity.kt          Statistica: tabella dei dati e risultati
+├── EquationActivity.kt            Equazioni, sistemi, disequazioni, polinomi, retta: caselle e risultati
+├── FunctionActivity.kt            Funzioni e grafici: tabella dei valori, grafico con i cursori dei parametri, analisi
+├── UnitActivity.kt                Convertitore di unità: grandezze, valore (anche un'espressione), tabella di tutte le unità
+├── SheetActivity.kt               Base delle schermate con caselle: impostazione, layout, strumenti, copia, tastiera fisica
 ├── engine/                        Motore di calcolo (Kotlin puro, senza Android)
 │   ├── Evaluator.kt               Tokenizer, albero dell'espressione (parser) e valutazione a 34 cifre
 │   ├── MathSupport.kt             Potenze, radici, fattoriale, trigonometria e logaritmi a 34 cifre
 │   ├── BigMath.kt                 exp, ln, sin/cos, atan, √, erfc in BigDecimal a 50 cifre
-│   ├── MoreMath.kt                Menu MATH: radice n-esima, log in base b, nCr, nPr, MCD, mcm, binomiale, normale
+│   ├── MoreMath.kt                Menu MATH: radice n-esima, log in base b, nCr, nPr, MCD, mcm
+│   ├── PrimeFactors.kt            Scomposizione in fattori primi di un intero (fino a 10¹⁵)
+│   ├── IntegerDivision.kt         Divisione con resto (÷R): quoziente e resto di due interi
+│   ├── Units.kt                   Grandezze e unità del convertitore, fattori esatti, temperature, ore/minuti/secondi
+│   ├── HistoryDays.kt             Giorni di calendario tra un calcolo della cronologia e oggi
+│   ├── Surds.kt                   Radici esatte delle equazioni di 2° grado: (p ± q√r)/s, testo e fattori
 │   ├── ExactForms.kt              Frazioni e forme esatte dei risultati: p/q, (p/q)·√r, (p/q)·π
 │   ├── Inequalities.kt            Disequazioni di 1° e 2° grado e fratte, insiemi di intervalli, sistemi, testo delle soluzioni
 │   ├── FastEval.kt                Valutazione in double dello stesso albero, per i grafici
@@ -38,18 +45,19 @@ app/src/main/java/io/github/calcolatrice/
 │   ├── CalculatorEditor.kt        Regole di inserimento dei tasti e cursore
 │   ├── CalculatorSession.kt       Stato della calcolatrice: cronologia, variabili, anteprima
 │   ├── Solver.kt                  Risolutore numerico (zeri delle funzioni): Newton smorzato e cambi di segno
-│   ├── Formatting.kt              Formati NORM/FIX/SCI, testo per lo schermo, apici e ×10ⁿ, posizioni, testo dei risultati
+│   ├── Formatting.kt              Formati NORM/FIX/SCI/SIG, testo per lo schermo, apici e ×10ⁿ, posizioni, testo dei risultati
 │   ├── SpokenMath.kt              Formule lette a parole per TalkBack ("3 quarti", "x al quadrato"), it/en
-│   ├── Equations.kt               Sistemi lineari, 2° e 3° grado
+│   ├── Equations.kt               Sistemi lineari e 2° grado
+│   ├── MoreEquations.kt           Equazioni scritte per intero, retta per due punti, determinanti di Cramer
 │   ├── EquationSheet.kt           Stato della schermata equazioni (celle, selezione, risultato)
-│   └── Statistics.kt              Statistica a una variabile, regressione, stato della tabella
+│   └── Factoring.kt               Scomposizione dei polinomi fino al 4° grado (raccoglimenti, Ruffini, trinomi)
 └── ui/
-    ├── Theme.kt                   Colori (corallo, azzurro, dal sistema), tema delle finestre, icona sulla Home
+    ├── Theme.kt                   Colori (corallo, azzurro, Classica con il display LCD), tema delle finestre, icona sulla Home
     ├── KeyButton.kt               Tasto disegnato a mano, con cambio di forma alla pressione
     ├── SpringInterpolator.kt      Animazione a molla (Material 3 Expressive) senza AndroidX
     ├── Chip.kt                    Chip di Material 3 (DEG/RAD, Frazioni)
     ├── StudyText.kt               Testo dello studio di funzione, con i segni di affidabilità
-    ├── CalculatorStore.kt         Salvataggio della calcolatrice (calcolo in corso, cronologia, angoli, variabili)
+    ├── CalculatorStore.kt         Salvataggio della calcolatrice (calcolo in corso, cronologia a parte, angoli, variabili)
     ├── Keys.kt                    Definizione dei tasti e delle azioni
     ├── KeyPad.kt                  Costruzione di righe e griglie di tasti, tastiera fisica
     ├── Settings.kt                Formato dei numeri e variabili, condivisi tra le schermate
@@ -57,10 +65,14 @@ app/src/main/java/io/github/calcolatrice/
     ├── FitTextView.kt             Testo su una riga che si rimpicciolisce fino a una dimensione minima
     ├── FractionSpan.kt            Frazione disegnata su due livelli (numeratore, linea, denominatore)
     ├── GraphView.kt               Grafico disegnato a mano: assi, griglia, curva, trascinamento, zoom, lettura dei punti
+    ├── ParameterSliders.kt        Cursori dei parametri A–D sotto il grafico, regolabili anche con TalkBack
+    ├── CursorBlinker.kt           Cursore lampeggiante: fermo mentre si scrive, spento senza animazioni
+    ├── SwipeToDelete.kt           Voce della cronologia da eliminare trascinandola a sinistra
+    ├── Guide.kt                   Guida del primo avvio: schermo scurito, comando evidenziato e fumetto
     └── ViewUtils.kt               Edge-to-edge, insets, sfondi e altre utilità condivise
 app/src/main/res/                  Testi (it/en), colori, icone, tema di sistema
 app/src/test/                      Test unitari del motore di calcolo
-tools/make_icon.py                 Genera le icone corallo e azzurra e le anteprime dalla stessa geometria
+tools/make_icon.py                 Genera le icone corallo, azzurra e grafite e le anteprime dalla stessa geometria
 ```
 
 ### Formato interno delle espressioni
@@ -78,8 +90,14 @@ integrali e tabelle lo analizzano una volta sola. Formato del testo:
 - funzioni con più argomenti separati da `;`: `log(b;x)`, `root(n;x)`, `ncr(n;k)`, `npr(n;k)`, `gcd(a;b;…)`,
   `lcm(a;b;…)`, `binp(n;p;k)`, `binc(n;p;k)`, `normc(a;b)` e `normc(a;b;μ;σ)`, più `abs(`. Il numero di argomenti
   ammesso è in `Tokenizer.ARITY`; l'editor accetta `;` solo dentro una funzione che ne prevede più d'uno.
-  A schermo i nomi interni diventano `nCr(`, `ⁿ√(`, `NormC(`…, e in italiano `MCD(` e `mcm(` (`localFunctionNames`).
-- variabili `A B C D X Y M` (lettere maiuscole); manca la `E`, che indica l'esponente
+  A schermo i nomi interni diventano `nCr(`, `ⁿ√(`…, e in italiano `MCD(` e `mcm(` (`localFunctionNames`).
+- numeri periodici `0.1_6`: le cifre dopo `_` (`ExpressionText.PERIOD`) sono il periodo. Il tokenizer li legge
+  con la regola della frazione generatrice ((abc − ab)/(10^|b|·(10^|c| − 1)), `Tokenizer.periodic`), quindi sono
+  esatti; sullo schermo `_` non si vede e ogni cifra del periodo è seguita da U+0305 (linea sopra), che
+  `PeriodSpan` disegna come una linea continua. `ResultFormatter.periodic` fa il contrario per i risultati
+  (frazione riconosciuta, lunghezza del periodo = ordine di 10 modulo il denominatore senza 2 e 5, al massimo
+  15 cifre in tutto); lo usano `SolutionFormatter.value` in decimale, la cronologia e Ans quando lo si modifica.
+- variabili `A B C D X Y` (lettere maiuscole); manca la `E`, che indica l'esponente
 - la moltiplicazione implicita è sempre scritta esplicitamente dall'editor (`2π` → `2*π`)
 
 Il cursore (`CalculatorState.cursor`, null = in fondo) divide l'espressione in due: le regole
@@ -91,6 +109,10 @@ serve per disegnare il cursore e per spostarlo toccando il display.
 Regole di precedenza da tenere presenti: `-2^2 = -4`, `2^3^2 = 2^9`, `√` si applica solo all'operando
 che segue (`√9! = (√9)!`), e dopo `+`/`−` una percentuale semplice si riferisce al valore precedente
 (`200+10% = 220`).
+
+Limiti di sicurezza: il parser conta la profondità di annidamento (`ExpressionParser.MAX_DEPTH = 150`
+livelli di operandi: parentesi, segni, √, frazioni) e oltre lancia `TOO_COMPLEX` invece di esaurire lo stack;
+l'editor non apre più di `ExpressionText.MAX_FRACTION_DEPTH = 6` frazioni una dentro l'altra.
 
 Tutti i calcoli usano `BigDecimal` a 34 cifre. Le funzioni di `BigMath` lavorano a 50 cifre e
 arrotondano il risultato: π con la formula di Machin, eˣ dimezzando l'argomento (serie di Taylor e
@@ -105,10 +127,9 @@ I test in `PrecisionTest` confrontano i risultati con valori di riferimento calc
   (³√8, log₂ 8) si verifica elevando a potenza e si restituisce il valore esatto.
 - **nCr e nPr**: prodotto esatto con `BigInteger`; prima si stima la grandezza (somma dei logaritmi dei fattori)
   per dare "Numero troppo grande" senza calcolare numeri enormi.
-- **Binomiale**: coefficiente e potenze in `BigDecimal` a 50 cifre (niente limiti intermedi: C(10⁵, 5·10⁴) è enorme,
-  ma la probabilità no); la cumulativa somma i termini con la ricorrenza P(i+1) = P(i)·(n−i)/(i+1)·p/(1−p). n ≤ 10⁶.
-- **Normale**: Φ tramite `BigMath.erfc`, serie di erf per |x| < 3 e frazione continua (Lentz) nelle code,
-  così anche probabilità come 7,6·10⁻²⁴ hanno tutte le cifre. Valori controllati con mpmath a 60 cifre.
+- **Fattori primi** (voce del menu MATH della calcolatrice, `PadAction.PrimeFactors`): `PrimeFactors.of` divide
+  per 2, 3 e poi per i numeri 6k ± 1 fino a √n; interi da 2 a 10¹⁵ (al più circa 3·10⁷ divisioni). La
+  scomposizione resta sul display finché non si tocca il calcolo.
 
 ### Forme esatte
 
@@ -116,6 +137,25 @@ I test in `PrecisionTest` confrontano i risultati con valori di riferimento calc
 a/b → √(a·b)/b, poi si portano fuori i quadrati) e multipli di π (x/π è una frazione). La tolleranza è quella delle
 frazioni (10⁻²⁰ relativa): un numero digitato con poche cifre non viene scambiato per un radicale. Restano fuori
 le somme di radicali diversi e le forme (a + b√c)/d, che richiederebbero un algoritmo di relazioni intere (PSLQ).
+
+Nelle equazioni le forme (p ± q√r)/s non si riconoscono dal valore ma si **calcolano dai coefficienti**
+(`Surds`): con a, b, c razionali si moltiplica per il mcm dei denominatori, Δ = b² − 4ac si scompone in k²·r
+(r senza quadrati: divisione per tentativi fino a 10⁶, poi il resto si controlla con la radice intera) e si
+semplifica per il MCD di −b, k e 2a. Le radici (`Surd`) servono alle soluzioni di 2° grado, agli estremi
+di Diseq. e Fratta (`exactValue` confronta il valore con tolleranza 10⁻²⁵ relativa) e alla nota "In ℝ" di
+Scomp. (`SurdText.factor`: (x − √2), (x − (1 + √5)/2)). Solo con Δ fino a 10²⁴; con Δ quadrato perfetto
+le radici sono razionali e restano a `ExactForms`.
+
+### Divisione con resto, cifre significative
+
+`17 ÷R 5`: nel formato interno l'operatore è `R` (`IntegerDivision.OPERATOR`, mostrato come ÷R). Può comparire
+una volta sola e fuori dalle parentesi; `CalculatorEditor.equals` lo gestisce prima del parser: i due lati
+si valutano come espressioni, devono essere interi (con tolleranza a 20 decimali), dividendo ≥ 0 e divisore
+> 0 (altrimenti `CalcError.REMAINDER`). Lo stato ha `remainder`: Ans è il quoziente, il display e TalkBack
+dicono "3 resto 2", la cronologia salva il resto in `m`.
+
+`NumberFormat.Sig(n)` arrotonda a n cifre significative (1–15) con HALF_UP e toglie gli zeri finali, poi
+usa il formato normale (notazione scientifica oltre 10¹⁵ e sotto 10⁻⁹).
 
 ### Disequazioni
 
@@ -143,7 +183,30 @@ conta una volta sola), segno = prodotto dei due segni, e gli zeri del denominato
 - **Seconda funzione g** (facoltativa): la tabella ha una colonna in più, il grafico la disegna tratteggiata
   con i punti d'incontro cerchiati (cambi di segno di f − g in double, affinati per bisezione) e l'analisi
   aggiunge le intersezioni in [a, b], cioè gli zeri di `(f)-(g)` calcolati come quelli di f.
-- L'analisi gira in un thread separato: il risultato si mostra solo se nel frattempo non è cambiato nulla.
+- L'analisi e lo studio girano in un thread separato su una copia del foglio: il risultato si mostra solo se
+  nel frattempo non è cambiato nulla. Ogni modifica mette `FunctionSheet.cancelled = true` sulla copia in corso;
+  `UserFunction.at` lo controlla a ogni valutazione e lancia `Cancelled`, così il calcolo vecchio si ferma
+  subito invece di occupare il processore fino alla fine.
+- **Zeri**: `FunctionAnalysis.findZeros` unisce tre ricerche (cambi di segno, minimi di |f| vicini a zero e
+  tratti monotoni tra i punti stazionari stimati in double, dove due zeri vicini con lo stesso segno ai campioni
+  si separano) e ne restituisce al più 20, con `truncated` se ce n'erano di più.
+- **Cursori dei parametri** (`ParameterSliders`): uno per ogni variabile A–D presente in f o g, da −10 a 10 a
+  passi di 0,1 (200 passi di `SeekBar`); scrivendo un valore più grande l'intervallo si allarga di potenze di 10.
+  Il valore va subito nella variabile (`Settings.storeVariable`). Mentre si trascina si ricompila solo
+  `FastEval` e si ridisegna; al rilascio (o a ogni passo con TalkBack e tastiera, che non hanno un rilascio)
+  analisi e studio vengono invalidati e ricalcolati. La chiave del grafico comprende i valori dei parametri.
+
+### Convertitore di unità
+
+`Units` elenca per ogni `Quantity` le unità con il fattore verso l'unità di base, scelta perché tutti i fattori
+siano decimali finiti: metro, m², litro (= dm³, così volume e capacità stanno nella stessa tabella), grammo,
+secondo, **km/h** (1 m/s = 3,6 km/h esatto), **secondo d'arco** (1° = 3600″; solo il radiante, 648000/π, è
+approssimato a 34 cifre), kg/m³, pascal, joule, watt, 1 per i prefissi. La conversione è
+`valore · fattore(da) / fattore(a)` a 34 cifre. La temperatura passa per i gradi Celsius con lo spostamento
+dello zero; sotto 0 K il risultato è `Conversion.BelowAbsoluteZero`. `hoursMinutesSeconds` e
+`degreesMinutesSeconds` scompongono in base 60 (arrotondando a 6 decimali). I nomi delle unità sono nel motore
+in italiano e inglese, come le parole di `SpokenMath`. Il valore è un'espressione (`CalculatorEditor` come
+nelle caselle); toccando un'unità il valore convertito diventa il nuovo valore di partenza.
 
 ### Limiti
 
@@ -152,7 +215,10 @@ e guarda gli ultimi 12 valori: differenze che si riducono → converge (Richards
 Aitken se l'errore va come √h, tenendo la stima più coerente; le cifre su cui le stime concordano decidono
 l'arrotondamento e una frazione con denominatore ≤ 1000 entro quella precisione viene presa esatta); |f| che
 cresce sempre con lo stesso segno → ±∞ (veloce: ≈, lenta come ln: da verificare); overflow → ±∞; oscillazioni
-che si smorzano (x·sin(1/x)) → valore da verificare; altrimenti non esiste. Il risultato non è mai "certo".
+che si smorzano (x·sin(1/x)) → valore da verificare; altrimenti non esiste. Se |f| cresce ma il rapporto tra
+valori successivi resta sotto 0,97 (crescita più lenta di ln), o se f è monotona e lentissima, il risultato è
+`Undetermined` ("non determinabile"): meglio dire che non si sa che dare un valore sbagliato. Il risultato
+non è mai "certo".
 
 ### Studio di funzione
 
@@ -221,11 +287,27 @@ frazione (`FractionText.outside`). Cronologia, appunti e TalkBack usano il testo
 - **Frazioni** (`Fractions`): il risultato decimale viene riconosciuto con le frazioni continue, con
   denominatore fino a 1 000 000 e numeratore fino a 12 cifre; altrimenti resta decimale. Non ci sono
   forme esatte con radicali (`(1+√5)/2`): servirebbe un motore simbolico.
-- **Terzo grado** (`CubicEquation`): il discriminante è calcolato esatto; se è zero le radici multiple
-  si ottengono con formule esatte (così `(x−2)³` dà esattamente 2). Altrimenti una radice reale si trova
-  per bisezione entro il limite di Cauchy e Newton, e le altre due dall'equazione di secondo grado che
-  resta, rifinite con Newton sul polinomio originale. Una radice diventa esattamente 0 solo se 0 è davvero
-  una radice (termine noto trascurabile), e solo tante quante la sua molteplicità.
+- **Scomposizione** (`Factoring`): i coefficienti diventano frazioni (`Fractions.toFraction`; con √2 o π si
+  segnala la cella), poi tutto si fa con `BigInteger`: mcm dei denominatori e MCD dei numeratori (costante
+  davanti, primo coefficiente positivo), potenze di x, radici razionali s/t con s | termine noto e t | primo
+  coefficiente (se i candidati sono più di 40 000 si provano solo quelli vicini alle radici reali trovate con
+  Durand–Kerner in double), divisione esatta a ogni radice. Un quarto grado senza radici razionali si prova
+  come prodotto di due trinomi: le coppie di radici complesse (Durand–Kerner) danno i candidati
+  a x² + b x + c con a | primo coefficiente, verificati con la divisione esatta. Il numerico propone, la
+  divisione esatta decide: il risultato non può essere sbagliato, al più incompleto. Termini oltre 10¹²
+  (dopo aver tolto i denominatori) danno `TOO_COMPLEX`. `FactorText` scrive `2(x + 3)²(x − 1)`.
+- **Equazioni scritte per intero** (`FreeEquation`, modalità `EQUATION`): si cercano gli zeri di
+  `(primo membro)-(secondo membro)` con `FunctionAnalysis.findZeros` su tratti che si allargano da 0
+  ([−10, 10], poi ±[10, 100], … fino a ±10⁶) e ci si ferma appena le soluzioni sono più di 20 (sin x = 1/2):
+  si mostrano le 20 più vicine a 0. Prima si prova se è un'identità (zero in almeno 5 dei 9 punti di prova in
+  cui è definita). Gli zeri di sin x = 1/2 costano meno di 0,2 s; la ricerca gira comunque in un thread su
+  una copia del foglio, interrotta (`EquationSheet.cancelled`, `Cancelled`) se si tocca un altro tasto. Una
+  cella scritta male viene segnalata prima di risolvere (`ExpressionParser.parse` su ogni membro).
+- **Retta per due punti** (`LineThroughPoints`, modalità `LINE`): m e q, x = k se i due x coincidono, null se
+  coincidono i punti. La forma implicita (y₂ − y₁)x + (x₁ − x₂)y + (x₂y₁ − x₁y₂) = 0 si calcola con le
+  frazioni delle coordinate, moltiplicate per l'mcm dei denominatori, e si divide per l'MCD.
+- **Determinanti** (`Cramer`): D e Dx, Dy, Dz sostituendo una colonna con i termini noti (regola di Sarrus per
+  il 3×3); sotto 10⁻²⁵ rispetto ai prodotti valgono 0, come nell'eliminazione di Gauss.
 - **Coefficienti**: ogni cella è un'espressione modificata con `CalculatorEditor`, quindi segue le stesse
   regole della calcolatrice. Le celle sono salvate in `SharedPreferences` (file `equations`).
 
@@ -245,32 +327,32 @@ almeno quanto, si usa quello.
   10⁻³¹ volte il più grande termine sommato nell'espressione (`Evaluation.magnitude`). Così `(X − 1)² + 10⁻³⁰`
   non ha soluzioni, mentre `(X − 1)²` e `sin(X) − 1` sì.
 
-### Statistica
-
-`Statistics` calcola media e deviazioni standard in due passaggi (scarti dalla media, più preciso di
-Σx² − n·x̄²) e i quartili come le calcolatrici: mediane delle due metà, esclusa la mediana se n è
-dispari. Tutto passa da `Statistics.weighted` (coppie valore–frequenza): i quartili si leggono con le
-frequenze cumulate, senza ripetere i valori, quindi anche frequenze di miliardi restano veloci.
-La moda è vuota se tutti i valori hanno la stessa frequenza. `StatisticsSheet` tiene una tabella per modalità, con una riga vuota finale per aggiungere
-dati (massimo 200 righe). I dati sono salvati nel file `statistics`.
-
 ### Dati salvati
 
 | File `SharedPreferences` | Contenuto |
 |---|---|
-| `calculator` | calcolo in corso, cronologia, unità angolare, formato dei numeri, variabili, frazioni sì/no, colori |
+| `calculator` | calcolo in corso (con il resto di ÷R), unità angolare, formato dei numeri, variabili, frazioni sì/no, colori, schermo acceso, guida già vista |
+| `calculator_history` | cronologia in JSON: `e` espressione, `r` risultato, `t` ora in millisecondi (0 nelle voci delle versioni precedenti, mostrate sotto "Prima"), `m` resto di ÷R |
 | `equations` | coefficienti di ogni modalità, segni delle disequazioni, modalità scelta, frazioni sì/no |
-| `statistics` | dati di ogni modalità, modalità scelta |
 | `functions` | funzioni f e g, parametri di tabella e analisi, vista scelta, gradi o radianti |
+| `units` | grandezza scelta, valore scritto, unità di partenza di ogni grandezza |
+
+Il backup sul cloud (`data_extraction_rules.xml` da Android 12, `backup_rules.xml` prima) esclude
+`calculator_history`: i calcoli fatti restano sul telefono. Il trasferimento diretto a un telefono nuovo
+copia tutto.
 
 ### Colori e tema
 
 `ui/Theme.kt` raccoglie i colori. `ColorTheme` è la scelta dell'utente (⋮ → Colori, salvata in
-`calculator`): **corallo** (predefinito) e **azzurro** sono tavolozze fisse chiare e scure in `Schemes`, uguali
-su tutte le versioni di Android; **dal sistema** usa le risorse di `values-v31` (colori dinamici) e c'è solo
-da Android 12. `Palette` espone i ruoli di Material 3 usati dalle schermate (sfondo, contenitori, accento,
-contorni, colori dei tasti). Ogni schermata chiama `applyColorTheme()` prima di `super.onCreate()`: imposta
-uno dei temi `Theme.Calcolatrice(.Coral/.Blue)`, che danno sfondo della finestra e accento di dialoghi e menu.
+`calculator`): **corallo** (predefinito) e **azzurro** sono tavolozze chiare e scure in `Schemes`;
+**Classica** (`Schemes.classic`) imita una calcolatrice vera ed è uguale in modalità chiara e scura: corpo
+#2A2C30, display LCD #C7CFBD con bordo #8E9784 e cifre #1F2419, tasti delle cifre #3B3E44, operatori #50545B,
+AC e ⌫ #E2702D, = #D9DAD4, chip e INV #F2C230. Il vecchio valore salvato "system" (colori dinamici, tolti)
+diventa Classica, che ha la stessa icona grafite. `ColorScheme` ha anche i ruoli del display (`display`,
+`onDisplay`, `displayOutline`: con il bordo il display è un riquadro LCD), `symbol` per + − × ÷ nelle
+espressioni (`operatorSpans`), `equals` e `backspaceAsClear`. `Palette` espone i ruoli usati dalle schermate.
+Ogni schermata chiama `applyColorTheme()` prima di `super.onCreate()`: imposta uno dei temi
+`Theme.Calcolatrice.Coral/.Blue/.Classic`, che danno sfondo della finestra e accento di dialoghi e menu.
 Cambiando colori `MainActivity` si ricrea; le altre schermate li leggono all'apertura.
 
 Stile Material 3 Expressive, senza librerie: tasti a pillola che si squadrano quando li premi e tornano
@@ -292,7 +374,7 @@ L'icona da 512 px per il Play Store non fa parte dell'APK: si esporta dalle stes
 L'icona sulla Home segue i colori scelti. `MainActivity` non compare da sola tra le app: il manifest dichiara
 tre `activity-alias` (`.IconCoral`, attivo, `.IconBlue` e `.IconGraphite`, spenti), ognuno con la sua icona e le
 sue scorciatoie (`shortcuts.xml`, `shortcuts_blue.xml`, `shortcuts_graphite.xml`). L'icona grafite è quella
-dei colori "dal sistema". `LauncherIcon.apply` accende quello giusto e spegne l'altro con
+di Classica. `LauncherIcon.apply` accende quello giusto e spegne l'altro con
 `setComponentEnabledSetting(…, DONT_KILL_APP)`, prima il nuovo, così l'app non resta mai senza icona. Su alcuni
 launcher l'icona sparisce dalla Home e va riaggiunta, e l'app può chiudersi un attimo: per questo, prima di
 cambiare icona, un dialogo avvisa.
@@ -301,14 +383,40 @@ cambiare icona, un dialogo avvisa.
 
 - Da 840 dp di larghezza (classe "expanded" di Material 3) la calcolatrice mostra la cronologia in un pannello
   fisso a destra, aggiornato solo quando la cronologia cambia; sotto quella larghezza la cronologia resta un dialogo.
-- TalkBack legge le formule a parole: display, anteprima, risultati di equazioni, statistica e funzioni hanno
+- TalkBack legge le formule a parole: display, anteprima, risultati di equazioni e funzioni hanno
   come `contentDescription` il testo di `SpokenMath.describe` nella lingua del telefono.
+- Le azioni nascoste dei gesti hanno sempre un'alternativa: le voci della cronologia hanno Copia, Condividi ed
+  Elimina anche nel menu delle azioni di TalkBack (`R.id.action_*`), oltre a pressione lunga e trascinamento;
+  i cursori dei parametri sono `SeekBar` con la `stateDescription` "A = 2,5"; la riga del calcolo precedente
+  dice "tocca due volte per modificare il calcolo"; durante la guida il resto della schermata è nascosto a
+  TalkBack.
+- Animazioni (cursore lampeggiante, velo di AC con `ViewAnimationUtils.createCircularReveal`) solo se
+  `ValueAnimator.areAnimatorsEnabled()`: con le animazioni di Android disattivate restano ferme.
 
 ### Scorciatoie dell'icona
 
-`res/xml/shortcuts.xml` definisce le scorciatoie "Equazioni", "Statistica" e "Funzioni". Aprono `MainActivity`
+`res/xml/shortcuts.xml` (e le varianti azzurra e grafite) definisce le scorciatoie "Equazioni", "Funzioni" e
+"Unità". Aprono `MainActivity`
 (l'unica schermata esportata) con un'azione, e `MainActivity` passa alla schermata richiesta.
-**Se cambi `applicationId`, aggiorna anche `targetPackage` in `shortcuts.xml`.**
+**Se cambi `applicationId`, aggiorna anche `targetPackage` nei tre file delle scorciatoie.**
+
+### Calcolatrice: cronologia, guida, menu
+
+- **Riprendere un calcolo**: `CalculatorSession.editLast()` (tocco sulla riga grigia, `PadAction.EditLast` sulla
+  pressione lunga di =) e `editExpression()` (tocco sull'espressione di una voce) rimettono l'espressione
+  nell'editor con il cursore in fondo; Ans resta quello di prima. Il tocco sul risultato inserisce il valore.
+- **Cronologia**: ogni voce ha l'ora (`HistoryEntry.time`, da un orologio sostituibile nei test); `HistoryDays`
+  conta i giorni di calendario nel fuso del telefono (Oggi, Ieri, 2–6 giorni fa, poi la data). Pressione lunga:
+  menu Copia, Condividi (`ACTION_SEND`), Elimina; `SwipeToDelete` intercetta solo i trascinamenti orizzontali
+  verso sinistra, così lo scorrimento verticale e i tocchi restano all'elenco.
+- **AC**: se c'è qualcosa da cancellare, `createCircularReveal` allarga dal tasto premuto (`KeyPad.lastButton`)
+  un velo del colore degli operatori sul display, che poi svanisce.
+- **Cursore**: `CursorBlinker` ridisegna il display ogni 530 ms con il cursore trasparente o colorato; ogni
+  `render()` lo riaccende e lo ferma per 500 ms. Il cursore compare solo quando non è in fondo.
+- **Guida** (`GuideOverlay`): al primo avvio (`Settings.guideShown`) e da ⋮ → Guida. Cinque passi: Strumenti,
+  display, ⌫, Frazioni, MATH (saltato se il tasto non è visibile). Il buco nello scrim è un `Path` EVEN_ODD.
+- **Menu ⋮**: Variabili, Formato, Scrittura delle frazioni, Colori, Schermo sempre acceso (`FLAG_KEEP_SCREEN_ON`,
+  applicato in tutte le schermate), Guida, Informazioni (versione, licenza, privacy).
 
 ## Compilare in locale
 

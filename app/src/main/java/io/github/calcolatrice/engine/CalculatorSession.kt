@@ -2,8 +2,12 @@ package io.github.calcolatrice.engine
 
 import java.math.BigDecimal
 
-/** Un calcolo nella cronologia, nel formato interno (formattato per la lingua solo a schermo). */
-data class HistoryEntry(val expression: String, val result: String)
+/**
+ * Un calcolo nella cronologia, nel formato interno (formattato per la lingua solo a schermo).
+ * @property time quando è stato fatto (millisecondi; 0 = sconosciuto, per la cronologia delle versioni precedenti).
+ * @property remainder resto della divisione con resto: allora [result] è il quoziente.
+ */
+data class HistoryEntry(val expression: String, val result: String, val time: Long = 0, val remainder: String? = null)
 
 /**
  * Stato completo della calcolatrice, indipendente da Android.
@@ -18,6 +22,8 @@ class CalculatorSession(
     history: List<HistoryEntry> = emptyList(),
     lastExpression: String? = null,
     variables: Map<Char, BigDecimal> = emptyMap(),
+    /** Orologio per l'ora dei calcoli (sostituibile nei test). */
+    private val clock: () -> Long = System::currentTimeMillis,
 ) {
     var calc: CalculatorState = calc
         private set
@@ -49,7 +55,8 @@ class CalculatorSession(
             else -> lastExpression
         }
         if (completed != null) {
-            history = (listOf(HistoryEntry(completed.expression, completed.result)) + history).take(MAX_HISTORY)
+            val entry = HistoryEntry(completed.expression, completed.result, clock(), completed.remainder)
+            history = (listOf(entry) + history).take(MAX_HISTORY)
         }
         updatePreview()
         return completed != null
@@ -64,6 +71,28 @@ class CalculatorSession(
         calc = CalculatorEditor.insertValue(calc, entry.result)
         lastExpression = null
         updatePreview()
+    }
+
+    /**
+     * Riprende un calcolo già fatto (la riga del calcolo precedente o una voce della cronologia):
+     * l'espressione torna modificabile, con il cursore in fondo. Ans resta quello di prima.
+     */
+    fun editExpression(expression: String) {
+        if (expression.isEmpty()) return
+        calc = CalculatorState(expression = expression, ans = calc.ans)
+        lastExpression = null
+        updatePreview()
+    }
+
+    /** Riporta in modifica l'ultimo calcolo (tocco sulla riga grigia, pressione lunga su =). */
+    fun editLast(): Boolean {
+        val last = lastExpression ?: return false
+        editExpression(last)
+        return true
+    }
+
+    fun removeHistory(entry: HistoryEntry) {
+        history = history.filter { it !== entry }
     }
 
     fun clearHistory() {
