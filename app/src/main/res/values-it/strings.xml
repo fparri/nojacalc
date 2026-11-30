@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Calcolatrice</string>
     <string name="history">Cronologia</string>
     <string name="history_empty">Nessun calcolo per ora</string>
     <string name="clear_history">Cancella</string>
@@ -305,4 +304,5 @@
     <string name="shortcut_units_short">Unità</string>
     <string name="math_parameter">Parametro: nel grafico un cursore ne cambia il valore</string>
     <string name="help">Guida</string>
+    <string name="calculator">Calcolatrice</string>
 </resources>

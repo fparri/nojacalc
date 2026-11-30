@@ -12,9 +12,9 @@
         android:shortcutLongLabel="@string/equations"
         android:shortcutShortLabel="@string/shortcut_equations_short">
         <intent
-            android:action="io.github.calcolatrice.action.EQUATIONS"
-            android:targetClass="io.github.calcolatrice.MainActivity"
-            android:targetPackage="io.github.calcolatrice" />
+            android:action="io.github.fparri.nojacalc.action.EQUATIONS"
+            android:targetClass="io.github.fparri.nojacalc.MainActivity"
+            android:targetPackage="io.github.fparri.nojacalc" />
     </shortcut>
     <shortcut
         android:enabled="true"
@@ -23,9 +23,9 @@
         android:shortcutLongLabel="@string/functions"
         android:shortcutShortLabel="@string/shortcut_functions_short">
         <intent
-            android:action="io.github.calcolatrice.action.FUNCTIONS"
-            android:targetClass="io.github.calcolatrice.MainActivity"
-            android:targetPackage="io.github.calcolatrice" />
+            android:action="io.github.fparri.nojacalc.action.FUNCTIONS"
+            android:targetClass="io.github.fparri.nojacalc.MainActivity"
+            android:targetPackage="io.github.fparri.nojacalc" />
     </shortcut>
     <shortcut
         android:enabled="true"
@@ -34,8 +34,8 @@
         android:shortcutLongLabel="@string/units"
         android:shortcutShortLabel="@string/shortcut_units_short">
         <intent
-            android:action="io.github.calcolatrice.action.UNITS"
-            android:targetClass="io.github.calcolatrice.MainActivity"
-            android:targetPackage="io.github.calcolatrice" />
+            android:action="io.github.fparri.nojacalc.action.UNITS"
+            android:targetClass="io.github.fparri.nojacalc.MainActivity"
+            android:targetPackage="io.github.fparri.nojacalc" />
     </shortcut>
 </shortcuts>

@@ -1,4 +1,4 @@
-# Compila e firma l'APK Release di Calcolatrice Lite.
+# Compila e firma l'APK Release di NoJaCalc.
 #
 # - Utilizza esclusivamente la chiave privata permanente.
 # - Esegue i test unitari e Android Lint (il report resta tra gli artifact).
@@ -10,7 +10,7 @@ name: Build APK
 
 on:
   push:
-    branches: ["calcolatrice-lite"]
+    branches: ["main"]
     tags: ["v*"]
   workflow_dispatch:
 
@@ -96,9 +96,9 @@ jobs:
           ./gradlew assembleRelease
 
           cp app/build/outputs/apk/release/app-release.apk \
-            "calcolatrice-${VERSION_NAME}.apk"
+            "nojacalc-${VERSION_NAME}.apk"
 
-          ls -lh "calcolatrice-${VERSION_NAME}.apk"
+          ls -lh "nojacalc-${VERSION_NAME}.apk"
 
           echo "APK Release compilato correttamente."
 
@@ -108,7 +108,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          APK="calcolatrice-${VERSION_NAME}.apk"
+          APK="nojacalc-${VERSION_NAME}.apk"
 
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" \
             -type f -name apksigner | sort -V | tail -n 1)
@@ -158,8 +158,8 @@ jobs:
       - name: Carica l'APK firmato
         uses: actions/upload-artifact@v7
         with:
-          name: calcolatrice-lite-${{ env.VERSION_NAME }}-SIGNED
-          path: calcolatrice-${{ env.VERSION_NAME }}.apk
+          name: nojacalc-${{ env.VERSION_NAME }}-SIGNED
+          path: nojacalc-${{ env.VERSION_NAME }}.apk
           if-no-files-found: error
 
       - name: Elimina il keystore
@@ -178,7 +178,7 @@ jobs:
       - name: Scarica l'APK firmato
         uses: actions/download-artifact@v8
         with:
-          name: calcolatrice-lite-${{ env.VERSION_NAME }}-SIGNED
+          name: nojacalc-${{ env.VERSION_NAME }}-SIGNED
 
       - name: Pubblica la Release su GitHub
         env:
@@ -186,7 +186,7 @@ jobs:
         run: |
           set -euo pipefail
           gh release create "$GITHUB_REF_NAME" \
-            "calcolatrice-${VERSION_NAME}.apk" \
+            "nojacalc-${VERSION_NAME}.apk" \
             --repo "$GITHUB_REPOSITORY" \
-            --title "Calcolatrice Lite $GITHUB_REF_NAME" \
+            --title "NoJaCalc $GITHUB_REF_NAME" \
             --generate-notes

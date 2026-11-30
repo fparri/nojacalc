@@ -9,11 +9,11 @@ val ciVersionName = providers.environmentVariable("VERSION_NAME").orNull
 val signingKeystore = providers.environmentVariable("SIGNING_KEYSTORE_PATH").orNull?.takeIf { it.isNotBlank() }
 
 android {
-    namespace = "io.github.calcolatrice"
+    namespace = "io.github.fparri.nojacalc"
     compileSdk = libs.versions.compileSdk.get().toInt()
 
     defaultConfig {
-        applicationId = "io.github.calcolatrice"
+        applicationId = "io.github.fparri.nojacalc"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = ciVersionCode ?: 1

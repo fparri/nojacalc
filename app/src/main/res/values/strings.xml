@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Calculator</string>
+    <string name="app_name" translatable="false">NoJaCalc</string>
     <string name="history">History</string>
     <string name="history_empty">No calculations yet</string>
     <string name="clear_history">Clear</string>
@@ -321,4 +321,5 @@
     <string name="shortcut_units_short">Units</string>
     <string name="math_parameter">Parameter: in the graph a slider changes its value</string>
     <string name="help">Help</string>
+    <string name="calculator">Calculator</string>
 </resources>

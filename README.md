@@ -1,4 +1,4 @@
-# Calcolatrice
+# NoJaCalc
 
 Software libero con licenza [GNU GPL versione 3](LICENSE): puoi usarlo, studiarlo, condividerlo e modificarlo.
 Nessuna libreria esterna: solo i componenti di sistema di Android.
@@ -492,6 +492,6 @@ trasferisci direttamente via cavo o Wi-Fi).
 
 ## Licenza
 
-Copyright © gli autori di Calcolatrice. Questo programma è software libero: puoi ridistribuirlo e/o modificarlo
+Copyright © gli autori di NoJaCalc. Questo programma è software libero: puoi ridistribuirlo e/o modificarlo
 secondo i termini della GNU General Public License, versione 3, pubblicata dalla Free Software Foundation.
 È distribuito nella speranza che sia utile, ma SENZA ALCUNA GARANZIA. Il testo completo è nel file [LICENSE](LICENSE).

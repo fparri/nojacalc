@@ -6,6 +6,14 @@ Informazioni per chi mantiene il progetto. Il [README](README.md) è rivolto a c
 
 Licenza GNU GPL versione 3 (file `LICENSE`).
 
+Il nome dell'app è **NoJaCalc** (`app_name`, uguale in tutte le lingue) e il pacchetto è
+`io.github.fparri.nojacalc` (`applicationId` e `namespace` in `app/build.gradle.kts`, nello stile
+`io.github.<utente>.<app>` che Play Store e F-Droid usano per riconoscere il proprietario). Le versioni fino
+alla 1.0.16 avevano il pacchetto `io.github.calcolatrice`: per Android sono un'altra app, che resta installata
+accanto e non passa i suoi dati. **Da qui in poi il pacchetto non va più cambiato**, altrimenti gli
+aggiornamenti non si installano sopra la versione precedente. Le azioni delle scorciatoie
+(`io.github.fparri.nojacalc.action.*`) e i nomi degli `activity-alias` dipendono dal pacchetto.
+
 - Kotlin, senza librerie: solo le API di sistema di Android (niente Jetpack Compose, AndroidX o Material Components).
   L'unica dipendenza è la libreria standard di Kotlin, ridotta da R8 alle poche funzioni usate.
 - Android Gradle Plugin 9.3.3 con Kotlin integrato, Gradle 9.5.0, JDK 17+ (la CI usa il 21).
@@ -17,7 +25,7 @@ Licenza GNU GPL versione 3 (file `LICENSE`).
 .github/workflows/build.yml        Test, compilazione, firma e Release su GitHub Actions
 gradle/libs.versions.toml          Versioni di plugin e librerie
 app/build.gradle.kts               Configurazione dell'app e della firma
-app/src/main/java/io/github/calcolatrice/
+app/src/main/java/io/github/fparri/nojacalc/
 ├── MainActivity.kt                Calcolatrice: display con cursore, menu, variabili, cronologia, salvataggio
 ├── EquationActivity.kt            Equazioni, sistemi, disequazioni, polinomi, retta: caselle e risultati
 ├── FunctionActivity.kt            Funzioni e grafici: tabella dei valori, grafico con i cursori dei parametri, analisi
@@ -443,7 +451,7 @@ Oppure apri la cartella in Android Studio (File → Open).
 
 Il workflow **Build APK** parte:
 
-- a ogni push sul branch `calcolatrice-lite`;
+- a ogni push sul branch `main`;
 - a ogni tag che inizia con `v` (per esempio `v1.2.0`): in questo caso crea anche una Release con l'APK allegato;
 - a mano, da Actions → Build APK → **Run workflow**.
 

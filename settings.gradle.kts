@@ -20,5 +20,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Calcolatrice"
+rootProject.name = "NoJaCalc"
 include(":app")
