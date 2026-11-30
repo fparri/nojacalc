@@ -399,7 +399,7 @@ cambiare icona, un dialogo avvisa.
   Elimina anche nel menu delle azioni di TalkBack (`R.id.action_*`), oltre a pressione lunga e trascinamento;
   i cursori dei parametri sono `SeekBar` con la `stateDescription` "A = 2,5"; la riga del calcolo precedente
   dice "tocca due volte per modificare il calcolo"; nella guida i titoli delle sezioni sono intestazioni.
-- Animazioni (cursore lampeggiante, barra di AC) solo se
+- Animazioni (cursore lampeggiante, cancellazione di AC) solo se
   `ValueAnimator.areAnimatorsEnabled()`: con le animazioni di Android disattivate restano ferme.
 
 ### Scorciatoie dell'icona
@@ -419,9 +419,9 @@ cambiare icona, un dialogo avvisa.
   menu Copia, Condividi (`ACTION_SEND`), Elimina; `SwipeToDelete` intercetta solo i trascinamenti orizzontali
   verso sinistra, così lo scorrimento verticale e i tocchi restano all'elenco.
 - **AC** (e ⌫ tenuto premuto): se c'è qualcosa da cancellare, `WipeView` fotografa il display prima che si svuoti
-  e ci fa scorrere sopra una barra da sinistra a destra, come su una lavagnetta magnetica: a destra della barra
-  resta la fotografia (su uno sfondo pieno, così il display nuovo non si vede in trasparenza), a sinistra il
-  display già vuoto. 450 ms con decelerazione.
+  e la taglia da sinistra a destra, come su una lavagnetta magnetica: a destra del punto raggiunto resta la
+  fotografia (su uno sfondo pieno, così il display nuovo non si vede in trasparenza), a sinistra il display già
+  vuoto. 450 ms con decelerazione.
 - **Cursore**: `CursorBlinker` ridisegna il display ogni 530 ms con il cursore trasparente o colorato; ogni
   `render()` lo riaccende e lo ferma per 500 ms. Il cursore compare solo quando non è in fondo.
 - **Guida** (`showHelp`): l'icona "?" (a sinistra della cronologia nella calcolatrice, in fondo alla barra

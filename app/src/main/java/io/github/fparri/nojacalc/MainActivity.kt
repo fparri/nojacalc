@@ -149,7 +149,7 @@ class MainActivity : Activity() {
         shownExpression?.let { (text, cursor) -> mainView.text = displayText(text, cursor, operators = true, cursorVisible = visible) }
     }
 
-    /** Riquadro del display (LCD in Classica) e la barra che lo cancella su AC. */
+    /** Riquadro del display (LCD in Classica) e la cancellazione animata di AC. */
     private lateinit var displayFrame: FrameLayout
     private lateinit var displayContent: View
     private lateinit var wipeView: WipeView
@@ -663,7 +663,7 @@ class MainActivity : Activity() {
             }
         }
         displayContent = display
-        wipeView = WipeView(this, palette.display, palette.symbol, inset = if (lcd != null) dp(2).toFloat() else 0f)
+        wipeView = WipeView(this, palette.display, inset = if (lcd != null) dp(2).toFloat() else 0f)
         displayFrame.addView(display, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         displayFrame.addView(wipeView, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         return displayFrame

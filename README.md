@@ -93,7 +93,7 @@ Funziona su **Android 8.0 o successivo**, su telefoni, tablet e Chromebook.
 | Cambiare le impostazioni (variabili, formato, frazioni, colori) | Tocca **⋮** in alto a destra. |
 | Tenere lo schermo acceso | **⋮ → Schermo sempre acceso** (spento all'inizio): utile durante una verifica o un compito lungo. |
 | Copiare il risultato | Tieni premuto sul display. |
-| Cancellare tutto | Tocca **AC**, oppure tieni premuto ⌫: una barra passa sul display da sinistra a destra, come su una lavagnetta magnetica. |
+| Cancellare tutto | Tocca **AC**, oppure tieni premuto ⌫: il display si cancella da sinistra a destra, come una lavagnetta magnetica. |
 | Leggere la guida | Tocca l'icona **?** in alto: si apre la spiegazione della schermata in cui ti trovi. |
 
 ### Percentuali
