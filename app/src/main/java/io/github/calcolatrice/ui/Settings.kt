@@ -33,10 +33,6 @@ class Settings(context: Context) {
         get() = prefs.getBoolean(KEY_SCREEN_ON, false)
         set(value) = prefs.edit().putBoolean(KEY_SCREEN_ON, value).apply()
 
-    /** La guida del primo avvio si mostra una volta sola (si rivede dal menu ⋮). */
-    var guideShown: Boolean
-        get() = prefs.getBoolean(KEY_GUIDE, false)
-        set(value) = prefs.edit().putBoolean(KEY_GUIDE, value).apply()
 
     /** Variabili A, B, C, D, X, Y (assenti = 0). */
     var variables: Map<Char, BigDecimal>
@@ -61,7 +57,6 @@ class Settings(context: Context) {
         private const val KEY_FORMAT = "number_format"
         private const val KEY_VARIABLES = "variables"
         private const val KEY_SCREEN_ON = "keep_screen_on"
-        private const val KEY_GUIDE = "guide_shown"
         private const val KEY_COLORS = "color_theme"
         private const val KEY_FRACTION_INPUT = "division_makes_fraction"
     }

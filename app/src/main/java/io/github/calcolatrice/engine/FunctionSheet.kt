@@ -68,6 +68,13 @@ class FunctionSheet(
     var tab: FunctionTab = tab
         private set
     var selected: FunctionCell = FunctionCell.EXPRESSION
+        private set(value) {
+            field = value
+            fresh = true
+        }
+
+    /** La casella selezionata non è ancora stata toccata: il primo valore scritto ne prende il posto ([CellInput]). */
+    var fresh = true
         private set
 
     fun cell(c: FunctionCell): String = cells.getValue(c)
@@ -107,10 +114,13 @@ class FunctionSheet(
 
     /** Applica un tasto alla casella selezionata. La X ha senso solo nelle funzioni. */
     fun onKey(key: CalcKey) {
-        if (key == CalcKey.Equals) return
+        if (key == CalcKey.Equals) {
+            fresh = true
+            return
+        }
         if (key is CalcKey.Variable && key.name == 'X' && selected !in FUNCTIONS) return
-        val current = cells.getValue(selected)
-        cells[selected] = CalculatorEditor.onKey(CalculatorState(current), key, angleUnit).state.expression
+        cells[selected] = CellInput.apply(cells.getValue(selected), key, fresh, angleUnit)
+        fresh = false
     }
 
     /** Tocco sul verso del limite: x → x₀, x₀⁻, x₀⁺, +∞, −∞. */

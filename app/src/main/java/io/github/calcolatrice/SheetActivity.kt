@@ -22,7 +22,9 @@ import io.github.calcolatrice.ui.HardwareKeys
 import io.github.calcolatrice.ui.applyColorTheme
 import io.github.calcolatrice.ui.applyKeepScreenOn
 import io.github.calcolatrice.ui.KeyFactory
+import io.github.calcolatrice.ui.HelpSection
 import io.github.calcolatrice.ui.KeyPad
+import io.github.calcolatrice.ui.showHelp
 import io.github.calcolatrice.ui.PadAction
 import io.github.calcolatrice.ui.PadKey
 import io.github.calcolatrice.ui.Palette
@@ -61,6 +63,9 @@ abstract class SheetActivity : Activity() {
 
     protected abstract fun onAction(action: PadAction)
 
+    /** La sezione della guida che si apre con l'icona "?" in alto a destra. */
+    protected abstract val helpSection: HelpSection
+
     /** Testo da copiare (Ctrl+C o pressione prolungata sui risultati); null se non c'è nulla. */
     protected abstract fun resultsText(): CharSequence?
 
@@ -72,7 +77,7 @@ abstract class SheetActivity : Activity() {
         settings = Settings(this)
         palette = Palette(this)
         keys = KeyFactory(this)
-        pad = KeyPad(this, palette, ::onAction)
+        pad = KeyPad(this, palette) { if (it == PadAction.ShowHelp) showHelp(palette, helpSection) else onAction(it) }
         val symbols = DecimalFormatSymbols.getInstance(resources.configuration.locales[0])
         decimalSeparator = symbols.decimalSeparator
         display = DisplayFormatter(symbols.decimalSeparator, symbols.groupingSeparator, localFunctionNames())
@@ -112,7 +117,7 @@ abstract class SheetActivity : Activity() {
         return root
     }
 
-    /** Barra in alto: tasto indietro, titolo e, a destra, eventuali chip (Frazioni, DEG/RAD). */
+    /** Barra in alto: tasto indietro, titolo e, a destra, eventuali chip (Frazioni, DEG/RAD) e la guida. */
     protected fun topBar(title: View, vararg trailing: View): View {
         val bar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -121,6 +126,7 @@ abstract class SheetActivity : Activity() {
         bar.addView(pad.button(keys.backKey(), 16f), LinearLayout.LayoutParams(dp(48), dp(48)))
         bar.addView(title, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
         trailing.forEach { bar.addView(it, LinearLayout.LayoutParams(WRAP_CONTENT, dp(32)).apply { marginStart = dp(8) }) }
+        bar.addView(pad.button(keys.helpKey(), 16f), LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginStart = dp(4) })
         return bar
     }
 

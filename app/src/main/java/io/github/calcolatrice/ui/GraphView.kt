@@ -65,9 +65,6 @@ class GraphView(context: Context, private val palette: Palette) : View(context) 
             invalidate()
         }
 
-    /** Breve suggerimento mostrato in alto finché non si tocca il grafico. */
-    var hint: String = ""
-
     /** Separatore decimale per le etichette degli assi. */
     var decimalSeparator: Char = '.'
 
@@ -80,7 +77,6 @@ class GraphView(context: Context, private val palette: Palette) : View(context) 
     private var yMax = 10.0
     private var fitted = false
     private var traceX: Double? = null
-    private var touched = false
 
     private fun dp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics)
     private fun sp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, v, resources.displayMetrics)
@@ -135,10 +131,6 @@ class GraphView(context: Context, private val palette: Palette) : View(context) 
     private val boxTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = palette.onBackground
         textSize = sp(14f)
-    }
-    private val hintPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = palette.onBackgroundVariant
-        textSize = sp(13f)
     }
     private val messagePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = palette.onBackgroundVariant
@@ -271,10 +263,6 @@ class GraphView(context: Context, private val palette: Palette) : View(context) 
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
         parent?.requestDisallowInterceptTouchEvent(true)
-        if (!touched) {
-            touched = true
-            invalidate()
-        }
         scaler.onTouchEvent(event)
         if (!scaler.isInProgress) gestures.onTouchEvent(event)
         return true
@@ -495,11 +483,7 @@ class GraphView(context: Context, private val palette: Palette) : View(context) 
     }
 
     private fun drawTrace(canvas: Canvas, f: (Double) -> Double) {
-        val x = traceX
-        if (x == null) {
-            if (!touched && hint.isNotEmpty()) drawBox(canvas, hint, hintPaint)
-            return
-        }
+        val x = traceX ?: return
         val px = toScreenX(x)
         canvas.drawLine(px, 0f, px, height.toFloat(), traceLinePaint)
         val y = f(x)

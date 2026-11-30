@@ -63,7 +63,10 @@ Funziona su **Android 8.0 o successivo**, su telefoni, tablet e Chromebook.
 - **Tre scelte di colori:** **corallo** e **azzurro**, chiari o scuri secondo il tema del telefono, e
   **Classica**, come una calcolatrice vera (corpo grafite, display LCD, AC arancione), sempre uguale.
   L'icona dell'app segue il colore scelto (con Classica è grigio grafite).
-- **Guida al primo avvio** in cinque passi, da rivedere quando vuoi con **⋮ → Guida**.
+- **Guida sempre a portata:** l'icona **?** in alto spiega la schermata in cui ti trovi (calcolatrice,
+  equazioni, funzioni, unità).
+- **Caselle facili da correggere:** quando selezioni una casella, il primo numero che scrivi sostituisce quello
+  che c'era (evidenziato); +, ×, ÷ e le potenze invece lo continuano.
 - **Tablet e pieghevoli:** sugli schermi larghi la cronologia resta sempre visibile a fianco.
 - **Italiano e inglese**. Da Android 13 puoi scegliere la lingua solo per questa app dalle impostazioni.
 - **Accessibile con TalkBack:** ogni tasto ha una descrizione e i risultati vengono letti a parole
@@ -90,7 +93,8 @@ Funziona su **Android 8.0 o successivo**, su telefoni, tablet e Chromebook.
 | Cambiare le impostazioni (variabili, formato, frazioni, colori) | Tocca **⋮** in alto a destra. |
 | Tenere lo schermo acceso | **⋮ → Schermo sempre acceso** (spento all'inizio): utile durante una verifica o un compito lungo. |
 | Copiare il risultato | Tieni premuto sul display. |
-| Cancellare tutto | Tocca **AC**, oppure tieni premuto ⌫. |
+| Cancellare tutto | Tocca **AC**, oppure tieni premuto ⌫: una barra passa sul display da sinistra a destra, come su una lavagnetta magnetica. |
+| Leggere la guida | Tocca l'icona **?** in alto: si apre la spiegazione della schermata in cui ti trovi. |
 
 ### Percentuali
 
@@ -243,7 +247,8 @@ e scegli **Equazioni**.
    In alto vedi la forma dell'equazione (per esempio `ax + by = c`) e le lettere sopra la tabella
    ti dicono dove va ogni coefficiente.
 2. Scrivi i coefficienti. Tocca una casella per selezionarla, oppure passa alla precedente o alla
-   successiva con **◀** e **▶**. Una casella vuota vale 0. Puoi scrivere anche frazioni ed espressioni,
+   successiva con **◀** e **▶**. Il valore della casella selezionata è evidenziato: il primo numero che scrivi
+   lo sostituisce, mentre +, ×, ÷ e le potenze lo continuano. Una casella vuota vale 0. Puoi scrivere anche frazioni ed espressioni,
    come `1 ÷ 3`, `−√2` o `2π`.
 3. Premi **=** per risolvere.
 
@@ -377,7 +382,8 @@ nella casella `g(x) =` (è facoltativa). Sotto scegli una delle tre viste:
 | **Grafico** | Il grafico di f, e quello di g tratteggiato, con i punti d'incontro cerchiati. **Trascina** per spostarti, **avvicina due dita** per ingrandire, **doppio tocco** per tornare alla vista iniziale, **tocca** un punto per leggerne le coordinate. |
 | **Analisi** | Scrivi x₀, a e b, poi premi **=**: ottieni f(x₀), la derivata f′(x₀), l'integrale da a a b, gli zeri di f tra a e b e, se c'è g, i punti d'intersezione dei due grafici tra a e b. |
 
-- **Cursori dei parametri:** nel **Grafico**, se f o g contengono A, B, C o D (per esempio f = Ax² + B),
+- **Cursori dei parametri:** nel **Grafico**, se f o g contengono A, B, C o D (si scrivono da **MATH**, in cima al
+  menu; per esempio f = Ax² + B),
   sotto compare un cursore per ognuno, da −10 a 10 a passi di 0,1. Trascinalo e il grafico cambia subito;
   tocca il valore per scriverne uno preciso (anche fuori da −10…10). Il valore resta salvato nella variabile;
   analisi e studio si ricalcolano quando lasci il cursore. Con TalkBack si regola scorrendo su e giù.

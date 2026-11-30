@@ -1,0 +1,100 @@
+# Testi della guida (⋮ e icona "?"): coppie titolo/testo per sezione, in italiano e inglese.
+IT = {
+"help_calculator": [
+("Display", "Tocca l'espressione per spostare il cursore e correggere in quel punto. Tocca la riga grigia sopra il risultato, o tieni premuto =, per modificare di nuovo il calcolo appena fatto. Tieni premuto il display per copiare il risultato."),
+("Cancellare", "⌫ cancella il carattere prima del cursore. AC, o ⌫ tenuto premuto, cancella tutto."),
+("Frazioni e DEG/RAD", "Con il chip Frazioni i risultati sono in forma esatta (3/4, 2√2, 3π/4) invece che decimali. DEG/RAD sceglie gradi o radianti."),
+("Funzioni scientifiche", "La freccia sotto la prima riga mostra tutte le funzioni (girando il telefono sono sempre visibili). INV passa alle inverse: sin⁻¹, cos⁻¹, tan⁻¹, eˣ, 10ˣ. ×10ⁿ scrive i numeri in notazione scientifica: 1,6 ×10ⁿ −19."),
+("Scrivere le frazioni", "Il tasto ▫/▫ scrive una frazione: numeratore, ▶, denominatore, ▶ per uscire. Le frecce ◀ ▶ accanto all'anteprima spostano tra le parti. Da ⋮ → Scrittura delle frazioni puoi far funzionare ÷ come sulle Casio."),
+("MATH", "Fattori primi del risultato, divisione con resto (17 ÷R 5 = 3 resto 2), numeri periodici (0,1 Periodo 6 = 0,16̅), valore assoluto, radice n-esima, logaritmo in base b, nCr, nPr, MCD e mcm. Separa i valori con il tasto ;, per esempio nCr(10; 3)."),
+("Percentuali", "200 + 10% = 220; 200 − 10% = 180; 50 × 10% = 5."),
+("Variabili", "VAR mostra A, B, C, D, X e Y: tocca una variabile per scriverla nel calcolo, STO per salvarci il risultato. Equazioni e funzioni possono salvarci i loro risultati."),
+("Cronologia", "L'icona con l'orologio apre i calcoli fatti, divisi per giorno. Tocca l'espressione per modificarla e il risultato per inserirlo. Tieni premuto per Copia, Condividi o Elimina; trascina una voce verso sinistra per eliminarla."),
+("Strumenti e menu", "I nove quadratini aprono Equazioni e sistemi, Funzioni e grafici e il convertitore di Unità. Nel menu ⋮: variabili, formato dei numeri (normale, decimali fissi, notazione scientifica, cifre significative), scrittura delle frazioni, colori, schermo sempre acceso e informazioni."),
+],
+"help_equations": [
+("Caselle", "Tocca una casella o spostati con ◀ ▶. Il valore evidenziato viene sostituito dal primo numero che scrivi; +, ×, ÷ e le potenze invece lo continuano. Una casella vuota vale 0; vanno bene anche frazioni ed espressioni (1 ÷ 3, −√2, 2π). AC cancella la casella, tenuto premuto tutta la tabella. Premi = per risolvere."),
+("Equaz.", "Scrivi i due membri con il tasto x, come sul libro: 3(x − 2) = x/2 + 1. Le soluzioni reali si cercano numericamente tra −1 000 000 e 1 000 000. Per seno, logaritmi e altre funzioni usa MATH."),
+("2° grado", "ax² + bx + c = 0: le soluzioni e il vertice della parabola. Con Frazioni anche le forme esatte con le radici, come (1 ± √5)/2."),
+("2×2 e 3×3", "Sistemi lineari, una riga per equazione. Sotto le soluzioni trovi i determinanti del metodo di Cramer."),
+("Diseq.", "ax² + bx + c > 0. Tocca il segno a destra per cambiarlo (>, ≥, <, ≤). La seconda e la terza riga sono facoltative: compilale per risolvere un sistema."),
+("Fratta", "N(x)/D(x) > 0, con numeratore e denominatore al massimo di secondo grado. Sopra le soluzioni compare la condizione di esistenza."),
+("Scomp.", "Polinomi fino al quarto grado: lascia vuoti i gradi che non servono. Raccoglimenti, Ruffini e trinomi; sotto, le radici razionali e la scomposizione in ℝ."),
+("Retta", "Scrivi le coordinate di A e B: retta in forma esplicita e implicita, distanza AB e punto medio."),
+("Risultati", "Tocca i risultati per salvarne uno in una variabile; tieni premuto per copiarli. Il chip Frazioni passa dalla forma esatta ai decimali."),
+],
+"help_functions": [
+("Caselle", "Scrivi f(x) con il tasto x; g(x) è facoltativa e serve per confrontare due funzioni. Il valore evidenziato viene sostituito dal primo numero che scrivi. ◀ ▶ passano da una casella all'altra."),
+("Tabella", "I valori di f (e di g) a partire da «da», con il passo scelto."),
+("Grafico", "Trascina per spostarti, avvicina due dita per ingrandire, doppio tocco per ricentrare, tocca un punto per leggerne le coordinate. g è tratteggiata e i punti d'incontro sono cerchiati."),
+("Parametri", "Scrivi A, B, C o D dal menu MATH, per esempio f = A·x² + B: sotto il grafico compare un cursore per ognuno. Trascinalo per vedere come cambia la curva; tocca il valore per scriverne uno preciso."),
+("Analisi", "Scrivi x₀, a e b e premi =: f(x₀), la derivata f′(x₀), l'integrale da a a b, gli zeri tra a e b, le intersezioni con g e il limite. Il chip Limite sceglie il verso: x₀, da sinistra, da destra, +∞ o −∞."),
+("Studio", "Scegli l'intervallo e premi =: dominio, simmetrie, intersezioni, segno, crescenza, massimi e minimi, concavità, flessi e asintoti, segnati anche nel grafico. ≈ indica un valore trovato numericamente, «da verificare» uno da confermare con i limiti."),
+("RAD/DEG e Frazioni", "RAD/DEG sceglie l'unità degli angoli; Frazioni mostra i risultati in forma esatta."),
+],
+"help_units": [
+("Convertire", "Scegli la grandezza in alto e scrivi il valore, anche come espressione (3/4, 2 + 0,5). La tabella mostra subito tutte le unità: tocca un'unità per farla diventare quella di partenza. = sostituisce l'espressione con il suo valore."),
+("Unità della scuola", "Multipli e sottomultipli anche al quadrato e al cubo, misure agrarie (ha, a, ca), capacità insieme al volume (1 dm³ = 1 L). Il tempo si legge anche in ore, minuti e secondi, gli angoli in gradi, primi e secondi. Le unità anglosassoni sono in fondo alla tabella."),
+],
+}
+EN = {
+"help_calculator": [
+("Display", "Tap the expression to move the cursor and edit at that point. Tap the grey line above the result, or hold =, to edit the calculation you just did. Hold the display to copy the result."),
+("Clearing", "⌫ deletes the character before the cursor. AC, or holding ⌫, clears everything."),
+("Fractions and DEG/RAD", "With the Fractions chip results are exact (3/4, 2√2, 3π/4) instead of decimals. DEG/RAD chooses degrees or radians."),
+("Scientific functions", "The arrow below the first row shows all the functions (they are always visible in landscape). INV switches to the inverses: sin⁻¹, cos⁻¹, tan⁻¹, eˣ, 10ˣ. ×10ⁿ writes numbers in scientific notation: 1.6 ×10ⁿ −19."),
+("Writing fractions", "The ▫/▫ key writes a fraction: numerator, ▶, denominator, ▶ to leave it. The ◀ ▶ arrows next to the preview move between the parts. In ⋮ → Writing fractions you can make ÷ work as on Casio calculators."),
+("MATH", "Prime factors of the result, division with remainder (17 ÷R 5 = 3 remainder 2), repeating decimals (0.1 Period 6 = 0.16̅), absolute value, n-th root, logarithm in base b, nCr, nPr, GCD and LCM. Separate the values with the ; key, as in nCr(10; 3)."),
+("Percentages", "200 + 10% = 220; 200 − 10% = 180; 50 × 10% = 5."),
+("Variables", "VAR shows A, B, C, D, X and Y: tap a variable to write it in the calculation, STO to store the result in it. Equations and functions can store their results there too."),
+("History", "The clock icon opens your calculations, grouped by day. Tap the expression to edit it and the result to insert it. Hold for Copy, Share or Delete; drag an item to the left to delete it."),
+("Tools and menu", "The nine squares open Equations and systems, Functions and graphs and the Units converter. In the ⋮ menu: variables, number format (normal, fixed decimals, scientific, significant figures), writing fractions, colours, keep screen on and about."),
+],
+"help_equations": [
+("Boxes", "Tap a box or move with ◀ ▶. The highlighted value is replaced by the first number you type; +, ×, ÷ and powers continue it instead. An empty box counts as 0; fractions and expressions work too (1 ÷ 3, −√2, 2π). AC clears the box, holding it clears the whole table. Press = to solve."),
+("Equation", "Write both sides with the x key, as in the book: 3(x − 2) = x/2 + 1. Real solutions are searched numerically between −1,000,000 and 1,000,000. For sine, logarithms and other functions use MATH."),
+("Quadratic", "ax² + bx + c = 0: the solutions and the vertex of the parabola. With Fractions also the exact forms with roots, such as (1 ± √5)/2."),
+("2×2 and 3×3", "Linear systems, one row per equation. Below the solutions you find the determinants of Cramer's rule."),
+("Inequal.", "ax² + bx + c > 0. Tap the sign on the right to change it (>, ≥, <, ≤). The second and third rows are optional: fill them in to solve a system."),
+("Rational", "N(x)/D(x) > 0, with numerator and denominator of degree two at most. The domain condition appears above the solutions."),
+("Factor", "Polynomials up to degree four: leave empty the degrees you do not need. Common factors, Ruffini and trinomials; below, the rational roots and the factorisation over ℝ."),
+("Line", "Write the coordinates of A and B: the line in slope-intercept and general form, the distance AB and the midpoint."),
+("Results", "Tap the results to store one in a variable; hold to copy them. The Fractions chip switches between exact form and decimals."),
+],
+"help_functions": [
+("Boxes", "Write f(x) with the x key; g(x) is optional and lets you compare two functions. The highlighted value is replaced by the first number you type. ◀ ▶ move between the boxes."),
+("Table", "The values of f (and g) starting from «from», with the chosen step."),
+("Graph", "Drag to move, pinch to zoom, double tap to recentre, tap a point to read its coordinates. g is dashed and the crossing points are circled."),
+("Parameters", "Write A, B, C or D from the MATH menu, for example f = A·x² + B: a slider for each appears below the graph. Drag it to see how the curve changes; tap the value to type an exact one."),
+("Analysis", "Write x₀, a and b and press =: f(x₀), the derivative f′(x₀), the integral from a to b, the zeros between a and b, the intersections with g and the limit. The Limit chip chooses the direction: x₀, from the left, from the right, +∞ or −∞."),
+("Study", "Choose the interval and press =: domain, symmetry, intercepts, sign, increasing and decreasing, maxima and minima, concavity, inflection points and asymptotes, also marked on the graph. ≈ marks a value found numerically, «to be checked» one to confirm with limits."),
+("RAD/DEG and Fractions", "RAD/DEG chooses the angle unit; Fractions shows results in exact form."),
+],
+"help_units": [
+("Converting", "Choose the quantity at the top and type the value, also as an expression (3/4, 2 + 0.5). The table immediately shows every unit: tap a unit to make it the starting one. = replaces the expression with its value."),
+("School units", "Multiples and submultiples, also squared and cubed, land measures (ha, a, ca), capacity together with volume (1 dm³ = 1 L). Time is also shown in hours, minutes and seconds, angles in degrees, minutes and seconds. Imperial units are at the bottom of the table."),
+],
+}
+
+def esc(t):
+    return t.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;').replace("'", "\\'").replace('"', '\\"')
+
+def xml(d):
+    out = ['<?xml version="1.0" encoding="utf-8"?>',
+           '<!-- Testi della guida: per ogni sezione, titolo e testo alternati. Generati da help_content.py. -->',
+           '<resources>']
+    for name, pairs in d.items():
+        out.append(f'    <string-array name="{name}">')
+        for title, text in pairs:
+            out.append(f'        <item>{esc(title)}</item>')
+            out.append(f'        <item>{esc(text)}</item>')
+        out.append('    </string-array>')
+    out.append('</resources>')
+    return '\n'.join(out) + '\n'
+
+import sys
+# Uso: python3 tools/help_content.py app/src/main/res
+res = sys.argv[1]
+open(f'{res}/values/help.xml', 'w').write(xml(EN))
+open(f'{res}/values-it/help.xml', 'w').write(xml(IT))
+assert all(len(IT[k]) == len(EN[k]) for k in IT)

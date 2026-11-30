@@ -77,6 +77,13 @@ class EquationSheet(
     var mode: EquationMode = mode
         private set
     var selected: Int = 0
+        private set(value) {
+            field = value
+            fresh = true
+        }
+
+    /** La casella selezionata non è ancora stata toccata: il primo valore scritto ne prende il posto ([CellInput]). */
+    var fresh = true
         private set
     var outcome: EquationOutcome? = null
         private set
@@ -136,7 +143,8 @@ class EquationSheet(
             return
         }
         val list = cells.getValue(mode)
-        list[selected] = CalculatorEditor.onKey(CalculatorState(list[selected]), key, AngleUnit.DEGREES).state.expression
+        list[selected] = CellInput.apply(list[selected], key, fresh)
+        fresh = false
         outcome = null
     }
 
@@ -149,11 +157,13 @@ class EquationSheet(
 
     /** Mostra un risultato calcolato su una copia del foglio (in background). */
     fun show(result: EquationOutcome) {
+        fresh = true
         if (result is EquationOutcome.Error && result.cell != null) selected = result.cell
         outcome = result
     }
 
     fun solve(): EquationOutcome {
+        fresh = true // dopo =, il prossimo valore scritto sostituisce quello della casella
         val result = compute()
         if (result is EquationOutcome.Error && result.cell != null) selected = result.cell
         outcome = result

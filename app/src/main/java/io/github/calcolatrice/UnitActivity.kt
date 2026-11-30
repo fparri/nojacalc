@@ -14,8 +14,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import io.github.calcolatrice.engine.CalcKey
-import io.github.calcolatrice.engine.CalculatorEditor
-import io.github.calcolatrice.engine.CalculatorState
+import io.github.calcolatrice.engine.CellInput
 import io.github.calcolatrice.engine.Conversion
 import io.github.calcolatrice.engine.EvalResult
 import io.github.calcolatrice.engine.MeasureUnit
@@ -24,12 +23,14 @@ import io.github.calcolatrice.engine.ResultFormatter
 import io.github.calcolatrice.engine.Units
 import io.github.calcolatrice.engine.evaluate
 import io.github.calcolatrice.ui.Chip
+import io.github.calcolatrice.ui.HelpSection
 import io.github.calcolatrice.ui.PadAction
 import io.github.calcolatrice.ui.cellBackground
 import io.github.calcolatrice.ui.dp
 import io.github.calcolatrice.ui.errorMessage
 import io.github.calcolatrice.ui.operatorSpans
 import io.github.calcolatrice.ui.periodSpans
+import io.github.calcolatrice.ui.replaceableText
 import io.github.calcolatrice.ui.rippleDrawable
 import io.github.calcolatrice.ui.roundedDrawable
 import java.math.BigDecimal
@@ -39,12 +40,16 @@ import java.math.BigDecimal
  * e la tabella mostra subito tutte le unità. Un tocco su un'unità la fa diventare quella di partenza.
  */
 class UnitActivity : SheetActivity() {
+    override val helpSection = HelpSection.UNITS
     override val prefsName = "units"
     override val clipboardLabel = R.string.units
 
     private var quantity = Quantity.LENGTH
     private lateinit var from: MeasureUnit
     private var expression = "1"
+
+    /** Il valore non è ancora stato toccato: il primo numero scritto ne prende il posto. */
+    private var fresh = true
     private val language get() = resources.configuration.locales[0].language
 
     private lateinit var chips: List<Chip>
@@ -80,9 +85,15 @@ class UnitActivity : SheetActivity() {
         when (action) {
             is PadAction.Input -> when (action.key) {
                 // = sostituisce l'espressione con il suo valore.
-                CalcKey.Equals -> value()?.let { expression = ResultFormatter.toInternal(it) }
+                CalcKey.Equals -> {
+                    value()?.let { expression = ResultFormatter.toInternal(it) }
+                    fresh = true
+                }
                 CalcKey.Clear -> expression = ""
-                else -> expression = CalculatorEditor.onKey(CalculatorState(expression), action.key, io.github.calcolatrice.engine.AngleUnit.DEGREES).state.expression
+                else -> {
+                    expression = CellInput.apply(expression, action.key, fresh)
+                    fresh = false
+                }
             }
             PadAction.Back -> {
                 finish()
@@ -116,7 +127,11 @@ class UnitActivity : SheetActivity() {
     private fun render() {
         chips.forEachIndexed { i, chip -> chip.update(quantityName(Quantity.entries[i]), Quantity.entries[i] == quantity) }
         val shown = if (expression.isEmpty()) "" else display.format(expression)
-        valueView.text = if (shown.isEmpty()) getString(R.string.unit_value_hint) else operatorSpans(periodSpans(shown), palette.symbol)
+        valueView.text = when {
+            shown.isEmpty() -> getString(R.string.unit_value_hint)
+            fresh -> replaceableText(operatorSpans(periodSpans(shown), palette.symbol), palette.accent)
+            else -> operatorSpans(periodSpans(shown), palette.symbol)
+        }
         valueView.setTextColor(if (shown.isEmpty()) palette.onBackgroundVariant else palette.onBackground)
         unitView.text = from.symbol(language)
         valueView.contentDescription = getString(R.string.unit_value_description, spoken(shown.ifEmpty { "0" }), from.name(language))
@@ -262,6 +277,7 @@ class UnitActivity : SheetActivity() {
         prefs.edit().putString(PREF_FROM + quantity.name, from.id).apply()
         quantity = q
         from = savedUnit(q)
+        fresh = true
         buildTable()
         render()
         table.parent?.let { (it as ScrollView).scrollTo(0, 0) }
@@ -274,6 +290,7 @@ class UnitActivity : SheetActivity() {
         val result = v?.let { converted(it, unit) }
         if (result != null) expression = ResultFormatter.toInternal(result)
         from = unit
+        fresh = true
         render()
     }
 
@@ -350,6 +367,6 @@ class UnitActivity : SheetActivity() {
         const val PREF_QUANTITY = "quantity"
         const val PREF_VALUE = "value"
         const val PREF_FROM = "from_"
-        const val EDITOR_WEIGHT = 1.25f
+        const val EDITOR_WEIGHT = 1.6f // la tabella ha bisogno di spazio: si vedono 6–7 unità
     }
 }

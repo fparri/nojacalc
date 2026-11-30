@@ -1,7 +1,6 @@
 package io.github.calcolatrice
 
 import android.animation.LayoutTransition
-import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlertDialog
@@ -18,7 +17,6 @@ import android.view.Gravity
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
-import android.view.ViewAnimationUtils
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
@@ -46,9 +44,10 @@ import io.github.calcolatrice.ui.MathText
 import io.github.calcolatrice.ui.mathSpans
 import io.github.calcolatrice.ui.operatorSpans
 import io.github.calcolatrice.ui.CursorBlinker
-import io.github.calcolatrice.ui.GuideOverlay
-import io.github.calcolatrice.ui.GuideStep
+import io.github.calcolatrice.ui.HelpSection
+import io.github.calcolatrice.ui.showHelp
 import io.github.calcolatrice.ui.SwipeToDelete
+import io.github.calcolatrice.ui.WipeView
 import io.github.calcolatrice.ui.applyKeepScreenOn
 import io.github.calcolatrice.ui.CalculatorStore
 import io.github.calcolatrice.ui.Chip
@@ -150,11 +149,10 @@ class MainActivity : Activity() {
         shownExpression?.let { (text, cursor) -> mainView.text = displayText(text, cursor, operators = true, cursorVisible = visible) }
     }
 
-    /** Riquadro del display (LCD in Classica) e il velo che si allarga da AC. */
+    /** Riquadro del display (LCD in Classica) e la barra che lo cancella su AC. */
     private lateinit var displayFrame: FrameLayout
-    private lateinit var revealView: View
-    private lateinit var content: View
-    private var mainButtons: List<KeyButton> = emptyList()
+    private lateinit var displayContent: View
+    private lateinit var wipeView: WipeView
 
     /** Elenco della cronologia nel dialogo aperto (per aggiornarlo dopo un'eliminazione). */
     private var historyDialogList: LinearLayout? = null
@@ -191,9 +189,6 @@ class MainActivity : Activity() {
         applyKeepScreenOn()
         render()
         if (savedInstanceState == null) openShortcut(intent)
-        if (!settings.guideShown && savedInstanceState == null && intent?.action !in listOf(ACTION_EQUATIONS, ACTION_FUNCTIONS, ACTION_UNITS)) {
-            root.post { startGuide() }
-        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -236,7 +231,9 @@ class MainActivity : Activity() {
     private fun onAction(action: PadAction) {
         // La scomposizione in fattori primi resta finché non si tocca il calcolo.
         if (action is PadAction.Input || action is PadAction.MoveCursor || action == PadAction.EditLast) clearPrimeFactors()
-        if (action == PadAction.Input(CalcKey.Clear) && (session.calc.expression.isNotEmpty() || session.calc.error != null)) revealClear()
+        if (action == PadAction.Input(CalcKey.Clear) && (session.calc.expression.isNotEmpty() || session.calc.error != null)) {
+            wipeView.wipe(displayContent)
+        }
         when (action) {
             PadAction.EditLast -> session.editLast()
             is PadAction.Input -> if (session.onKey(action.key)) saveHistory()
@@ -247,6 +244,7 @@ class MainActivity : Activity() {
             }
             PadAction.ToggleScientific -> scientificExpanded = !scientificExpanded
             PadAction.ShowHistory -> showHistory()
+            PadAction.ShowHelp -> showHelp(palette, HelpSection.CALCULATOR)
             PadAction.ShowMenu -> showMenu()
             PadAction.ShowTools -> showTools()
             PadAction.ShowVariables -> showVariables()
@@ -505,37 +503,9 @@ class MainActivity : Activity() {
     /** Sul display LCD il cursore ha il colore degli operatori; altrove quello d'accento. */
     private fun cursorColor() = if (palette.displayOutline != null) palette.symbol else palette.accent
 
-    /** AC: un velo colorato si allarga dal tasto premuto sul display e poi svanisce. */
-    private fun revealClear() {
-        if (!ValueAnimator.areAnimatorsEnabled() || !revealView.isAttachedToWindow) return
-        val button = pad.lastButton ?: return
-        val frame = IntArray(2).also(displayFrame::getLocationInWindow)
-        val key = IntArray(2).also(button::getLocationInWindow)
-        val cx = key[0] - frame[0] + button.width / 2
-        val cy = key[1] - frame[1] + button.height / 2
-        val w = displayFrame.width.toDouble()
-        val h = displayFrame.height.toDouble()
-        val radius = listOf(0.0 to 0.0, w to 0.0, 0.0 to h, w to h).maxOf { (x, y) -> Math.hypot(x - cx, y - cy) }.toFloat()
-        revealView.animate().cancel()
-        revealView.alpha = 1f
-        revealView.visibility = View.VISIBLE
-        ViewAnimationUtils.createCircularReveal(revealView, cx, cy, 0f, radius).apply {
-            duration = 280
-            doOnEnd { revealView.animate().alpha(0f).setDuration(220).withEndAction { revealView.visibility = View.INVISIBLE }.start() }
-            start()
-        }
-    }
-
-    private fun android.animation.Animator.doOnEnd(action: () -> Unit) = addListener(
-        object : android.animation.AnimatorListenerAdapter() {
-            override fun onAnimationEnd(animation: android.animation.Animator) = action()
-        },
-    )
-
     private fun buildContent(): View {
         val root = FrameLayout(this).apply { setBackgroundColor(palette.background) }
         val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        content = column
         val config = resources.configuration
         if (config.screenWidthDp >= WIDE_SCREEN_DP) {
             // Schermi larghi (tablet, pieghevoli aperti): calcolatrice a sinistra, cronologia a destra.
@@ -543,7 +513,6 @@ class MainActivity : Activity() {
             row.addView(column, LinearLayout.LayoutParams(0, MATCH_PARENT, 1f))
             row.addView(buildHistoryPane(), LinearLayout.LayoutParams(dp(HISTORY_PANE_DP), MATCH_PARENT).apply { marginStart = dp(24) })
             root.addView(row, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-            content = row
         } else {
             // Su tablet in verticale il contenuto resta centrato con una larghezza comoda.
             val width = if (!landscape && config.screenWidthDp > 600) dp(600) else MATCH_PARENT
@@ -567,17 +536,15 @@ class MainActivity : Activity() {
             panel.addView(scientificGrid, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
             bottom.addView(panel, LinearLayout.LayoutParams(0, MATCH_PARENT, 4f))
             bottom.addView(View(this), LinearLayout.LayoutParams(dp(12), MATCH_PARENT))
-            val (mainGrid, gridButtons) = pad.grid(keys.main(decimalSeparator, fractionKey, !fractionKey), dp(6), 22f)
+            val (mainGrid, _) = pad.grid(keys.main(decimalSeparator, fractionKey, !fractionKey), dp(6), 22f)
             mainGridView = mainGrid
-            mainButtons = gridButtons.flatten()
             bottom.addView(mainGrid, LinearLayout.LayoutParams(0, MATCH_PARENT, 4f))
             column.addView(bottom, LinearLayout.LayoutParams(MATCH_PARENT, 0, 2.2f))
         } else {
             column.addView(buildScientificPanel(), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             column.addView(View(this), LinearLayout.LayoutParams(MATCH_PARENT, dp(12)))
-            val (mainGrid, gridButtons) = pad.grid(keys.main(decimalSeparator, fractionKey, !fractionKey), dp(KEY_SPACING), 30f)
+            val (mainGrid, _) = pad.grid(keys.main(decimalSeparator, fractionKey, !fractionKey), dp(KEY_SPACING), 30f)
             mainGridView = mainGrid
-            mainButtons = gridButtons.flatten()
             column.addView(mainGrid, LinearLayout.LayoutParams(MATCH_PARENT, 0, 2f))
         }
 
@@ -597,6 +564,8 @@ class MainActivity : Activity() {
         fractionChip = fractionChip(this, palette) { onAction(PadAction.ToggleFraction) }
         bar.addView(fractionChip, LinearLayout.LayoutParams(WRAP_CONTENT, dp(32)).apply { marginStart = dp(8) })
         bar.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
+        // Guida delle singole sezioni, a sinistra della cronologia.
+        bar.addView(pad.button(keys.helpKey(), 16f), LinearLayout.LayoutParams(dp(48), dp(48)))
         // Sugli schermi larghi la cronologia è già a fianco.
         if (resources.configuration.screenWidthDp < WIDE_SCREEN_DP) {
             bar.addView(pad.button(keys.historyKey(), 16f), LinearLayout.LayoutParams(dp(48), dp(48)))
@@ -693,13 +662,10 @@ class MainActivity : Activity() {
                 clipToOutline = true
             }
         }
-        revealView = View(this).apply {
-            setBackgroundColor(palette.symbol)
-            visibility = View.INVISIBLE
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-        }
-        displayFrame.addView(revealView, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        displayContent = display
+        wipeView = WipeView(this, palette.display, palette.symbol, inset = if (lcd != null) dp(2).toFloat() else 0f)
         displayFrame.addView(display, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        displayFrame.addView(wipeView, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         return displayFrame
     }
 
@@ -772,7 +738,6 @@ class MainActivity : Activity() {
                 isCheckable = true
                 isChecked = settings.keepScreenOn
             }
-            menu.add(0, MENU_GUIDE, 8, R.string.guide)
             menu.add(0, MENU_ABOUT, 9, R.string.about)
             setOnMenuItemClickListener { item ->
                 when (item.itemId) {
@@ -784,7 +749,6 @@ class MainActivity : Activity() {
                         settings.keepScreenOn = !settings.keepScreenOn
                         applyKeepScreenOn()
                     }
-                    MENU_GUIDE -> startGuide()
                     MENU_ABOUT -> showAbout()
                 }
                 true
@@ -1182,23 +1146,7 @@ class MainActivity : Activity() {
         render()
     }
 
-    // ---------------------------------------------------------------- guida e informazioni
-
-    /** Guida in 5 passi sui comandi meno evidenti; si mostra al primo avvio e dal menu ⋮. */
-    private fun startGuide() {
-        settings.guideShown = true
-        val root = content.parent as? FrameLayout ?: return
-        val backspace = mainButtons.firstOrNull { it.key?.action == PadAction.Input(CalcKey.Backspace) }
-        val math = scientificButtons.flatten().firstOrNull { it.key?.action == PadAction.ShowMath }
-        val steps = listOfNotNull(
-            GuideStep(toolsButton, getString(R.string.guide_tools)),
-            GuideStep(mainView, getString(R.string.guide_display)),
-            backspace?.let { GuideStep(it, getString(R.string.guide_backspace)) },
-            GuideStep(fractionChip, getString(R.string.guide_fraction)),
-            math?.takeIf { it.isShown }?.let { GuideStep(it, getString(R.string.guide_math)) },
-        )
-        root.addView(GuideOverlay(this, palette, steps, content) {}, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-    }
+    // ---------------------------------------------------------------- informazioni
 
     @Suppress("DEPRECATION")
     private fun showAbout() {
@@ -1237,7 +1185,6 @@ class MainActivity : Activity() {
         private const val MENU_FRACTION_INPUT = 7
         private const val MENU_UNITS = 8
         private const val MENU_SCREEN_ON = 9
-        private const val MENU_GUIDE = 10
         private const val MENU_ABOUT = 11
 
         /** Da questa larghezza (classe "expanded" di Material 3) la cronologia sta a fianco. */

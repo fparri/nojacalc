@@ -13,23 +13,17 @@ class KeyPad(
     private val palette: Palette,
     private val onAction: (PadAction) -> Unit,
 ) {
-    /** L'ultimo tasto premuto (per l'animazione di AC, che parte dal tasto). */
-    var lastButton: KeyButton? = null
-        private set
-
     fun button(key: PadKey, textSp: Float): KeyButton {
         val button = KeyButton(context)
         button.setTextSizeSp(textSp)
         button.setOnClickListener {
             val key = button.key ?: return@setOnClickListener
             button.performHapticFeedback(feedbackFor(key))
-            lastButton = button
             onAction(key.action)
         }
         button.setOnLongClickListener {
             val action = button.key?.longPressAction ?: return@setOnLongClickListener false
             button.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-            lastButton = button
             onAction(action)
             true
         }

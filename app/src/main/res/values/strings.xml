@@ -65,7 +65,6 @@
     <string name="next_coefficient">Next coefficient</string>
     <string name="clear_coefficient">Clear coefficient. Long press to clear all</string>
     <string name="solve">Solve</string>
-    <string name="solve_hint">Enter the coefficients and press =</string>
     <string name="cell_description">Equation %1$d, coefficient %2$s: %3$s</string>
     <string name="no_solution">No solution</string>
     <string name="infinite_solutions">Infinitely many solutions</string>
@@ -107,7 +106,6 @@
     <string name="key_separator">separator between values</string>
     <string name="key_nth_root">n-th root</string>
     <string name="math_menu_title">Math functions</string>
-    <string name="math_hint">Separate the values with the ; key</string>
     <string name="math_abs">Absolute value</string>
     <string name="math_root">n-th root of x</string>
     <string name="math_log_base">Logarithm of x in base b</string>
@@ -122,7 +120,6 @@
     <string name="mode_inequality">Inequal.</string>
     <string name="mode_inequality_description">Inequality ax² + bx + c greater or less than 0, or a system of two or three</string>
     <string name="formula_inequality" translatable="false">ax² + bx + c %1$s 0</string>
-    <string name="inequality_hint">Tap the sign to change it. The second and third rows are optional: fill them in to solve a system.</string>
     <string name="inequality_system">System of %1$d inequalities</string>
     <string name="all_real_solutions">Every real x is a solution</string>
     <string name="relation_description">Inequality %1$d: %2$s zero. Tap to change</string>
@@ -150,13 +147,11 @@
     <string name="analysis_to" translatable="false">b</string>
     <string name="parameter_description">%1$s: %2$s</string>
     <string name="undefined_short">undef.</string>
-    <string name="analysis_hint">Press = to calculate f(x₀), f′(x₀), the integral from a to b, the zeros between a and b and the limit</string>
     <string name="analysis_running">Calculating…</string>
     <string name="analysis_zeros">Zeros between a and b</string>
     <string name="analysis_no_zeros">none</string>
     <string name="analysis_approximate">≈ approximate value: the integral may not converge</string>
     <string name="not_differentiable">not differentiable</string>
-    <string name="graph_hint">Tap to read a point · double tap to reset</string>
     <string name="graph_description">Graph of f(x) for x from %1$s to %2$s</string>
     <string name="graph_empty">Write a function of X to see its graph</string>
     <string name="key_variable_x">variable X</string>
@@ -194,7 +189,6 @@
     <string name="mode_rational">Rational</string>
     <string name="mode_rational_description">Rational inequality N(x) / D(x) greater or less than 0</string>
     <string name="formula_rational" translatable="false">N(x) / D(x) %1$s 0</string>
-    <string name="rational_hint">Write the coefficients of the numerator N(x) and the denominator D(x), at most of degree 2. Tap the sign to change it.</string>
     <string name="rational_domain">Domain: %1$s</string>
     <string name="rational_numerator">Numerator</string>
     <string name="rational_denominator">Denominator</string>
@@ -203,7 +197,6 @@
     <!-- Studio di funzione -->
     <string name="tab_study">Study</string>
     <string name="tab_study_description">Full study of the function: domain, sign, increasing, maxima and minima, concavity, asymptotes</string>
-    <string name="study_hint">Choose the interval and press = to study f(x). The points found are also marked on the Graph.</string>
     <string name="study_running">Studying the function…</string>
     <string name="study_interval">Study between %1$s and %2$s (−∞ and +∞ stand for the ends of the interval)</string>
     <string name="study_domain">Domain</string>
@@ -255,7 +248,6 @@
     <string name="mode_factor">Factor</string>
     <string name="mode_factor_description">Factor a polynomial up to degree 4</string>
     <string name="formula_factor" translatable="false">ax⁴ + bx³ + cx² + dx + e</string>
-    <string name="factor_hint">Enter the coefficients (leave empty the powers you don\'t need) and press =. Fractions are fine.</string>
     <string name="factor_irreducible">It cannot be factored over ℚ.</string>
     <string name="factor_negative_delta">The second-degree factors have Δ &lt; 0: they cannot be factored over ℝ either.</string>
     <string name="factor_irrational">Over ℝ it can be factored further, but with irrational coefficients.</string>
@@ -274,7 +266,6 @@
     <string name="mode_equation">Equation</string>
     <string name="mode_equation_description">Equation in x written out in full</string>
     <string name="formula_equation">Equation in x</string>
-    <string name="equation_hint">Write the two sides with the x key, then press =. Real solutions are searched numerically.</string>
     <string name="equation_left">left side</string>
     <string name="equation_right">right side</string>
     <string name="equation_identity">Identity: true for every x where both sides are defined</string>
@@ -283,7 +274,6 @@
     <string name="mode_line">Line</string>
     <string name="mode_line_description">Line through two points</string>
     <string name="formula_line">Line through A and B</string>
-    <string name="line_hint">Write the coordinates of points A and B, then press =.</string>
     <string name="line_same_points">A and B are the same point: infinitely many lines pass through it</string>
     <string name="line_vertical">Vertical line: the slope does not exist</string>
     <string name="line_cell_description">Point %1$s, %2$s: %3$s</string>
@@ -297,7 +287,6 @@
     <string name="math_remainder">Division with remainder</string>
     <string name="units">Units</string>
     <string name="keep_screen_on">Keep screen on</string>
-    <string name="guide">Guide</string>
     <string name="about">About</string>
     <string name="about_title">%1$s %2$s</string>
     <string name="about_text">Free software under the GNU GPL version 3 licence: you can use, study, share and modify it.\n\nPrivacy: the app collects no data and has no Internet access. Calculations, history and settings stay on this phone.\n\nNo external libraries: only the system components of Android.</string>
@@ -310,15 +299,6 @@
     <string name="history_today">Today</string>
     <string name="history_yesterday">Yesterday</string>
     <string name="history_days_ago">%1$d days ago</string>
-    <string name="guide_next">Next</string>
-    <string name="guide_skip">Skip</string>
-    <string name="guide_done">Done</string>
-    <string name="guide_counter">%1$d of %2$d</string>
-    <string name="guide_tools">Tools: equations, function graphs (with sliders for the parameters A–D) and the unit converter.</string>
-    <string name="guide_display">Tap the display to move the cursor. Tap the grey line above to edit the previous calculation (or hold =).</string>
-    <string name="guide_backspace">Hold ⌫ to clear everything.</string>
-    <string name="guide_fraction">Fractions: results in exact form, such as 3/4, √2/2 or 2π/3.</string>
-    <string name="guide_math">MATH: prime factors, repeating decimals, division with remainder and more functions.</string>
     <string name="quantity_length">Length</string>
     <string name="quantity_area">Area</string>
     <string name="quantity_volume">Volume and capacity</string>
@@ -339,4 +319,6 @@
     <string name="unit_imperial">Imperial units</string>
     <string name="unit_choose">use as the starting unit</string>
     <string name="shortcut_units_short">Units</string>
+    <string name="math_parameter">Parameter: in the graph a slider changes its value</string>
+    <string name="help">Help</string>
 </resources>

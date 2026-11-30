@@ -33,8 +33,10 @@ import io.github.calcolatrice.engine.QuadraticSolution
 import io.github.calcolatrice.engine.Relation
 import io.github.calcolatrice.engine.Vertex
 import io.github.calcolatrice.ui.operatorSpans
+import io.github.calcolatrice.ui.replaceableText
 import io.github.calcolatrice.ui.resultText
 import io.github.calcolatrice.ui.Chip
+import io.github.calcolatrice.ui.HelpSection
 import io.github.calcolatrice.ui.showFraction
 import io.github.calcolatrice.ui.KeyButton
 import io.github.calcolatrice.ui.PadAction
@@ -59,6 +61,7 @@ import java.math.BigInteger
  */
 class EquationActivity : SheetActivity() {
 
+    override val helpSection = HelpSection.EQUATIONS
     override val prefsName = PREFS_NAME
     override val clipboardLabel = R.string.equations
 
@@ -78,6 +81,7 @@ class EquationActivity : SheetActivity() {
     /** Segni delle disequazioni (> ≥ < ≤), uno per riga, solo nella modalità disequazioni. */
     private var relationViews: List<TextView> = emptyList()
     private var gridMode: EquationMode? = null
+    private lateinit var resultsBox: View
     private lateinit var messageView: TextView
     private lateinit var resultView: TextView
     private lateinit var noteView: TextView
@@ -232,7 +236,7 @@ class EquationActivity : SheetActivity() {
                 else -> display.format(expression)
             }
             val selected = index == sheet.selected
-            cell.text = text
+            cell.text = if (selected && sheet.fresh && expression.isNotEmpty() && !unused) replaceableText(text, palette.accent) else text
             cell.setTextColor(if (expression.isEmpty()) palette.onBackgroundVariant else palette.onBackground)
             cell.background = cellBackground(palette, selected, error = index == errorCell)
             cell.isSelected = selected
@@ -260,14 +264,14 @@ class EquationActivity : SheetActivity() {
         messageView.text = description.message.orEmpty()
         messageView.visibility = if (description.message == null) View.GONE else View.VISIBLE
         messageView.setTextColor(if (outcome is EquationOutcome.Error) palette.error else palette.onBackgroundVariant)
-        // Le istruzioni si leggono da sinistra; i risultati restano allineati a destra.
-        messageView.gravity = if (outcome == null) Gravity.START else Gravity.END
         val results = description.lines.joinToString("\n")
         resultView.text = resultText(results, asFraction)
         resultView.contentDescription = spoken(results)
         resultView.visibility = if (description.lines.isEmpty()) View.GONE else View.VISIBLE
         noteView.text = description.note.orEmpty()
         noteView.visibility = if (description.note == null) View.GONE else View.VISIBLE
+        val empty = description.message == null && description.lines.isEmpty() && description.note == null
+        resultsBox.visibility = if (empty) View.INVISIBLE else View.VISIBLE
         storable = description.values
     }
 
@@ -281,19 +285,8 @@ class EquationActivity : SheetActivity() {
     )
 
     private fun describe(outcome: EquationOutcome?): Description = when (outcome) {
-        null -> if (solving != null) Description(getString(R.string.equation_solving), emptyList()) else Description(
-            getString(
-                when (sheet.mode) {
-                    EquationMode.INEQUALITY -> R.string.inequality_hint
-                    EquationMode.RATIONAL -> R.string.rational_hint
-                    EquationMode.FACTOR -> R.string.factor_hint
-                    EquationMode.EQUATION -> R.string.equation_hint
-                    EquationMode.LINE -> R.string.line_hint
-                    else -> R.string.solve_hint
-                },
-            ),
-            emptyList(),
-        )
+        // Prima di risolvere la scheda resta nascosta: le istruzioni sono nella guida (icona "?").
+        null -> Description(if (solving != null) getString(R.string.equation_solving) else null, emptyList())
         is EquationOutcome.Inequality -> describeInequality(outcome)
         is EquationOutcome.Error -> Description(getString(errorMessage(outcome.error)), emptyList())
         is EquationOutcome.System -> describeSystem(outcome)
@@ -673,6 +666,7 @@ class EquationActivity : SheetActivity() {
         box.addView(messageView, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         box.addView(resultView, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(4) })
         box.addView(noteView, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(8) })
+        resultsBox = box
         return ScrollView(this).apply { addView(box) }
     }
 

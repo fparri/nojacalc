@@ -26,6 +26,8 @@ sealed interface PadAction {
     data object ToggleFraction : PadAction
     /** Riporta in modifica l'ultimo calcolo (pressione lunga su =). */
     data object EditLast : PadAction
+    /** Guida della schermata (icona "?"). */
+    data object ShowHelp : PadAction
     data object Back : PadAction
     data class SetEquationMode(val mode: EquationMode) : PadAction
     data class SetFunctionTab(val tab: FunctionTab) : PadAction
@@ -104,6 +106,8 @@ class KeyFactory(private val context: Context) {
     fun historyKey() = PadKey(
         "", PadAction.ShowHistory, KeyStyle.Function, s(R.string.history), icon = R.drawable.ic_history,
     )
+
+    fun helpKey() = PadKey("", PadAction.ShowHelp, KeyStyle.Function, s(R.string.help), icon = R.drawable.ic_help)
 
     fun toolsKey() = PadKey("", PadAction.ShowTools, KeyStyle.Function, s(R.string.tools), icon = R.drawable.ic_apps)
 

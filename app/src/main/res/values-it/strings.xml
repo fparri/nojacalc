@@ -58,7 +58,6 @@
     <string name="next_coefficient">Coefficiente successivo</string>
     <string name="clear_coefficient">Cancella coefficiente. Tieni premuto per cancellare tutto</string>
     <string name="solve">Risolvi</string>
-    <string name="solve_hint">Inserisci i coefficienti e premi =</string>
     <string name="cell_description">Equazione %1$d, coefficiente %2$s: %3$s</string>
     <string name="no_solution">Nessuna soluzione</string>
     <string name="infinite_solutions">Infinite soluzioni</string>
@@ -97,7 +96,6 @@
     <string name="key_separator">separatore tra i valori</string>
     <string name="key_nth_root">radice n-esima</string>
     <string name="math_menu_title">Funzioni</string>
-    <string name="math_hint">Separa i valori con il tasto ;</string>
     <string name="math_abs">Valore assoluto</string>
     <string name="math_root">Radice n-esima di x</string>
     <string name="math_log_base">Logaritmo di x in base b</string>
@@ -111,7 +109,6 @@
     <!-- Disequazioni -->
     <string name="mode_inequality">Diseq.</string>
     <string name="mode_inequality_description">Disequazione ax² + bx + c maggiore o minore di 0, oppure sistema di due o tre</string>
-    <string name="inequality_hint">Tocca il segno per cambiarlo. La seconda e la terza riga sono facoltative: compilale per risolvere un sistema.</string>
     <string name="inequality_system">Sistema di %1$d disequazioni</string>
     <string name="all_real_solutions">Ogni x reale è soluzione</string>
     <string name="relation_description">Disequazione %1$d: %2$s zero. Tocca per cambiare</string>
@@ -135,13 +132,11 @@
     <string name="table_step">passo</string>
     <string name="parameter_description">%1$s: %2$s</string>
     <string name="undefined_short">non def.</string>
-    <string name="analysis_hint">Premi = per calcolare f(x₀), f′(x₀), l\'integrale da a a b, gli zeri tra a e b e il limite</string>
     <string name="analysis_running">Calcolo in corso…</string>
     <string name="analysis_zeros">Zeri tra a e b</string>
     <string name="analysis_no_zeros">nessuno</string>
     <string name="analysis_approximate">≈ valore approssimato: l\'integrale potrebbe non convergere</string>
     <string name="not_differentiable">non derivabile</string>
-    <string name="graph_hint">Tocca per leggere un punto · doppio tocco per ricentrare</string>
     <string name="graph_description">Grafico di f(x) per x da %1$s a %2$s</string>
     <string name="graph_empty">Scrivi una funzione di X per vederne il grafico</string>
     <string name="key_variable_x">variabile X</string>
@@ -179,7 +174,6 @@
     <!-- Disequazioni fratte -->
     <string name="mode_rational">Fratta</string>
     <string name="mode_rational_description">Disequazione fratta N(x) / D(x) maggiore o minore di 0</string>
-    <string name="rational_hint">Scrivi i coefficienti del numeratore N(x) e del denominatore D(x), al massimo di secondo grado. Tocca il segno per cambiarlo.</string>
     <string name="rational_domain">Condizione di esistenza: %1$s</string>
     <string name="rational_numerator">Numeratore</string>
     <string name="rational_denominator">Denominatore</string>
@@ -188,7 +182,6 @@
     <!-- Studio di funzione -->
     <string name="tab_study">Studio</string>
     <string name="tab_study_description">Studio completo della funzione: dominio, segno, crescenza, massimi e minimi, concavità, asintoti</string>
-    <string name="study_hint">Scegli l\'intervallo e premi = per studiare f(x). I punti trovati sono segnati anche nel Grafico.</string>
     <string name="study_running">Studio della funzione in corso…</string>
     <string name="study_interval">Studio tra %1$s e %2$s (−∞ e +∞ indicano gli estremi dell\'intervallo)</string>
     <string name="study_domain">Dominio</string>
@@ -239,7 +232,6 @@
     <!-- Scomposizione dei polinomi -->
     <string name="mode_factor">Scomp.</string>
     <string name="mode_factor_description">Scomposizione in fattori di un polinomio fino al quarto grado</string>
-    <string name="factor_hint">Scrivi i coefficienti (lascia vuoti i gradi che non servono) e premi =. Vanno bene anche le frazioni.</string>
     <string name="factor_irreducible">Non si scompone in ℚ.</string>
     <string name="factor_negative_delta">I fattori di secondo grado hanno Δ &lt; 0: non si scompongono neanche in ℝ.</string>
     <string name="factor_irrational">In ℝ si scompone ancora, ma con coefficienti irrazionali.</string>
@@ -258,7 +250,6 @@
     <string name="mode_equation">Equaz.</string>
     <string name="mode_equation_description">Equazione in x scritta per intero</string>
     <string name="formula_equation">Equazione in x</string>
-    <string name="equation_hint">Scrivi i due membri con il tasto x, poi premi =. Le soluzioni reali si cercano numericamente.</string>
     <string name="equation_left">primo membro</string>
     <string name="equation_right">secondo membro</string>
     <string name="equation_identity">Identità: vera per ogni x in cui i due membri sono definiti</string>
@@ -267,7 +258,6 @@
     <string name="mode_line">Retta</string>
     <string name="mode_line_description">Retta per due punti</string>
     <string name="formula_line">Retta per A e B</string>
-    <string name="line_hint">Scrivi le coordinate dei punti A e B, poi premi =.</string>
     <string name="line_same_points">A e B coincidono: per un punto passano infinite rette</string>
     <string name="line_vertical">Retta verticale: la pendenza non esiste</string>
     <string name="line_cell_description">Punto %1$s, %2$s: %3$s</string>
@@ -281,7 +271,6 @@
     <string name="math_remainder">Divisione con resto</string>
     <string name="units">Unità</string>
     <string name="keep_screen_on">Schermo sempre acceso</string>
-    <string name="guide">Guida</string>
     <string name="about">Informazioni</string>
     <string name="about_title">%1$s %2$s</string>
     <string name="about_text">Software libero con licenza GNU GPL versione 3: puoi usarlo, studiarlo, condividerlo e modificarlo.\n\nPrivacy: l\'app non raccoglie nessun dato e non ha accesso a Internet. Calcoli, cronologia e impostazioni restano sul telefono.\n\nNessuna libreria esterna: solo i componenti di sistema di Android.</string>
@@ -294,15 +283,6 @@
     <string name="history_today">Oggi</string>
     <string name="history_yesterday">Ieri</string>
     <string name="history_days_ago">%1$d giorni fa</string>
-    <string name="guide_next">Avanti</string>
-    <string name="guide_skip">Salta</string>
-    <string name="guide_done">Fine</string>
-    <string name="guide_counter">%1$d di %2$d</string>
-    <string name="guide_tools">Strumenti: equazioni, grafici delle funzioni (con i cursori per i parametri A–D) e convertitore di unità.</string>
-    <string name="guide_display">Tocca il display per spostare il cursore. Tocca la riga grigia sopra per modificare il calcolo precedente (o tieni premuto =).</string>
-    <string name="guide_backspace">Tieni premuto ⌫ per cancellare tutto.</string>
-    <string name="guide_fraction">Frazioni: risultati in forma esatta, come 3/4, √2/2 o 2π/3.</string>
-    <string name="guide_math">MATH: fattori primi, numeri periodici, divisione con resto e altre funzioni.</string>
     <string name="quantity_length">Lunghezza</string>
     <string name="quantity_area">Area</string>
     <string name="quantity_volume">Volume e capacità</string>
@@ -323,4 +303,6 @@
     <string name="unit_imperial">Unità anglosassoni</string>
     <string name="unit_choose">usare come unità di partenza</string>
     <string name="shortcut_units_short">Unità</string>
+    <string name="math_parameter">Parametro: nel grafico un cursore ne cambia il valore</string>
+    <string name="help">Guida</string>
 </resources>

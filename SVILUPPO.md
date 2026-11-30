@@ -31,6 +31,7 @@ app/src/main/java/io/github/calcolatrice/
 │   ├── PrimeFactors.kt            Scomposizione in fattori primi di un intero (fino a 10¹⁵)
 │   ├── IntegerDivision.kt         Divisione con resto (÷R): quoziente e resto di due interi
 │   ├── Units.kt                   Grandezze e unità del convertitore, fattori esatti, temperature, ore/minuti/secondi
+│   ├── CellInput.kt               Scrittura nelle caselle: il primo valore sostituisce quello della casella selezionata
 │   ├── HistoryDays.kt             Giorni di calendario tra un calcolo della cronologia e oggi
 │   ├── Surds.kt                   Radici esatte delle equazioni di 2° grado: (p ± q√r)/s, testo e fattori
 │   ├── ExactForms.kt              Frazioni e forme esatte dei risultati: p/q, (p/q)·√r, (p/q)·π
@@ -68,7 +69,8 @@ app/src/main/java/io/github/calcolatrice/
     ├── ParameterSliders.kt        Cursori dei parametri A–D sotto il grafico, regolabili anche con TalkBack
     ├── CursorBlinker.kt           Cursore lampeggiante: fermo mentre si scrive, spento senza animazioni
     ├── SwipeToDelete.kt           Voce della cronologia da eliminare trascinandola a sinistra
-    ├── Guide.kt                   Guida del primo avvio: schermo scurito, comando evidenziato e fumetto
+    ├── Help.kt                    Guida dell'icona "?": una sezione per schermata (testi in res/values*/help.xml)
+    ├── WipeView.kt                Cancellazione di AC come su una lavagnetta magnetica
     └── ViewUtils.kt               Edge-to-edge, insets, sfondi e altre utilità condivise
 app/src/main/res/                  Testi (it/en), colori, icone, tema di sistema
 app/src/test/                      Test unitari del motore di calcolo
@@ -331,7 +333,7 @@ almeno quanto, si usa quello.
 
 | File `SharedPreferences` | Contenuto |
 |---|---|
-| `calculator` | calcolo in corso (con il resto di ÷R), unità angolare, formato dei numeri, variabili, frazioni sì/no, colori, schermo acceso, guida già vista |
+| `calculator` | calcolo in corso (con il resto di ÷R), unità angolare, formato dei numeri, variabili, frazioni sì/no, colori, schermo acceso |
 | `calculator_history` | cronologia in JSON: `e` espressione, `r` risultato, `t` ora in millisecondi (0 nelle voci delle versioni precedenti, mostrate sotto "Prima"), `m` resto di ÷R |
 | `equations` | coefficienti di ogni modalità, segni delle disequazioni, modalità scelta, frazioni sì/no |
 | `functions` | funzioni f e g, parametri di tabella e analisi, vista scelta, gradi o radianti |
@@ -388,9 +390,8 @@ cambiare icona, un dialogo avvisa.
 - Le azioni nascoste dei gesti hanno sempre un'alternativa: le voci della cronologia hanno Copia, Condividi ed
   Elimina anche nel menu delle azioni di TalkBack (`R.id.action_*`), oltre a pressione lunga e trascinamento;
   i cursori dei parametri sono `SeekBar` con la `stateDescription` "A = 2,5"; la riga del calcolo precedente
-  dice "tocca due volte per modificare il calcolo"; durante la guida il resto della schermata è nascosto a
-  TalkBack.
-- Animazioni (cursore lampeggiante, velo di AC con `ViewAnimationUtils.createCircularReveal`) solo se
+  dice "tocca due volte per modificare il calcolo"; nella guida i titoli delle sezioni sono intestazioni.
+- Animazioni (cursore lampeggiante, barra di AC) solo se
   `ValueAnimator.areAnimatorsEnabled()`: con le animazioni di Android disattivate restano ferme.
 
 ### Scorciatoie dell'icona
@@ -400,7 +401,7 @@ cambiare icona, un dialogo avvisa.
 (l'unica schermata esportata) con un'azione, e `MainActivity` passa alla schermata richiesta.
 **Se cambi `applicationId`, aggiorna anche `targetPackage` nei tre file delle scorciatoie.**
 
-### Calcolatrice: cronologia, guida, menu
+### Calcolatrice: cronologia, guida, menu, caselle
 
 - **Riprendere un calcolo**: `CalculatorSession.editLast()` (tocco sulla riga grigia, `PadAction.EditLast` sulla
   pressione lunga di =) e `editExpression()` (tocco sull'espressione di una voce) rimettono l'espressione
@@ -409,14 +410,23 @@ cambiare icona, un dialogo avvisa.
   conta i giorni di calendario nel fuso del telefono (Oggi, Ieri, 2–6 giorni fa, poi la data). Pressione lunga:
   menu Copia, Condividi (`ACTION_SEND`), Elimina; `SwipeToDelete` intercetta solo i trascinamenti orizzontali
   verso sinistra, così lo scorrimento verticale e i tocchi restano all'elenco.
-- **AC**: se c'è qualcosa da cancellare, `createCircularReveal` allarga dal tasto premuto (`KeyPad.lastButton`)
-  un velo del colore degli operatori sul display, che poi svanisce.
+- **AC** (e ⌫ tenuto premuto): se c'è qualcosa da cancellare, `WipeView` fotografa il display prima che si svuoti
+  e ci fa scorrere sopra una barra da sinistra a destra, come su una lavagnetta magnetica: a destra della barra
+  resta la fotografia (su uno sfondo pieno, così il display nuovo non si vede in trasparenza), a sinistra il
+  display già vuoto. 450 ms con decelerazione.
 - **Cursore**: `CursorBlinker` ridisegna il display ogni 530 ms con il cursore trasparente o colorato; ogni
   `render()` lo riaccende e lo ferma per 500 ms. Il cursore compare solo quando non è in fondo.
-- **Guida** (`GuideOverlay`): al primo avvio (`Settings.guideShown`) e da ⋮ → Guida. Cinque passi: Strumenti,
-  display, ⌫, Frazioni, MATH (saltato se il tasto non è visibile). Il buco nello scrim è un `Path` EVEN_ODD.
+- **Guida** (`showHelp`): l'icona "?" (a sinistra della cronologia nella calcolatrice, in fondo alla barra
+  nelle altre schermate, `PadAction.ShowHelp`) apre un dialogo con tutte le sezioni (Calcolatrice, Equazioni,
+  Funzioni, Unità), a partire da quella della schermata. Al suo posto non ci sono più istruzioni sparse nelle
+  schermate (le schede dei risultati restano nascoste finché non c'è un risultato) né una guida al primo avvio.
+  I testi sono array di risorse (titolo, testo, …) generati da `tools/help_content.py`: si modificano lì.
+- **Caselle** (`CellInput`): la casella appena selezionata (tocco, ◀ ▶, dopo =) è "nuova" e il suo testo è
+  evidenziato come una selezione (`replaceableText`). Il primo tasto che inizia un valore (cifra, virgola, −,
+  funzione, costante, parentesi, variabile) lo sostituisce; +, ×, ÷, potenze, %, ! lo continuano; ⌫ toglie
+  l'ultimo carattere. Vale per equazioni, funzioni e il valore del convertitore.
 - **Menu ⋮**: Variabili, Formato, Scrittura delle frazioni, Colori, Schermo sempre acceso (`FLAG_KEEP_SCREEN_ON`,
-  applicato in tutte le schermate), Guida, Informazioni (versione, licenza, privacy).
+  applicato in tutte le schermate), Informazioni (versione, licenza, privacy).
 
 ## Compilare in locale
 

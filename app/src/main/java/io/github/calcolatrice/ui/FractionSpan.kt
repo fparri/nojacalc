@@ -7,6 +7,7 @@ import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.TextPaint
 import android.text.style.ForegroundColorSpan
+import android.text.style.BackgroundColorSpan
 import android.text.style.ReplacementSpan
 import android.text.style.TypefaceSpan
 import io.github.calcolatrice.engine.DisplayFormatter
@@ -330,3 +331,13 @@ fun operatorSpans(text: CharSequence, color: Int): CharSequence {
 }
 
 private const val OPERATOR_SIGNS = "+−×÷"
+
+/**
+ * Testo di una casella appena selezionata, evidenziato come una selezione: il primo valore scritto lo sostituisce.
+ */
+fun replaceableText(text: CharSequence, color: Int): CharSequence {
+    val builder = text as? SpannableStringBuilder ?: SpannableStringBuilder(text)
+    val tint = (color and 0x00FFFFFF) or 0x55000000
+    builder.setSpan(BackgroundColorSpan(tint), 0, builder.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+    return builder
+}

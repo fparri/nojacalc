@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Testi della guida: per ogni sezione, titolo e testo alternati. Generati da help_content.py. -->
+<resources>
+    <string-array name="help_calculator">
+        <item>Display</item>
+        <item>Tocca l\'espressione per spostare il cursore e correggere in quel punto. Tocca la riga grigia sopra il risultato, o tieni premuto =, per modificare di nuovo il calcolo appena fatto. Tieni premuto il display per copiare il risultato.</item>
+        <item>Cancellare</item>
+        <item>⌫ cancella il carattere prima del cursore. AC, o ⌫ tenuto premuto, cancella tutto.</item>
+        <item>Frazioni e DEG/RAD</item>
+        <item>Con il chip Frazioni i risultati sono in forma esatta (3/4, 2√2, 3π/4) invece che decimali. DEG/RAD sceglie gradi o radianti.</item>
+        <item>Funzioni scientifiche</item>
+        <item>La freccia sotto la prima riga mostra tutte le funzioni (girando il telefono sono sempre visibili). INV passa alle inverse: sin⁻¹, cos⁻¹, tan⁻¹, eˣ, 10ˣ. ×10ⁿ scrive i numeri in notazione scientifica: 1,6 ×10ⁿ −19.</item>
+        <item>Scrivere le frazioni</item>
+        <item>Il tasto ▫/▫ scrive una frazione: numeratore, ▶, denominatore, ▶ per uscire. Le frecce ◀ ▶ accanto all\'anteprima spostano tra le parti. Da ⋮ → Scrittura delle frazioni puoi far funzionare ÷ come sulle Casio.</item>
+        <item>MATH</item>
+        <item>Fattori primi del risultato, divisione con resto (17 ÷R 5 = 3 resto 2), numeri periodici (0,1 Periodo 6 = 0,16̅), valore assoluto, radice n-esima, logaritmo in base b, nCr, nPr, MCD e mcm. Separa i valori con il tasto ;, per esempio nCr(10; 3).</item>
+        <item>Percentuali</item>
+        <item>200 + 10% = 220; 200 − 10% = 180; 50 × 10% = 5.</item>
+        <item>Variabili</item>
+        <item>VAR mostra A, B, C, D, X e Y: tocca una variabile per scriverla nel calcolo, STO per salvarci il risultato. Equazioni e funzioni possono salvarci i loro risultati.</item>
+        <item>Cronologia</item>
+        <item>L\'icona con l\'orologio apre i calcoli fatti, divisi per giorno. Tocca l\'espressione per modificarla e il risultato per inserirlo. Tieni premuto per Copia, Condividi o Elimina; trascina una voce verso sinistra per eliminarla.</item>
+        <item>Strumenti e menu</item>
+        <item>I nove quadratini aprono Equazioni e sistemi, Funzioni e grafici e il convertitore di Unità. Nel menu ⋮: variabili, formato dei numeri (normale, decimali fissi, notazione scientifica, cifre significative), scrittura delle frazioni, colori, schermo sempre acceso e informazioni.</item>
+    </string-array>
+    <string-array name="help_equations">
+        <item>Caselle</item>
+        <item>Tocca una casella o spostati con ◀ ▶. Il valore evidenziato viene sostituito dal primo numero che scrivi; +, ×, ÷ e le potenze invece lo continuano. Una casella vuota vale 0; vanno bene anche frazioni ed espressioni (1 ÷ 3, −√2, 2π). AC cancella la casella, tenuto premuto tutta la tabella. Premi = per risolvere.</item>
+        <item>Equaz.</item>
+        <item>Scrivi i due membri con il tasto x, come sul libro: 3(x − 2) = x/2 + 1. Le soluzioni reali si cercano numericamente tra −1 000 000 e 1 000 000. Per seno, logaritmi e altre funzioni usa MATH.</item>
+        <item>2° grado</item>
+        <item>ax² + bx + c = 0: le soluzioni e il vertice della parabola. Con Frazioni anche le forme esatte con le radici, come (1 ± √5)/2.</item>
+        <item>2×2 e 3×3</item>
+        <item>Sistemi lineari, una riga per equazione. Sotto le soluzioni trovi i determinanti del metodo di Cramer.</item>
+        <item>Diseq.</item>
+        <item>ax² + bx + c &gt; 0. Tocca il segno a destra per cambiarlo (&gt;, ≥, &lt;, ≤). La seconda e la terza riga sono facoltative: compilale per risolvere un sistema.</item>
+        <item>Fratta</item>
+        <item>N(x)/D(x) &gt; 0, con numeratore e denominatore al massimo di secondo grado. Sopra le soluzioni compare la condizione di esistenza.</item>
+        <item>Scomp.</item>
+        <item>Polinomi fino al quarto grado: lascia vuoti i gradi che non servono. Raccoglimenti, Ruffini e trinomi; sotto, le radici razionali e la scomposizione in ℝ.</item>
+        <item>Retta</item>
+        <item>Scrivi le coordinate di A e B: retta in forma esplicita e implicita, distanza AB e punto medio.</item>
+        <item>Risultati</item>
+        <item>Tocca i risultati per salvarne uno in una variabile; tieni premuto per copiarli. Il chip Frazioni passa dalla forma esatta ai decimali.</item>
+    </string-array>
+    <string-array name="help_functions">
+        <item>Caselle</item>
+        <item>Scrivi f(x) con il tasto x; g(x) è facoltativa e serve per confrontare due funzioni. Il valore evidenziato viene sostituito dal primo numero che scrivi. ◀ ▶ passano da una casella all\'altra.</item>
+        <item>Tabella</item>
+        <item>I valori di f (e di g) a partire da «da», con il passo scelto.</item>
+        <item>Grafico</item>
+        <item>Trascina per spostarti, avvicina due dita per ingrandire, doppio tocco per ricentrare, tocca un punto per leggerne le coordinate. g è tratteggiata e i punti d\'incontro sono cerchiati.</item>
+        <item>Parametri</item>
+        <item>Scrivi A, B, C o D dal menu MATH, per esempio f = A·x² + B: sotto il grafico compare un cursore per ognuno. Trascinalo per vedere come cambia la curva; tocca il valore per scriverne uno preciso.</item>
+        <item>Analisi</item>
+        <item>Scrivi x₀, a e b e premi =: f(x₀), la derivata f′(x₀), l\'integrale da a a b, gli zeri tra a e b, le intersezioni con g e il limite. Il chip Limite sceglie il verso: x₀, da sinistra, da destra, +∞ o −∞.</item>
+        <item>Studio</item>
+        <item>Scegli l\'intervallo e premi =: dominio, simmetrie, intersezioni, segno, crescenza, massimi e minimi, concavità, flessi e asintoti, segnati anche nel grafico. ≈ indica un valore trovato numericamente, «da verificare» uno da confermare con i limiti.</item>
+        <item>RAD/DEG e Frazioni</item>
+        <item>RAD/DEG sceglie l\'unità degli angoli; Frazioni mostra i risultati in forma esatta.</item>
+    </string-array>
+    <string-array name="help_units">
+        <item>Convertire</item>
+        <item>Scegli la grandezza in alto e scrivi il valore, anche come espressione (3/4, 2 + 0,5). La tabella mostra subito tutte le unità: tocca un\'unità per farla diventare quella di partenza. = sostituisce l\'espressione con il suo valore.</item>
+        <item>Unità della scuola</item>
+        <item>Multipli e sottomultipli anche al quadrato e al cubo, misure agrarie (ha, a, ca), capacità insieme al volume (1 dm³ = 1 L). Il tempo si legge anche in ore, minuti e secondi, gli angoli in gradi, primi e secondi. Le unità anglosassoni sono in fondo alla tabella.</item>
+    </string-array>
+</resources>

@@ -29,8 +29,10 @@ import io.github.calcolatrice.engine.LimitResult
 import io.github.calcolatrice.engine.LimitSide
 import io.github.calcolatrice.engine.Reliability
 import io.github.calcolatrice.ui.Chip
+import io.github.calcolatrice.ui.HelpSection
 import io.github.calcolatrice.ui.ParameterSliders
 import io.github.calcolatrice.ui.operatorSpans
+import io.github.calcolatrice.ui.replaceableText
 import io.github.calcolatrice.ui.angleChip
 import io.github.calcolatrice.ui.showAngle
 import io.github.calcolatrice.ui.showFraction
@@ -62,6 +64,7 @@ import java.math.RoundingMode
  */
 class FunctionActivity : SheetActivity() {
 
+    override val helpSection = HelpSection.FUNCTIONS
     override val prefsName = PREFS_NAME
     override val clipboardLabel = R.string.functions
 
@@ -151,6 +154,7 @@ class FunctionActivity : SheetActivity() {
     override fun onAction(action: PadAction) {
         when (action) {
             is PadAction.Input -> if (action.key == CalcKey.Equals) {
+                sheet.onKey(action.key) // la casella torna "nuova"
                 when (sheet.tab) {
                     FunctionTab.ANALYSIS -> runAnalysis()
                     FunctionTab.STUDY -> runStudy()
@@ -188,7 +192,10 @@ class FunctionActivity : SheetActivity() {
     }
 
     /** Nella schermata funzioni il menu MATH contiene anche le funzioni che qui non hanno un tasto. */
-    private fun mathMenu(): List<MathEntry> = expressionMathEntries(display, withBasics = false)
+    /** In cima i parametri A–D: scritti in f o g, nel grafico compare un cursore per ciascuno. */
+    private fun mathMenu(): List<MathEntry> =
+        "ABCD".map { MathEntry(it.toString(), getString(R.string.math_parameter), CalcKey.Variable(it)) } +
+            expressionMathEntries(display, withBasics = false)
 
     private fun invalidateAnalysis() {
         cancelBackground()
@@ -290,8 +297,11 @@ class FunctionActivity : SheetActivity() {
             val expression = sheet.cell(cell)
             val first = cell == FunctionCell.EXPRESSION
             val valid = expression.isEmpty() || (if (first) sheet.function() else sheet.secondFunction())?.isSuccess != false
+            val replaceable = sheet.selected == cell && sheet.fresh
             view.text = when {
                 // Nelle funzioni la variabile si scrive minuscola, come sul quaderno.
+                expression.isNotEmpty() && replaceable ->
+                    replaceableText(operatorSpans(display.format(expression).replace('X', 'x'), palette.symbol), palette.accent)
                 expression.isNotEmpty() -> operatorSpans(display.format(expression).replace('X', 'x'), palette.symbol)
                 first -> getString(R.string.function_hint)
                 else -> getString(R.string.second_function_hint)
@@ -306,7 +316,11 @@ class FunctionActivity : SheetActivity() {
 
         for ((cell, view) in parameterViews) {
             val text = sheet.cell(cell)
-            view.text = if (text.isEmpty()) "0" else display.format(text)
+            view.text = when {
+                text.isEmpty() -> "0"
+                sheet.selected == cell && sheet.fresh -> replaceableText(display.format(text), palette.accent)
+                else -> display.format(text)
+            }
             val invalid = sheet.parameter(cell) is EvalResult.Failure
             view.background = cellBackground(palette, selected = sheet.selected == cell, error = invalid)
             view.contentDescription = getString(R.string.parameter_description, parameterName(cell), view.text)
@@ -476,10 +490,7 @@ class FunctionActivity : SheetActivity() {
                 analysisView.text = getString(R.string.analysis_running)
                 analysisView.setTextColor(palette.onBackgroundVariant)
             }
-            result == null -> {
-                analysisView.text = getString(R.string.analysis_hint)
-                analysisView.setTextColor(palette.onBackgroundVariant)
-            }
+            result == null -> analysisView.text = "" // le istruzioni sono nella guida (icona "?")
             result.isFailure -> {
                 analysisView.text = failureText(result.exceptionOrNull())
                 analysisView.setTextColor(palette.error)
@@ -512,10 +523,7 @@ class FunctionActivity : SheetActivity() {
                 studyView.text = getString(R.string.study_running)
                 studyView.setTextColor(palette.onBackgroundVariant)
             }
-            result == null -> {
-                studyView.text = getString(R.string.study_hint)
-                studyView.setTextColor(palette.onBackgroundVariant)
-            }
+            result == null -> studyView.text = "" // le istruzioni sono nella guida (icona "?")
             result.isFailure -> {
                 studyView.text = failureText(result.exceptionOrNull())
                 studyView.setTextColor(palette.error)
@@ -526,6 +534,8 @@ class FunctionActivity : SheetActivity() {
                 studyView.contentDescription = spoken(text)
             }
         }
+        // Senza risultato la scheda resta nascosta.
+        (studyView.parent as View).visibility = if (studyView.text.isEmpty()) View.INVISIBLE else View.VISIBLE
     }
 
     private fun showAnalysis(r: FunctionAnalysisResult) {
@@ -781,7 +791,6 @@ class FunctionActivity : SheetActivity() {
         graphView = GraphView(this, palette).apply {
             decimalSeparator = this@FunctionActivity.decimalSeparator
             emptyMessage = getString(R.string.graph_empty)
-            hint = getString(R.string.graph_hint)
             traceLabel = ::traceText
             background = roundedDrawable(palette.panel, dp(28).toFloat())
             clipToOutline = true

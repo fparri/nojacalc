@@ -160,15 +160,6 @@ fun Activity.showMathMenu(entries: List<MathEntry>, palette: Palette, onChosen: 
         orientation = LinearLayout.VERTICAL
         setPadding(0, dp(4), 0, dp(8))
     }
-    list.addView(
-        TextView(this).apply {
-            setText(R.string.math_hint)
-            textSize = 14f
-            setTextColor(palette.onBackgroundVariant)
-            setPadding(dp(24), 0, dp(24), dp(8))
-        },
-        LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT),
-    )
     for (entry in entries) {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
