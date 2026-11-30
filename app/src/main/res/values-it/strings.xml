@@ -264,7 +264,6 @@
     <string name="equation_identity">Identità: vera per ogni x in cui i due membri sono definiti</string>
     <string name="equation_range">Cercate tra −%1$s e %1$s</string>
     <string name="equation_truncated">Più di %1$d soluzioni: si vedono le più vicine a 0</string>
-    <string name="no_real_solution">Nessuna soluzione reale</string>
     <string name="mode_line">Retta</string>
     <string name="mode_line_description">Retta per due punti</string>
     <string name="formula_line">Retta per A e B</string>

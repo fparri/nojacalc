@@ -280,7 +280,6 @@
     <string name="equation_identity">Identity: true for every x where both sides are defined</string>
     <string name="equation_range">Searched between −%1$s and %1$s</string>
     <string name="equation_truncated">More than %1$d solutions: the ones closest to 0 are shown</string>
-    <string name="no_real_solution">No real solution</string>
     <string name="mode_line">Line</string>
     <string name="mode_line_description">Line through two points</string>
     <string name="formula_line">Line through A and B</string>
