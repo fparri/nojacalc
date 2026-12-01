@@ -3,7 +3,6 @@ package io.github.fparri.nojacalc.ui
 import android.app.Activity
 import android.app.AlertDialog
 import android.graphics.Typeface
-import android.os.Build
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.LinearLayout
@@ -35,7 +34,7 @@ fun Activity.showHelp(palette: Palette, current: HelpSection) {
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             setTextColor(palette.accent)
             setPadding(0, if (list.childCount == 0) 0 else dp(28), 0, dp(4))
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) isAccessibilityHeading = true
+            markAsHeading()
         }
         list.addView(heading, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         resources.getStringArray(section.texts).toList().chunked(2).forEach { (title, text) ->

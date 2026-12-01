@@ -7,7 +7,7 @@ IT = {
 ("Funzioni scientifiche", "La freccia sotto la prima riga mostra tutte le funzioni (girando il telefono sono sempre visibili). INV passa alle inverse: sin⁻¹, cos⁻¹, tan⁻¹, eˣ, 10ˣ. ×10ⁿ scrive i numeri in notazione scientifica: 1,6 ×10ⁿ −19."),
 ("Scrivere le frazioni", "Il tasto ▫/▫ scrive una frazione: numeratore, ▶, denominatore, ▶ per uscire. Le frecce ◀ ▶ accanto all'anteprima spostano tra le parti. Da ⋮ → Scrittura delle frazioni puoi far funzionare ÷ come sulle Casio."),
 ("MATH", "Fattori primi del risultato, divisione con resto (17 ÷R 5 = 3 resto 2), numeri periodici (0,1 Periodo 6 = 0,16̅), valore assoluto, radice n-esima, logaritmo in base b, nCr, nPr, MCD e mcm. Separa i valori con il tasto ;, per esempio nCr(10; 3)."),
-("Percentuali", "200 + 10% = 220; 200 − 10% = 180; 50 × 10% = 5."),
+("Percentuali e sconti", "Sconto del 20% su 35 €: 35 − 20% = 28. Aumento del 15% su 80: 80 + 15% = 92. Il 30% di 250: 250 × 30% = 75. Da solo, 10% vale 0,1."),
 ("Variabili", "VAR mostra A, B, C, D, X e Y: tocca una variabile per scriverla nel calcolo, STO per salvarci il risultato. Equazioni e funzioni possono salvarci i loro risultati."),
 ("Cronologia", "L'icona con l'orologio apre i calcoli fatti, divisi per giorno. Tocca l'espressione per modificarla e il risultato per inserirlo. Tieni premuto per Copia, Condividi o Elimina; trascina una voce verso sinistra per eliminarla."),
 ("Strumenti e menu", "I nove quadratini aprono Equazioni e sistemi, Funzioni e grafici e il convertitore di Unità. Nel menu ⋮: variabili, formato dei numeri (normale, decimali fissi, notazione scientifica, cifre significative), scrittura delle frazioni, colori, schermo sempre acceso e informazioni."),
@@ -21,6 +21,7 @@ IT = {
 ("Fratta", "N(x)/D(x) > 0, con numeratore e denominatore al massimo di secondo grado. Sopra le soluzioni compare la condizione di esistenza."),
 ("Scomp.", "Polinomi fino al quarto grado: lascia vuoti i gradi che non servono. Raccoglimenti, Ruffini e trinomi; sotto, le radici razionali e la scomposizione in ℝ."),
 ("Retta", "Scrivi le coordinate di A e B: retta in forma esplicita e implicita, distanza AB e punto medio."),
+("Proporzioni e problemi", "Con Equaz. una proporzione si scrive come uguaglianza di frazioni: 3 : 4 = x : 12 diventa 3/4 = x/12 e dà x = 9; 5 : x = 15 : 6 diventa 5/x = 15/6 e dà x = 2. Un problema si scrive come sul quaderno: «il doppio di un numero aumentato di 3 è 11» è 2x + 3 = 11, quindi x = 4."),
 ("Risultati", "Tocca i risultati per salvarne uno in una variabile; tieni premuto per copiarli. Il chip Frazioni passa dalla forma esatta ai decimali."),
 ],
 "help_functions": [
@@ -34,6 +35,7 @@ IT = {
 ],
 "help_units": [
 ("Convertire", "Scegli la grandezza in alto e scrivi il valore, anche come espressione (3/4, 2 + 0,5). La tabella mostra subito tutte le unità: tocca un'unità per farla diventare quella di partenza. = sostituisce l'espressione con il suo valore."),
+("Equivalenze", "3,5 hm in metri: Lunghezza, tocca hm, scrivi 3,5 e leggi 350 nella riga m. 2,4 L in cm³: Volume e capacità, L, 2,4 → 2400 cm³. 1 h e mezza in minuti: Tempo, h, 1,5 → 90 min."),
 ("Unità della scuola", "Multipli e sottomultipli anche al quadrato e al cubo, misure agrarie (ha, a, ca), capacità insieme al volume (1 dm³ = 1 L). Il tempo si legge anche in ore, minuti e secondi, gli angoli in gradi, primi e secondi. Le unità anglosassoni sono in fondo alla tabella."),
 ],
 }
@@ -45,7 +47,7 @@ EN = {
 ("Scientific functions", "The arrow below the first row shows all the functions (they are always visible in landscape). INV switches to the inverses: sin⁻¹, cos⁻¹, tan⁻¹, eˣ, 10ˣ. ×10ⁿ writes numbers in scientific notation: 1.6 ×10ⁿ −19."),
 ("Writing fractions", "The ▫/▫ key writes a fraction: numerator, ▶, denominator, ▶ to leave it. The ◀ ▶ arrows next to the preview move between the parts. In ⋮ → Writing fractions you can make ÷ work as on Casio calculators."),
 ("MATH", "Prime factors of the result, division with remainder (17 ÷R 5 = 3 remainder 2), repeating decimals (0.1 Period 6 = 0.16̅), absolute value, n-th root, logarithm in base b, nCr, nPr, GCD and LCM. Separate the values with the ; key, as in nCr(10; 3)."),
-("Percentages", "200 + 10% = 220; 200 − 10% = 180; 50 × 10% = 5."),
+("Percentages and discounts", "20% off 35 €: 35 − 20% = 28. A 15% increase on 80: 80 + 15% = 92. 30% of 250: 250 × 30% = 75. On its own, 10% is 0.1."),
 ("Variables", "VAR shows A, B, C, D, X and Y: tap a variable to write it in the calculation, STO to store the result in it. Equations and functions can store their results there too."),
 ("History", "The clock icon opens your calculations, grouped by day. Tap the expression to edit it and the result to insert it. Hold for Copy, Share or Delete; drag an item to the left to delete it."),
 ("Tools and menu", "The nine squares open Equations and systems, Functions and graphs and the Units converter. In the ⋮ menu: variables, number format (normal, fixed decimals, scientific, significant figures), writing fractions, colours, keep screen on and about."),
@@ -59,6 +61,7 @@ EN = {
 ("Rational", "N(x)/D(x) > 0, with numerator and denominator of degree two at most. The domain condition appears above the solutions."),
 ("Factor", "Polynomials up to degree four: leave empty the degrees you do not need. Common factors, Ruffini and trinomials; below, the rational roots and the factorisation over ℝ."),
 ("Line", "Write the coordinates of A and B: the line in slope-intercept and general form, the distance AB and the midpoint."),
+("Proportions and word problems", "With Equation a proportion is written as two equal fractions: 3 : 4 = x : 12 becomes 3/4 = x/12 and gives x = 9; 5 : x = 15 : 6 becomes 5/x = 15/6 and gives x = 2. Write a problem as in your exercise book: «twice a number plus 3 is 11» is 2x + 3 = 11, so x = 4."),
 ("Results", "Tap the results to store one in a variable; hold to copy them. The Fractions chip switches between exact form and decimals."),
 ],
 "help_functions": [
@@ -72,6 +75,7 @@ EN = {
 ],
 "help_units": [
 ("Converting", "Choose the quantity at the top and type the value, also as an expression (3/4, 2 + 0.5). The table immediately shows every unit: tap a unit to make it the starting one. = replaces the expression with its value."),
+("Conversions", "3.5 hm in metres: Length, tap hm, type 3.5 and read 350 in the m row. 2.4 L in cm³: Volume and capacity, L, 2.4 → 2400 cm³. One and a half hours in minutes: Time, h, 1.5 → 90 min."),
 ("School units", "Multiples and submultiples, also squared and cubed, land measures (ha, a, ca), capacity together with volume (1 dm³ = 1 L). Time is also shown in hours, minutes and seconds, angles in degrees, minutes and seconds. Imperial units are at the bottom of the table."),
 ],
 }

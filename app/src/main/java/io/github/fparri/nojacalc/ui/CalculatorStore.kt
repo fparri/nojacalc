@@ -15,7 +15,7 @@ import org.json.JSONObject
 class CalculatorStore(context: Context, private val settings: Settings) {
     private val prefs = settings.prefs
 
-    /** La cronologia sta in un file a parte, escluso dal backup sul cloud (vedi data_extraction_rules.xml). */
+    /** La cronologia sta in un file a parte (calculator_history), separato dalle impostazioni. */
     private val historyPrefs = context.getSharedPreferences(HISTORY_FILE, Context.MODE_PRIVATE)
 
     var asFraction: Boolean

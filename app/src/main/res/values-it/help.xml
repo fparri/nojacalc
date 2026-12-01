@@ -14,8 +14,8 @@
         <item>Il tasto ▫/▫ scrive una frazione: numeratore, ▶, denominatore, ▶ per uscire. Le frecce ◀ ▶ accanto all\'anteprima spostano tra le parti. Da ⋮ → Scrittura delle frazioni puoi far funzionare ÷ come sulle Casio.</item>
         <item>MATH</item>
         <item>Fattori primi del risultato, divisione con resto (17 ÷R 5 = 3 resto 2), numeri periodici (0,1 Periodo 6 = 0,16̅), valore assoluto, radice n-esima, logaritmo in base b, nCr, nPr, MCD e mcm. Separa i valori con il tasto ;, per esempio nCr(10; 3).</item>
-        <item>Percentuali</item>
-        <item>200 + 10% = 220; 200 − 10% = 180; 50 × 10% = 5.</item>
+        <item>Percentuali e sconti</item>
+        <item>Sconto del 20% su 35 €: 35 − 20% = 28. Aumento del 15% su 80: 80 + 15% = 92. Il 30% di 250: 250 × 30% = 75. Da solo, 10% vale 0,1.</item>
         <item>Variabili</item>
         <item>VAR mostra A, B, C, D, X e Y: tocca una variabile per scriverla nel calcolo, STO per salvarci il risultato. Equazioni e funzioni possono salvarci i loro risultati.</item>
         <item>Cronologia</item>
@@ -40,6 +40,8 @@
         <item>Polinomi fino al quarto grado: lascia vuoti i gradi che non servono. Raccoglimenti, Ruffini e trinomi; sotto, le radici razionali e la scomposizione in ℝ.</item>
         <item>Retta</item>
         <item>Scrivi le coordinate di A e B: retta in forma esplicita e implicita, distanza AB e punto medio.</item>
+        <item>Proporzioni e problemi</item>
+        <item>Con Equaz. una proporzione si scrive come uguaglianza di frazioni: 3 : 4 = x : 12 diventa 3/4 = x/12 e dà x = 9; 5 : x = 15 : 6 diventa 5/x = 15/6 e dà x = 2. Un problema si scrive come sul quaderno: «il doppio di un numero aumentato di 3 è 11» è 2x + 3 = 11, quindi x = 4.</item>
         <item>Risultati</item>
         <item>Tocca i risultati per salvarne uno in una variabile; tieni premuto per copiarli. Il chip Frazioni passa dalla forma esatta ai decimali.</item>
     </string-array>
@@ -62,6 +64,8 @@
     <string-array name="help_units">
         <item>Convertire</item>
         <item>Scegli la grandezza in alto e scrivi il valore, anche come espressione (3/4, 2 + 0,5). La tabella mostra subito tutte le unità: tocca un\'unità per farla diventare quella di partenza. = sostituisce l\'espressione con il suo valore.</item>
+        <item>Equivalenze</item>
+        <item>3,5 hm in metri: Lunghezza, tocca hm, scrivi 3,5 e leggi 350 nella riga m. 2,4 L in cm³: Volume e capacità, L, 2,4 → 2400 cm³. 1 h e mezza in minuti: Tempo, h, 1,5 → 90 min.</item>
         <item>Unità della scuola</item>
         <item>Multipli e sottomultipli anche al quadrato e al cubo, misure agrarie (ha, a, ca), capacità insieme al volume (1 dm³ = 1 L). Il tempo si legge anche in ore, minuti e secondi, gli angoli in gradi, primi e secondi. Le unità anglosassoni sono in fondo alla tabella.</item>
     </string-array>

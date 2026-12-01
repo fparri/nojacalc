@@ -94,7 +94,9 @@ Funziona su **Android 8.0 o successivo**, su telefoni, tablet e Chromebook.
 | Tenere lo schermo acceso | **⋮ → Schermo sempre acceso** (spento all'inizio): utile durante una verifica o un compito lungo. |
 | Copiare il risultato | Tieni premuto sul display. |
 | Cancellare tutto | Tocca **AC**, oppure tieni premuto ⌫: il display si cancella da sinistra a destra, come una lavagnetta magnetica. |
-| Leggere la guida | Tocca l'icona **?** in alto: si apre la spiegazione della schermata in cui ti trovi. |
+| Leggere la guida | Tocca l'icona **?** in alto: si apre la spiegazione della schermata in cui ti trovi, con esempi (sconti, proporzioni, equivalenze). |
+| Sapere a cosa serve un'icona | Tienila premuta: compare il suo nome. |
+| Usare un numero copiato | Copia un testo in un'altra app (un messaggio, un PDF, il registro) e apri NoJaCalc entro un minuto: in cima al display compaiono i numeri e i calcoli trovati, da toccare per inserirli. Date, orari e numeri di telefono si saltano. |
 
 ### Percentuali
 
@@ -380,7 +382,7 @@ nella casella `g(x) =` (è facoltativa). Sotto scegli una delle tre viste:
 |---|---|
 | **Tabella** | I valori di f(x) (e di g(x)) a partire da x = **da**, con il **passo** scelto (per esempio da −5 con passo 0,5). Dove la funzione non è definita compare "non def.". |
 | **Grafico** | Il grafico di f, e quello di g tratteggiato, con i punti d'incontro cerchiati. **Trascina** per spostarti, **avvicina due dita** per ingrandire, **doppio tocco** per tornare alla vista iniziale, **tocca** un punto per leggerne le coordinate. |
-| **Analisi** | Scrivi x₀, a e b, poi premi **=**: ottieni f(x₀), la derivata f′(x₀), l'integrale da a a b, gli zeri di f tra a e b e, se c'è g, i punti d'intersezione dei due grafici tra a e b. |
+| **Analisi** | Scrivi x₀, a e b, poi premi **=**: ottieni f(x₀), la derivata f′(x₀), l'integrale da a a b, il limite, gli zeri di f tra a e b e, se c'è g, i punti d'intersezione dei due grafici tra a e b. |
 
 - **Cursori dei parametri:** nel **Grafico**, se f o g contengono A, B, C o D (si scrivono da **MATH**, in cima al
   menu; per esempio f = Ax² + B),
@@ -486,12 +488,11 @@ alla precedente) e **Invio** calcola. Nella schermata delle funzioni e nelle equ
 ## Privacy
 
 Le stesse informazioni sono in **⋮ → Informazioni**. L'app non richiede permessi, non usa Internet e non raccoglie dati. Calcoli, variabili e dati sono
-salvati solo sul telefono. Il backup di Android, se lo hai attivato, comprende impostazioni, variabili e dati,
-ma **non la cronologia dei calcoli**, che resta solo sul telefono (passa invece a un telefono nuovo se lo
-trasferisci direttamente via cavo o Wi-Fi).
+salvati solo sul telefono: l'app è esclusa dal backup di Android e dal trasferimento a un telefono nuovo,
+quindi nessun dato esce dal telefono, nemmeno verso il tuo account Google.
 
 ## Licenza
 
-Copyright © gli autori di NoJaCalc. Questo programma è software libero: puoi ridistribuirlo e/o modificarlo
+Copyright © 2026 Fabio Parri. Questo programma è software libero: puoi ridistribuirlo e/o modificarlo
 secondo i termini della GNU General Public License, versione 3, pubblicata dalla Free Software Foundation.
 È distribuito nella speranza che sia utile, ma SENZA ALCUNA GARANZIA. Il testo completo è nel file [LICENSE](LICENSE).

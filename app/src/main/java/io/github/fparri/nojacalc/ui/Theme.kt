@@ -159,9 +159,9 @@ class Palette(context: Context, val theme: ColorTheme = Settings(context).colorT
 fun Activity.applyColorTheme() {
     setTheme(
         when (Settings(this).colorTheme) {
-            ColorTheme.CORAL -> R.style.Theme_Calcolatrice_Coral
-            ColorTheme.BLUE -> R.style.Theme_Calcolatrice_Blue
-            ColorTheme.CLASSIC -> R.style.Theme_Calcolatrice_Classic
+            ColorTheme.CORAL -> R.style.Theme_NoJaCalc_Coral
+            ColorTheme.BLUE -> R.style.Theme_NoJaCalc_Blue
+            ColorTheme.CLASSIC -> R.style.Theme_NoJaCalc_Classic
         },
     )
 }

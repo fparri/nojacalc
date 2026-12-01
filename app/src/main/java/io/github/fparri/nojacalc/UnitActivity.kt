@@ -1,14 +1,12 @@
 package io.github.fparri.nojacalc
 
 import android.graphics.Typeface
-import android.os.Build
 import android.os.Bundle
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
-import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -26,6 +24,8 @@ import io.github.fparri.nojacalc.ui.Chip
 import io.github.fparri.nojacalc.ui.HelpSection
 import io.github.fparri.nojacalc.ui.PadAction
 import io.github.fparri.nojacalc.ui.cellBackground
+import io.github.fparri.nojacalc.ui.clickLabel
+import io.github.fparri.nojacalc.ui.groupHeading
 import io.github.fparri.nojacalc.ui.dp
 import io.github.fparri.nojacalc.ui.errorMessage
 import io.github.fparri.nojacalc.ui.operatorSpans
@@ -301,16 +301,7 @@ class UnitActivity : SheetActivity() {
         rows = Units.of(quantity).map { unit ->
             if (unit.imperial && !imperialShown) {
                 imperialShown = true
-                table.addView(
-                    TextView(this).apply {
-                        setText(R.string.unit_imperial)
-                        textSize = 13f
-                        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                        setTextColor(palette.accent)
-                        setPadding(dp(16), dp(12), dp(16), dp(2))
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) isAccessibilityHeading = true
-                    },
-                )
+                table.addView(groupHeading(getString(R.string.unit_imperial), palette.accent, dp(16)))
             }
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
@@ -318,12 +309,7 @@ class UnitActivity : SheetActivity() {
                 isClickable = true
                 isFocusable = true
                 setOnClickListener { chooseUnit(unit) }
-                accessibilityDelegate = object : View.AccessibilityDelegate() {
-                    override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfo) {
-                        super.onInitializeAccessibilityNodeInfo(host, info)
-                        info.addAction(AccessibilityNodeInfo.AccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, getString(R.string.unit_choose)))
-                    }
-                }
+                clickLabel(getString(R.string.unit_choose))
             }
             val line = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL

@@ -74,6 +74,21 @@ class CalculatorSession(
     }
 
     /**
+     * Inserisce un numero o un calcolo copiato da un'altra app ([ClipboardNumbers]). Un calcolo diventa
+     * l'espressione da modificare se il display è vuoto, altrimenti entra tra parentesi dove c'è il cursore.
+     */
+    fun insertCopied(value: String) {
+        val isNumber = value.toBigDecimalOrNull() != null
+        if (!isNumber && (calc.expression.isEmpty() || calc.justEvaluated)) {
+            editExpression(value)
+            return
+        }
+        calc = CalculatorEditor.insertValue(calc, if (isNumber) value else "($value)")
+        lastExpression = null
+        updatePreview()
+    }
+
+    /**
      * Riprende un calcolo già fatto (la riga del calcolo precedente o una voce della cronologia):
      * l'espressione torna modificabile, con il cursore in fondo. Ans resta quello di prima.
      */

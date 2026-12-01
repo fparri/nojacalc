@@ -47,6 +47,19 @@ class FunctionStudyTest {
     }
 
     @Test
+    fun evenPoleBetweenSamples() {
+        // Il polo non cade su un campione: prima diventava un "massimo" alto 10²⁶.
+        val s = study("1/(3X-1)^2")
+        assertTrue(s.maxima.isEmpty() && s.minima.isEmpty())
+        // Affinato a 34 cifre: si riconosce la forma esatta, come per i poli dispari.
+        val exact = SolutionFormatter(display)
+        assertEquals(listOf("1/3"), s.vertical.map { exact.exact(it) })
+        assertEquals(listOf("−√2", "√2"), study("1/(X^2-2)^2").vertical.map { exact.exact(it) })
+        // Polo esattamente a metà fra due campioni (|f| uguale ai due lati).
+        assertEquals(listOf("0.0125"), study("1/(X-0.0125)^2").vertical.map(::show))
+    }
+
+    @Test
     fun logarithmAndRoot() {
         val ln = study("ln(X)")
         assertEquals("x > 0", text.algebraic(ln.domain))

@@ -14,8 +14,8 @@
         <item>The ▫/▫ key writes a fraction: numerator, ▶, denominator, ▶ to leave it. The ◀ ▶ arrows next to the preview move between the parts. In ⋮ → Writing fractions you can make ÷ work as on Casio calculators.</item>
         <item>MATH</item>
         <item>Prime factors of the result, division with remainder (17 ÷R 5 = 3 remainder 2), repeating decimals (0.1 Period 6 = 0.16̅), absolute value, n-th root, logarithm in base b, nCr, nPr, GCD and LCM. Separate the values with the ; key, as in nCr(10; 3).</item>
-        <item>Percentages</item>
-        <item>200 + 10% = 220; 200 − 10% = 180; 50 × 10% = 5.</item>
+        <item>Percentages and discounts</item>
+        <item>20% off 35 €: 35 − 20% = 28. A 15% increase on 80: 80 + 15% = 92. 30% of 250: 250 × 30% = 75. On its own, 10% is 0.1.</item>
         <item>Variables</item>
         <item>VAR shows A, B, C, D, X and Y: tap a variable to write it in the calculation, STO to store the result in it. Equations and functions can store their results there too.</item>
         <item>History</item>
@@ -40,6 +40,8 @@
         <item>Polynomials up to degree four: leave empty the degrees you do not need. Common factors, Ruffini and trinomials; below, the rational roots and the factorisation over ℝ.</item>
         <item>Line</item>
         <item>Write the coordinates of A and B: the line in slope-intercept and general form, the distance AB and the midpoint.</item>
+        <item>Proportions and word problems</item>
+        <item>With Equation a proportion is written as two equal fractions: 3 : 4 = x : 12 becomes 3/4 = x/12 and gives x = 9; 5 : x = 15 : 6 becomes 5/x = 15/6 and gives x = 2. Write a problem as in your exercise book: «twice a number plus 3 is 11» is 2x + 3 = 11, so x = 4.</item>
         <item>Results</item>
         <item>Tap the results to store one in a variable; hold to copy them. The Fractions chip switches between exact form and decimals.</item>
     </string-array>
@@ -62,6 +64,8 @@
     <string-array name="help_units">
         <item>Converting</item>
         <item>Choose the quantity at the top and type the value, also as an expression (3/4, 2 + 0.5). The table immediately shows every unit: tap a unit to make it the starting one. = replaces the expression with its value.</item>
+        <item>Conversions</item>
+        <item>3.5 hm in metres: Length, tap hm, type 3.5 and read 350 in the m row. 2.4 L in cm³: Volume and capacity, L, 2.4 → 2400 cm³. One and a half hours in minutes: Time, h, 1.5 → 90 min.</item>
         <item>School units</item>
         <item>Multiples and submultiples, also squared and cubed, land measures (ha, a, ca), capacity together with volume (1 dm³ = 1 L). Time is also shown in hours, minutes and seconds, angles in degrees, minutes and seconds. Imperial units are at the bottom of the table.</item>
     </string-array>

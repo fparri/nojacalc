@@ -109,12 +109,15 @@ class EquationActivity : SheetActivity() {
         asFraction = prefs.getBoolean(PREF_FRACTION, true)
 
         sheet = restoreSheet()
-        if (prefs.getBoolean(PREF_SOLVED, false)) sheet.solve()
+        // Un'equazione scritta per intero si risolve di nuovo in background, come con =.
+        val resolve = prefs.getBoolean(PREF_SOLVED, false)
+        if (resolve && sheet.mode != EquationMode.EQUATION) sheet.solve()
         savedInstanceState?.getInt(KEY_SELECTED, -1)
             ?.takeIf { it in 0 until sheet.mode.cellCount }
             ?.let { sheet.select(it) }
 
         setContentView(buildContent())
+        if (resolve && sheet.mode == EquationMode.EQUATION) solveInBackground()
         render()
     }
 
@@ -794,7 +797,7 @@ class EquationActivity : SheetActivity() {
             .put("relations", JSONArray(sheet.relations().map { it.name }))
         prefs.edit()
             .putString(PREF_SHEET, saved.toString())
-            .putBoolean(PREF_SOLVED, sheet.outcome != null)
+            .putBoolean(PREF_SOLVED, sheet.outcome != null || solving != null)
             .apply()
     }
 

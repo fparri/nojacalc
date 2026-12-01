@@ -4,6 +4,7 @@ import android.animation.LayoutTransition
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.ClipboardManager
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
@@ -17,72 +18,72 @@ import android.view.Gravity
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
-import android.view.accessibility.AccessibilityNodeInfo
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.view.accessibility.AccessibilityManager
 import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.PopupMenu
 import android.widget.ScrollView
 import android.widget.TextView
+import io.github.fparri.nojacalc.engine.AngleUnit
 import io.github.fparri.nojacalc.engine.CalcKey
 import io.github.fparri.nojacalc.engine.CalculatorSession
+import io.github.fparri.nojacalc.engine.CalculatorState
+import io.github.fparri.nojacalc.engine.ClipboardNumbers
 import io.github.fparri.nojacalc.engine.DisplayFormatter
-import io.github.fparri.nojacalc.engine.HistoryEntry
+import io.github.fparri.nojacalc.engine.ExpressionText
+import io.github.fparri.nojacalc.engine.FractionText
+import io.github.fparri.nojacalc.engine.IntegerDivision
 import io.github.fparri.nojacalc.engine.NumberFormat
+import io.github.fparri.nojacalc.engine.PrimeFactors
 import io.github.fparri.nojacalc.engine.ResultFormatter
 import io.github.fparri.nojacalc.engine.SolutionFormatter
-import io.github.fparri.nojacalc.engine.VARIABLES
-import io.github.fparri.nojacalc.engine.ExpressionText
-import io.github.fparri.nojacalc.engine.PrimeFactors
-import io.github.fparri.nojacalc.engine.FractionText
-import io.github.fparri.nojacalc.engine.HistoryDays
-import io.github.fparri.nojacalc.engine.IntegerDivision
 import io.github.fparri.nojacalc.engine.SpokenMath
-import io.github.fparri.nojacalc.ui.MathEntry
-import io.github.fparri.nojacalc.ui.MathText
-import io.github.fparri.nojacalc.ui.mathSpans
-import io.github.fparri.nojacalc.ui.operatorSpans
-import io.github.fparri.nojacalc.ui.CursorBlinker
-import io.github.fparri.nojacalc.ui.HelpSection
-import io.github.fparri.nojacalc.ui.showHelp
-import io.github.fparri.nojacalc.ui.SwipeToDelete
-import io.github.fparri.nojacalc.ui.WipeView
-import io.github.fparri.nojacalc.ui.applyKeepScreenOn
+import io.github.fparri.nojacalc.engine.VARIABLES
 import io.github.fparri.nojacalc.ui.CalculatorStore
 import io.github.fparri.nojacalc.ui.Chip
-import io.github.fparri.nojacalc.ui.angleChip
-import io.github.fparri.nojacalc.ui.fractionChip
-import io.github.fparri.nojacalc.ui.showAngle
-import io.github.fparri.nojacalc.ui.showFraction
 import io.github.fparri.nojacalc.ui.ColorTheme
+import io.github.fparri.nojacalc.ui.CursorBlinker
 import io.github.fparri.nojacalc.ui.FitTextView
-import io.github.fparri.nojacalc.ui.LauncherIcon
-import io.github.fparri.nojacalc.ui.applyColorTheme
-import io.github.fparri.nojacalc.ui.periodSpans
-import io.github.fparri.nojacalc.ui.resultText
 import io.github.fparri.nojacalc.ui.HardwareKeys
+import io.github.fparri.nojacalc.ui.HelpSection
+import io.github.fparri.nojacalc.ui.HistoryList
 import io.github.fparri.nojacalc.ui.KeyButton
 import io.github.fparri.nojacalc.ui.KeyFactory
 import io.github.fparri.nojacalc.ui.KeyPad
+import io.github.fparri.nojacalc.ui.LauncherIcon
+import io.github.fparri.nojacalc.ui.MathEntry
+import io.github.fparri.nojacalc.ui.MathText
 import io.github.fparri.nojacalc.ui.PadAction
 import io.github.fparri.nojacalc.ui.Palette
 import io.github.fparri.nojacalc.ui.Settings
+import io.github.fparri.nojacalc.ui.WipeView
+import io.github.fparri.nojacalc.ui.angleChip
+import io.github.fparri.nojacalc.ui.applyColorTheme
+import io.github.fparri.nojacalc.ui.applyKeepScreenOn
+import io.github.fparri.nojacalc.ui.clickLabel
 import io.github.fparri.nojacalc.ui.copyText
 import io.github.fparri.nojacalc.ui.dp
 import io.github.fparri.nojacalc.ui.errorMessage
+import io.github.fparri.nojacalc.ui.fractionChip
 import io.github.fparri.nojacalc.ui.localFunctionNames
 import io.github.fparri.nojacalc.ui.mathEntries
-import io.github.fparri.nojacalc.ui.showMathMenu
+import io.github.fparri.nojacalc.ui.mathSpans
+import io.github.fparri.nojacalc.ui.operatorSpans
 import io.github.fparri.nojacalc.ui.padForSystemBars
+import io.github.fparri.nojacalc.ui.resultText
 import io.github.fparri.nojacalc.ui.rippleDrawable
 import io.github.fparri.nojacalc.ui.roundedDrawable
 import io.github.fparri.nojacalc.ui.setupEdgeToEdge
+import io.github.fparri.nojacalc.ui.showAngle
+import io.github.fparri.nojacalc.ui.showFraction
+import io.github.fparri.nojacalc.ui.showHelp
+import io.github.fparri.nojacalc.ui.showMathMenu
 import io.github.fparri.nojacalc.ui.showNumberFormatDialog
 import java.math.BigDecimal
-import java.text.DateFormat
 import java.text.DecimalFormatSymbols
-import java.util.Date
 
 /**
  * Schermata principale, costruita solo con le View del sistema Android (nessuna libreria).
@@ -124,8 +125,6 @@ class MainActivity : Activity() {
     private lateinit var toolsButton: View
 
     /** Cronologia sempre visibile a fianco della calcolatrice, sugli schermi larghi (tablet, pieghevoli). */
-    private var historyPane: LinearLayout? = null
-    private var shownHistory: List<HistoryEntry>? = null
     private lateinit var mainGridView: View
     private var scientificButtons: List<List<KeyButton>> = emptyList()
     private var expandButton: KeyButton? = null
@@ -154,9 +153,11 @@ class MainActivity : Activity() {
     private lateinit var displayContent: View
     private lateinit var wipeView: WipeView
 
-    /** Elenco della cronologia nel dialogo aperto (per aggiornarlo dopo un'eliminazione). */
-    private var historyDialogList: LinearLayout? = null
-    private var historyDialogClose: () -> Unit = {}
+    private lateinit var history: HistoryList
+
+    /** Chip con i numeri copiati da un'altra app (vedi [offerCopied]). */
+    private lateinit var copiedRow: HorizontalScrollView
+    private lateinit var copiedChips: LinearLayout
 
     override fun onCreate(savedInstanceState: Bundle?) {
         applyColorTheme()
@@ -180,6 +181,14 @@ class MainActivity : Activity() {
         session = store.restore()
         fractionKey = !settings.divisionMakesFraction
         session.divisionMakesFraction = !fractionKey
+        history = HistoryList(
+            this, palette, session, { formatter }, { numberFormat }, ::spoken,
+            onChanged = {
+                saveHistory()
+                render()
+            },
+            onUsed = ::render,
+        )
         scientificExpanded = savedInstanceState?.getBoolean(KEY_SCIENTIFIC_EXPANDED) ?: false
         val config = resources.configuration
         landscape = config.screenWidthDp > config.screenHeightDp
@@ -217,6 +226,7 @@ class MainActivity : Activity() {
 
     override fun onPause() {
         super.onPause()
+        hideCopied()
         blinker.stop()
         saveState()
     }
@@ -234,6 +244,7 @@ class MainActivity : Activity() {
         if (action == PadAction.Input(CalcKey.Clear) && (session.calc.expression.isNotEmpty() || session.calc.error != null)) {
             wipeView.wipe(displayContent)
         }
+        val before = session.calc
         when (action) {
             PadAction.EditLast -> session.editLast()
             is PadAction.Input -> if (session.onKey(action.key)) saveHistory()
@@ -243,7 +254,7 @@ class MainActivity : Activity() {
                 store.saveAngle(session.angleUnit)
             }
             PadAction.ToggleScientific -> scientificExpanded = !scientificExpanded
-            PadAction.ShowHistory -> showHistory()
+            PadAction.ShowHistory -> history.showDialog()
             PadAction.ShowHelp -> showHelp(palette, HelpSection.CALCULATOR)
             PadAction.ShowMenu -> showMenu()
             PadAction.ShowTools -> showTools()
@@ -259,7 +270,99 @@ class MainActivity : Activity() {
             PadAction.Back, is PadAction.Sheet, is PadAction.SetEquationMode,
             is PadAction.SetFunctionTab -> Unit
         }
+        if (action == PadAction.Input(CalcKey.Equals) || action == PadAction.Input(CalcKey.Clear)) hideCopied()
         render()
+        announceChange(action, before)
+    }
+
+    // ---------------------------------------------------------------- TalkBack
+
+    private fun talkBackOn() = getSystemService(AccessibilityManager::class.java)?.isTouchExplorationEnabled == true
+
+    @Suppress("DEPRECATION")
+    private fun announce(text: CharSequence) = mainView.announceForAccessibility(text)
+
+    /**
+     * Oltre all'anteprima (che TalkBack legge da sola) si annuncia cosa è cambiato: il carattere tolto da ⌫,
+     * la cancellazione di tutto, il risultato dopo =, gradi o radianti.
+     */
+    private fun announceChange(action: PadAction, before: CalculatorState) {
+        if (!talkBackOn()) return
+        val after = session.calc
+        when (action) {
+            PadAction.Input(CalcKey.Backspace) -> removedText(before.expression, after.expression)?.let {
+                announce(getString(R.string.announce_deleted, spoken(formatter.format(it))))
+            }
+            PadAction.Input(CalcKey.Clear) -> if (before.expression.isNotEmpty() || before.error != null) {
+                announce(getString(R.string.announce_cleared))
+            }
+            PadAction.Input(CalcKey.Equals) -> if (after.justEvaluated && !before.justEvaluated) {
+                announce(getString(R.string.announce_result, mainView.contentDescription ?: mainView.text))
+            }
+            PadAction.ToggleAngle -> announce(
+                getString(if (session.angleUnit == AngleUnit.DEGREES) R.string.angle_degrees else R.string.angle_radians),
+            )
+            else -> Unit
+        }
+    }
+
+    /** La parte tolta da un'espressione, confrontando l'inizio e la fine uguali. */
+    private fun removedText(before: String, after: String): String? {
+        if (after.length >= before.length) return null
+        var start = 0
+        while (start < after.length && before[start] == after[start]) start++
+        var end = 0
+        while (end < after.length - start && before[before.length - 1 - end] == after[after.length - 1 - end]) end++
+        return before.substring(start, before.length - end).takeIf { it.isNotEmpty() }
+    }
+
+    // ---------------------------------------------------------------- numeri copiati
+
+    /**
+     * Se negli appunti c'è un testo copiato da meno di un minuto in un'altra app, i numeri e i calcoli che
+     * contiene compaiono come chip in cima al display; toccandone uno entra nel calcolo. Prima si guarda solo
+     * l'ora della copia (Android non mostra avvisi), e il testo si legge solo se è nuovo e recente.
+     */
+    private fun offerCopied() {
+        val clipboard = getSystemService(ClipboardManager::class.java) ?: return
+        val description = clipboard.primaryClipDescription ?: return
+        val time = description.timestamp
+        if (time == settings.lastClipTime) return
+        settings.lastClipTime = time
+        if (System.currentTimeMillis() - time > COPIED_WINDOW_MS) return
+        if (!description.hasMimeType("text/*")) return
+        val text = clipboard.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this) ?: return
+        val values = ClipboardNumbers.extract(text, decimalSeparator)
+        if (values.isEmpty()) return
+        while (copiedChips.childCount > 1) copiedChips.removeViewAt(1) // la prima è la scritta "Copiati"
+        for (value in values) {
+            val shown = formatter.format(value)
+            copiedChips.addView(
+                Chip(this, palette, checkable = false).apply {
+                    update(shown, false)
+                    contentDescription = getString(R.string.copied_insert, spoken(shown))
+                    setOnClickListener {
+                        session.insertCopied(value)
+                        hideCopied()
+                        render()
+                    }
+                },
+                LinearLayout.LayoutParams(WRAP_CONTENT, dp(32)).apply { marginStart = dp(8) },
+            )
+        }
+        copiedRow.visibility = View.VISIBLE
+        copiedRow.post { copiedRow.fullScroll(View.FOCUS_RIGHT) }
+        if (talkBackOn()) announce(getString(R.string.copied_offered, values.joinToString("; ") { spoken(formatter.format(it)) }))
+    }
+
+    private fun hideCopied() {
+        copiedRow.visibility = View.GONE
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        // Gli appunti si possono leggere solo quando la finestra ha il focus.
+        if (hasFocus) offerCopied()
     }
 
     /**
@@ -446,7 +549,7 @@ class MainActivity : Activity() {
 
         angleChip.showAngle(session.angleUnit)
         fractionChip.showFraction(asFraction)
-        renderHistoryPane()
+        history.renderPane()
 
         val specs = if (landscape) {
             keys.scientificLandscape(session.inverse, fractionKey)
@@ -511,7 +614,7 @@ class MainActivity : Activity() {
             // Schermi larghi (tablet, pieghevoli aperti): calcolatrice a sinistra, cronologia a destra.
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             row.addView(column, LinearLayout.LayoutParams(0, MATCH_PARENT, 1f))
-            row.addView(buildHistoryPane(), LinearLayout.LayoutParams(dp(HISTORY_PANE_DP), MATCH_PARENT).apply { marginStart = dp(24) })
+            row.addView(history.buildPane(), LinearLayout.LayoutParams(dp(HISTORY_PANE_DP), MATCH_PARENT).apply { marginStart = dp(24) })
             root.addView(row, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         } else {
             // Su tablet in verticale il contenuto resta centrato con una larghezza comoda.
@@ -559,11 +662,21 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
+        // I chip occupano lo spazio che resta alle icone: su un telefono stretto o con i caratteri grandi
+        // scorrono di lato invece di spingere fuori le icone.
+        val chips = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
         angleChip = angleChip(this, palette) { onAction(PadAction.ToggleAngle) }
-        bar.addView(angleChip, LinearLayout.LayoutParams(WRAP_CONTENT, dp(32)))
+        chips.addView(angleChip, LinearLayout.LayoutParams(WRAP_CONTENT, dp(32)))
         fractionChip = fractionChip(this, palette) { onAction(PadAction.ToggleFraction) }
-        bar.addView(fractionChip, LinearLayout.LayoutParams(WRAP_CONTENT, dp(32)).apply { marginStart = dp(8) })
-        bar.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
+        chips.addView(fractionChip, LinearLayout.LayoutParams(WRAP_CONTENT, dp(32)).apply { marginStart = dp(8) })
+        val chipScroll = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            addView(chips)
+        }
+        bar.addView(chipScroll, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
         // Guida delle singole sezioni, a sinistra della cronologia.
         bar.addView(pad.button(keys.helpKey(), 16f), LinearLayout.LayoutParams(dp(48), dp(48)))
         // Sugli schermi larghi la cronologia è già a fianco.
@@ -635,6 +748,28 @@ class MainActivity : Activity() {
             // TalkBack annuncia il risultato quando cambia.
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         }
+        // In cima: i numeri appena copiati in un'altra app, da toccare per inserirli.
+        copiedChips = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(
+                TextView(this@MainActivity).apply {
+                    setText(R.string.copied_label)
+                    textSize = 13f
+                    setTextColor(palette.onDisplayVariant)
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                },
+            )
+        }
+        copiedRow = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            visibility = View.GONE
+            addView(copiedChips)
+        }
+        display.addView(copiedRow, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply {
+            gravity = Gravity.END
+            bottomMargin = dp(4)
+        })
         display.addView(previousView, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         display.addView(mainView, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
         // Riga dell'anteprima: a sinistra le frecce per muoversi dentro le frazioni.
@@ -667,16 +802,6 @@ class MainActivity : Activity() {
         displayFrame.addView(display, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         displayFrame.addView(wipeView, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         return displayFrame
-    }
-
-    /** Nome dell'azione letto da TalkBack per il tocco ("tocca due volte per …"). */
-    private fun View.clickLabel(label: String) {
-        accessibilityDelegate = object : View.AccessibilityDelegate() {
-            override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfo) {
-                super.onInitializeAccessibilityNodeInfo(host, info)
-                info.addAction(AccessibilityNodeInfo.AccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, label))
-            }
-        }
     }
 
     /**
@@ -910,242 +1035,6 @@ class MainActivity : Activity() {
             .show()
     }
 
-    // ---------------------------------------------------------------- cronologia
-
-    private fun showHistory() {
-        val list = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(0, dp(4), 0, dp(8))
-        }
-        var dialog: AlertDialog? = null
-        historyDialogClose = { dialog?.dismiss() }
-        historyDialogList = list
-        fillHistory(list)
-        val builder = AlertDialog.Builder(this)
-            .setTitle(R.string.history)
-            .setView(ScrollView(this).apply { addView(list) })
-            .setPositiveButton(R.string.close, null)
-        if (session.history.isNotEmpty()) {
-            builder.setNeutralButton(R.string.clear_history) { _, _ ->
-                session.clearHistory()
-                saveHistory()
-                render()
-            }
-        }
-        dialog = builder.show()
-        dialog.setOnDismissListener {
-            historyDialogList = null
-            historyDialogClose = {}
-        }
-    }
-
-    /** Pannello della cronologia per gli schermi larghi: titolo, "Cancella" e l'elenco dei calcoli. */
-    private fun buildHistoryPane(): View {
-        val pane = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            background = roundedDrawable(palette.panel, dp(28).toFloat())
-            setPadding(0, dp(12), 0, dp(12))
-        }
-        val header = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(24), 0, dp(12), 0)
-        }
-        header.addView(
-            TextView(this).apply {
-                setText(R.string.history)
-                textSize = 18f
-                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                setTextColor(palette.onBackground)
-                isFocusable = true
-                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) isAccessibilityHeading = true
-            },
-            LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f),
-        )
-        header.addView(
-            TextView(this).apply {
-                setText(R.string.clear_history)
-                textSize = 14f
-                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                setTextColor(palette.accent)
-                gravity = Gravity.CENTER
-                setPadding(dp(12), 0, dp(12), 0)
-                background = rippleDrawable(palette.accent, dp(20).toFloat())
-                isClickable = true
-                isFocusable = true
-                setOnClickListener {
-                    session.clearHistory()
-                    saveHistory()
-                    render()
-                }
-            },
-            LinearLayout.LayoutParams(WRAP_CONTENT, dp(40)),
-        )
-        pane.addView(header, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        pane.addView(ScrollView(this).apply { addView(list) }, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
-        historyPane = list
-        return pane
-    }
-
-    /** Aggiorna il pannello della cronologia solo quando la cronologia cambia. */
-    private fun renderHistoryPane() {
-        val list = historyPane ?: return
-        val history = session.history
-        if (history === shownHistory) return
-        shownHistory = history
-        fillHistory(list)
-    }
-
-    /**
-     * L'elenco dei calcoli, dal più recente, diviso per giorno (Oggi, Ieri, 3 giorni fa…).
-     * Tocco sull'espressione: torna in modifica; tocco sul risultato: lo inserisce; pressione lunga: Copia,
-     * Condividi, Elimina; trascinando verso sinistra la voce si elimina.
-     */
-    private fun fillHistory(list: LinearLayout) {
-        list.removeAllViews()
-        val history = session.history
-        if (history.isEmpty()) {
-            list.addView(
-                TextView(this).apply {
-                    setText(R.string.history_empty)
-                    textSize = 16f
-                    setTextColor(palette.onBackgroundVariant)
-                    setPadding(dp(24), dp(16), dp(24), dp(16))
-                },
-            )
-            return
-        }
-        val now = System.currentTimeMillis()
-        var lastDay: String? = null
-        for (entry in history) {
-            val day = dayLabel(entry.time, now)
-            if (day != lastDay) {
-                list.addView(dayHeader(day), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-                lastDay = day
-            }
-            list.addView(historyItem(entry), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-        }
-    }
-
-    private fun dayLabel(time: Long, now: Long): String = when (val days = HistoryDays.ago(time, now)) {
-        null -> getString(R.string.history_earlier)
-        0 -> getString(R.string.history_today)
-        1 -> getString(R.string.history_yesterday)
-        in 2..6 -> getString(R.string.history_days_ago, days)
-        else -> DateFormat.getDateInstance(DateFormat.MEDIUM, resources.configuration.locales[0]).format(Date(time))
-    }
-
-    private fun dayHeader(text: String) = TextView(this).apply {
-        this.text = text
-        textSize = 13f
-        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-        setTextColor(palette.accent)
-        setPadding(dp(24), dp(12), dp(24), dp(2))
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) isAccessibilityHeading = true
-    }
-
-    /** Il risultato di una voce come si mostra: nel formato scelto, oppure "3 resto 2". */
-    private fun historyResult(entry: HistoryEntry): String {
-        val remainder = entry.remainder
-        if (remainder != null) return getString(R.string.quotient_remainder, formatter.format(entry.result), formatter.format(remainder))
-        if (numberFormat == NumberFormat.Normal) return formatter.format(entry.result)
-        val value = entry.result.toBigDecimalOrNull() ?: return formatter.format(entry.result)
-        return formatter.format(ResultFormatter.format(value, numberFormat))
-    }
-
-    private fun historyItem(entry: HistoryEntry): View {
-        val expressionText = formatter.format(entry.expression)
-        val resultText = historyResult(entry)
-        val item = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.END
-            setPadding(dp(12), dp(4), dp(12), dp(4))
-            setBackgroundColor(palette.panel)
-        }
-        fun part(text: CharSequence, size: Float, color: Int, label: Int, spokenText: String, onClick: () -> Unit) = TextView(this).apply {
-            this.text = text
-            textSize = size
-            setTextColor(color)
-            gravity = Gravity.END
-            setPadding(dp(12), dp(4), dp(12), dp(4))
-            background = rippleDrawable(palette.onBackground, dp(12).toFloat())
-            contentDescription = spokenText
-            setOnClickListener {
-                onClick()
-                render()
-                historyDialogClose()
-            }
-            setOnLongClickListener {
-                showHistoryMenu(this, entry, expressionText, resultText)
-                true
-            }
-            accessibilityDelegate = historyActions(getString(label), entry, expressionText, resultText)
-        }
-        item.addView(
-            part(
-                operatorSpans(periodSpans(expressionText), palette.symbol), 15f, palette.onBackgroundVariant,
-                R.string.edit_calculation, spoken(expressionText),
-            ) { session.editExpression(entry.expression) },
-            LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT),
-        )
-        item.addView(
-            part(periodSpans("= $resultText"), 24f, palette.onBackground, R.string.insert_result, spoken("= $resultText")) {
-                session.useHistoryValue(entry)
-            },
-            LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT),
-        )
-        return SwipeToDelete(this) { deleteHistory(entry) }.apply { addView(item) }
-    }
-
-    /** Con TalkBack le azioni della pressione lunga sono anche nel menu delle azioni. */
-    private fun historyActions(clickLabel: String, entry: HistoryEntry, expression: String, result: String) =
-        object : View.AccessibilityDelegate() {
-            override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfo) {
-                super.onInitializeAccessibilityNodeInfo(host, info)
-                info.addAction(AccessibilityNodeInfo.AccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, clickLabel))
-                info.addAction(AccessibilityNodeInfo.AccessibilityAction(R.id.action_copy, getString(R.string.copy)))
-                info.addAction(AccessibilityNodeInfo.AccessibilityAction(R.id.action_share, getString(R.string.share)))
-                info.addAction(AccessibilityNodeInfo.AccessibilityAction(R.id.action_delete, getString(R.string.delete)))
-            }
-
-            override fun performAccessibilityAction(host: View, action: Int, args: Bundle?): Boolean = when (action) {
-                R.id.action_copy -> true.also { copyText(getString(R.string.app_name), "$expression = $result") }
-                R.id.action_share -> true.also { share("$expression = $result") }
-                R.id.action_delete -> true.also { deleteHistory(entry) }
-                else -> super.performAccessibilityAction(host, action, args)
-            }
-        }
-
-    private fun showHistoryMenu(anchor: View, entry: HistoryEntry, expression: String, result: String) {
-        PopupMenu(this, anchor).apply {
-            menu.add(0, 1, 0, R.string.copy)
-            menu.add(0, 2, 1, R.string.share)
-            menu.add(0, 3, 2, R.string.delete)
-            setOnMenuItemClickListener { item ->
-                when (item.itemId) {
-                    1 -> copyText(getString(R.string.app_name), "$expression = $result")
-                    2 -> share("$expression = $result")
-                    else -> deleteHistory(entry)
-                }
-                true
-            }
-            show()
-        }
-    }
-
-    private fun share(text: String) {
-        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
-        startActivity(Intent.createChooser(send, getString(R.string.share)))
-    }
-
-    private fun deleteHistory(entry: HistoryEntry) {
-        session.removeHistory(entry)
-        saveHistory()
-        historyDialogList?.let(::fillHistory)
-        render()
-    }
-
     // ---------------------------------------------------------------- informazioni
 
     @Suppress("DEPRECATION")
@@ -1177,6 +1066,9 @@ class MainActivity : Activity() {
         /** Spazio tra i tasti del tastierino in verticale. */
         private const val KEY_SPACING = 10
         private const val KEY_SCIENTIFIC_EXPANDED = "scientific_expanded"
+
+        /** Un testo copiato si propone se è negli appunti da meno di un minuto. */
+        private const val COPIED_WINDOW_MS = 60_000L
         private const val MENU_EQUATIONS = 1
         private const val MENU_VARIABLES = 3
         private const val MENU_FORMAT = 4

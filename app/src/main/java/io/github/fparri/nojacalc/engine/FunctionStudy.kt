@@ -84,16 +84,19 @@ object FunctionStudy {
                 a && b -> pole(f, xs[i], xs[i + 1], ys[i], ys[i + 1])?.let { poles += it }
             }
         }
-        // Poli di ordine pari (1/x²): massimi molto alti di |f| senza cambio di segno.
+        // Poli di ordine pari (1/x²): massimi di |f| senza cambio di segno. Tra due campioni |f| può restare
+        // modesta (1/(3x−1)² vale "solo" 1600 accanto a 1/3), quindi niente soglia: decide diverges().
         for (i in 1 until SAMPLES) {
             val y = abs(ys[i])
             if (!y.isFinite() || !ys[i - 1].isFinite() || !ys[i + 1].isFinite()) continue
-            if (y > 1e6 && y > abs(ys[i - 1]) && y > abs(ys[i + 1])) {
+            if (y > abs(ys[i - 1]) && y >= abs(ys[i + 1])) {
                 evenPole(f, fast, xs[i - 1], xs[i + 1])?.let { p -> if (poles.none { near(it, p, step) }) poles += p }
             }
         }
         val domainPieces = domain(f, low, high, ys, boundaries, poles)
         val domainReliability = if (boundaries.isEmpty() && poles.isEmpty()) Reliability.RELIABLE else Reliability.APPROXIMATE
+        // Poli e confini del dominio: lì segno, crescenza e concavità possono cambiare senza uno zero.
+        val barriers = poles + boundaries.map { it.first }
 
         // ---------------------------------------------------------------- simmetrie e intersezioni
         val parity = parity(f, low, high)
@@ -103,7 +106,7 @@ object FunctionStudy {
         val zeros = zeroSearch.zeros.filter { z -> poles.none { near(it, z, step) } }
 
         // ---------------------------------------------------------------- segno
-        val breaks = (zeros + poles + boundaries.map { it.first }).sorted()
+        val breaks = (zeros + barriers).sorted()
         val sign = signs(domainPieces, breaks) { x -> f.atOrNull(x)?.signum() }
 
         // ---------------------------------------------------------------- derivata prima
@@ -112,10 +115,8 @@ object FunctionStudy {
             val h = 1e-6 * maxOf(1.0, abs(x))
             (fast(x + h) - fast(x - h)) / (2 * h)
         }
-        // Poli e confini del dominio: lì la derivata può cambiare segno senza che ci sia un punto stazionario.
-        val barriers = poles + boundaries.map { it.first }
         val stationary = changes(xs, fastD1, d1, barriers, step)
-        val d1Breaks = (stationary + poles + boundaries.map { it.first }).sorted()
+        val d1Breaks = (stationary + barriers).sorted()
         val growth = signs(domainPieces, d1Breaks) { x -> d1(x)?.signum() }
         val maxima = ArrayList<StudyPoint>()
         val minima = ArrayList<StudyPoint>()
@@ -134,7 +135,7 @@ object FunctionStudy {
             (fast(x + h) - 2 * fast(x) + fast(x - h)) / (h * h)
         }
         val flexes = changes(xs, fastD2, d2, barriers, step).filter { x -> f.atOrNull(x) != null }
-        val d2Breaks = (flexes + poles + boundaries.map { it.first }).sorted()
+        val d2Breaks = (flexes + barriers).sorted()
         val curvature = signs(domainPieces, d2Breaks) { x -> d2(x)?.signum() }
         val inflections = flexes.mapNotNull { x -> f.atOrNull(x)?.let { StudyPoint(x, tidy(it)) } }
 
@@ -212,7 +213,11 @@ object FunctionStudy {
         return x.takeIf { diverges(f, it) }
     }
 
-    /** Polo di ordine pari tra [a] e [b]: massimo di |f| (ricerca ternaria) dove |f| esplode. */
+    /**
+     * Polo di ordine pari tra [a] e [b]: massimo di |f| (ricerca ternaria) dove |f| esplode.
+     * Prima in double (veloce, per scartare i massimi normali), poi a 34 cifre attorno alla stima,
+     * così 1/(3x−1)² dà x = 1/3 e 1/(x²−2)² dà ±√2 invece di 15 cifre approssimate.
+     */
     private fun evenPole(f: UserFunction, fast: (Double) -> Double, a: BigDecimal, b: BigDecimal): BigDecimal? {
         var lo = a.toDouble()
         var hi = b.toDouble()
@@ -223,8 +228,26 @@ object FunctionStudy {
             val y2 = abs(fast(m2)).let { if (it.isNaN()) Double.POSITIVE_INFINITY else it }
             if (y1 < y2) lo = m1 else hi = m2
         }
-        val x = clean(BigDecimal((lo + hi) / 2))
-        return x.takeIf { diverges(f, it) }
+        val estimate = BigDecimal((lo + hi) / 2)
+        if (!diverges(f, clean(estimate))) return null
+        val scale = estimate.abs().max(BigDecimal.ONE)
+        val radius = scale.multiply(BigDecimal("1E-9"))
+        var left = estimate.subtract(radius, WORK)
+        var right = estimate.add(radius, WORK)
+        val stop = scale.multiply(BigDecimal("1E-28"))
+        fun size(x: BigDecimal): BigDecimal? = when (val r = f.result(x)) {
+            is EvalResult.Success -> r.value.abs()
+            is EvalResult.Failure -> null // non definita: proprio nel polo
+        }
+        while (right.subtract(left, WORK) > stop) {
+            val third = right.subtract(left, WORK).divide(BigDecimal(3), WORK)
+            val m1 = left.add(third, WORK)
+            val m2 = right.subtract(third, WORK)
+            val y1 = size(m1) ?: return clean(m1)
+            val y2 = size(m2) ?: return clean(m2)
+            if (y1 < y2) left = m1 else right = m2
+        }
+        return clean(left.add(right, WORK).divide(TWO, WORK))
     }
 
     /** True se |f| cresce senza limite avvicinandosi a [x] da almeno un lato (o se f non vi è definita per overflow). */

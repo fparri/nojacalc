@@ -272,7 +272,7 @@
     <string name="keep_screen_on">Schermo sempre acceso</string>
     <string name="about">Informazioni</string>
     <string name="about_title">%1$s %2$s</string>
-    <string name="about_text">Software libero con licenza GNU GPL versione 3: puoi usarlo, studiarlo, condividerlo e modificarlo.\n\nPrivacy: l\'app non raccoglie nessun dato e non ha accesso a Internet. Calcoli, cronologia e impostazioni restano sul telefono.\n\nNessuna libreria esterna: solo i componenti di sistema di Android.</string>
+    <string name="about_text">© 2026 Fabio Parri\n\nSoftware libero con licenza GNU GPL versione 3: puoi usarlo, studiarlo, condividerlo e modificarlo.\n\nPrivacy: l\'app non raccoglie nessun dato e non ha accesso a Internet. Calcoli, cronologia e impostazioni restano sul telefono.\n\nNessuna libreria esterna: solo i componenti di sistema di Android.</string>
     <string name="copy">Copia</string>
     <string name="share">Condividi</string>
     <string name="delete">Elimina</string>
@@ -305,4 +305,11 @@
     <string name="math_parameter">Parametro: nel grafico un cursore ne cambia il valore</string>
     <string name="help">Guida</string>
     <string name="calculator">Calcolatrice</string>
+    <string name="announce_deleted">%1$s cancellato</string>
+    <string name="announce_cleared">Cancellato tutto</string>
+    <string name="announce_result">Uguale %1$s</string>
+    <string name="announce_history_cleared">Cronologia cancellata</string>
+    <string name="copied_label">Copiati:</string>
+    <string name="copied_insert">Inserisci %1$s</string>
+    <string name="copied_offered">Numeri copiati: %1$s</string>
 </resources>

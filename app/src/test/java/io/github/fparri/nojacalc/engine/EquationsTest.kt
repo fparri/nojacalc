@@ -202,4 +202,16 @@ class EquationsTest {
         assertEquals(12, restored.expressions().size)
         assertEquals("2", restored.expressions()[1])
     }
+
+    @Test
+    fun quadraticNearlyDoubleRoot() {
+        // Δ minuscolo ma non nullo: due radici distinte, non una doppia.
+        val a = QuadraticEquation.solve(BigDecimal.ONE, BigDecimal("-2.000001"), BigDecimal("1.000001"))
+        a as QuadraticSolution.TwoReal
+        assertEquals(listOf("1.000001", "1"), listOf(show(a.x1), show(a.x2)))
+        val b = QuadraticEquation.solve(BigDecimal.ONE, BigDecimal("-2"), BigDecimal("0.99999999999999"))
+        b as QuadraticSolution.TwoReal
+        assertEquals(listOf("1.0000001", "0.9999999"), listOf(show(b.x1), show(b.x2)))
+        assertTrue(QuadraticEquation.solve(BigDecimal.ONE, BigDecimal("-2"), BigDecimal.ONE) is QuadraticSolution.DoubleRoot)
+    }
 }

@@ -65,6 +65,8 @@ class KeyButton(context: Context) : View(context) {
         contentDescription = key.description ?: key.label
         isSelected = key.active
         isLongClickable = key.longPressAction != null
+        // Tasti con la sola icona (guida, cronologia, strumenti, menu, frecce): la pressione lunga mostra il nome.
+        tooltipText = if (key.icon != null && key.longPressAction == null) contentDescription else null
         applyCorner()
         invalidate()
     }

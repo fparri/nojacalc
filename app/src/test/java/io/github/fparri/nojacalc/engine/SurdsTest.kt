@@ -62,6 +62,5 @@ class SurdsTest {
         assertEquals("(x − 1 − √2)", text.factor(p2))
         val (p3, _) = Surds.integerRoots(BigInteger.ONE, BigInteger.valueOf(-1), BigInteger.valueOf(-1))!!
         assertEquals("(x − (1 + √5)/2)", text.factor(p3))
-        assertEquals("(1 ± √5)/2", text.plusMinus(p3))
     }
 }

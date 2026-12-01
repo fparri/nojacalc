@@ -5,7 +5,8 @@ plugins {
 
 // Valori passati dal workflow di GitHub Actions.
 val ciVersionCode = providers.environmentVariable("VERSION_CODE").orNull?.toIntOrNull()
-val ciVersionName = providers.environmentVariable("VERSION_NAME").orNull
+// Con un tag "v1.0.0" il nome della versione è "1.0.0" (senza la v).
+val ciVersionName = providers.environmentVariable("VERSION_NAME").orNull?.removePrefix("v")
 val signingKeystore = providers.environmentVariable("SIGNING_KEYSTORE_PATH").orNull?.takeIf { it.isNotBlank() }
 
 android {

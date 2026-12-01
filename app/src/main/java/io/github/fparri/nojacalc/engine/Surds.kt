@@ -107,7 +107,7 @@ object Surds {
 }
 
 /**
- * Testo delle forme con le radici, come si scrive a scuola: √2, 2√3/3, (1 + √5)/2, (1 ± √5)/2, (−1 + i√3)/2.
+ * Testo delle forme con le radici, come si scrive a scuola: √2, 2√3/3, (1 + √5)/2, (−1 + i√3)/2.
  * [number] scrive un intero positivo con le cifre dello schermo.
  */
 class SurdText(private val number: (BigInteger) -> String = { it.toString() }) {
@@ -119,19 +119,11 @@ class SurdText(private val number: (BigInteger) -> String = { it.toString() }) {
         return "$coefficient$i√${number(surd.r)}"
     }
 
-    fun text(surd: Surd): String = build(surd, sign = if (surd.q.signum() < 0) "−" else "+")
-
-    /** Le due radici insieme: (1 ± √5)/2, ±√2. */
-    fun plusMinus(surd: Surd): String = build(surd, sign = "±")
-
-    private fun build(surd: Surd, sign: String): String {
+    fun text(surd: Surd): String {
+        val sign = if (surd.q.signum() < 0) "−" else "+"
         val core = radical(surd.q.abs(), surd)
         val numerator = when {
-            surd.p.signum() == 0 -> when (sign) {
-                "+" -> core
-                "−" -> "−$core"
-                else -> "±$core"
-            }
+            surd.p.signum() == 0 -> if (sign == "+") core else "−$core"
             else -> {
                 val head = (if (surd.p.signum() < 0) "−" else "") + number(surd.p.abs())
                 "$head $sign $core"

@@ -1,6 +1,7 @@
 # Note di sviluppo
 
-Informazioni per chi mantiene il progetto. Il [README](README.md) è rivolto a chi usa l'app.
+Informazioni per chi mantiene il progetto. Il [README](README.md) è rivolto a chi usa l'app; per riprendere
+lo sviluppo (regole di lavoro, decisioni, passi aperti) si parte da [MASTER.md](MASTER.md).
 
 ## Tecnologie
 
@@ -26,7 +27,7 @@ aggiornamenti non si installano sopra la versione precedente. Le azioni delle sc
 gradle/libs.versions.toml          Versioni di plugin e librerie
 app/build.gradle.kts               Configurazione dell'app e della firma
 app/src/main/java/io/github/fparri/nojacalc/
-├── MainActivity.kt                Calcolatrice: display con cursore, menu, variabili, cronologia, salvataggio
+├── MainActivity.kt                Calcolatrice: display con cursore, menu, variabili, salvataggio
 ├── EquationActivity.kt            Equazioni, sistemi, disequazioni, polinomi, retta: caselle e risultati
 ├── FunctionActivity.kt            Funzioni e grafici: tabella dei valori, grafico con i cursori dei parametri, analisi
 ├── UnitActivity.kt                Convertitore di unità: grandezze, valore (anche un'espressione), tabella di tutte le unità
@@ -39,6 +40,7 @@ app/src/main/java/io/github/fparri/nojacalc/
 │   ├── PrimeFactors.kt            Scomposizione in fattori primi di un intero (fino a 10¹⁵)
 │   ├── IntegerDivision.kt         Divisione con resto (÷R): quoziente e resto di due interi
 │   ├── Units.kt                   Grandezze e unità del convertitore, fattori esatti, temperature, ore/minuti/secondi
+│   ├── ClipboardNumbers.kt        Numeri e calcoli dentro un testo copiato (1.234,50 €, 3 × (2 + 1))
 │   ├── CellInput.kt               Scrittura nelle caselle: il primo valore sostituisce quello della casella selezionata
 │   ├── HistoryDays.kt             Giorni di calendario tra un calcolo della cronologia e oggi
 │   ├── Surds.kt                   Radici esatte delle equazioni di 2° grado: (p ± q√r)/s, testo e fattori
@@ -78,11 +80,15 @@ app/src/main/java/io/github/fparri/nojacalc/
     ├── CursorBlinker.kt           Cursore lampeggiante: fermo mentre si scrive, spento senza animazioni
     ├── SwipeToDelete.kt           Voce della cronologia da eliminare trascinandola a sinistra
     ├── Help.kt                    Guida dell'icona "?": una sezione per schermata (testi in res/values*/help.xml)
+    ├── HistoryList.kt             Cronologia: dialogo e pannello fisso, voci per giorno, menu, eliminazione
     ├── WipeView.kt                Cancellazione di AC come su una lavagnetta magnetica
     └── ViewUtils.kt               Edge-to-edge, insets, sfondi e altre utilità condivise
 app/src/main/res/                  Testi (it/en), colori, icone, tema di sistema
 app/src/test/                      Test unitari del motore di calcolo
 tools/make_icon.py                 Genera le icone corallo, azzurra e grafite e le anteprime dalla stessa geometria
+tools/help_content.py              Testi della guida "?" (genera res/values*/help.xml)
+tools/check_res.py                 Controlla risorse, traduzioni, stringhe doppie e apostrofi senza aapt2
+tools/unused_strings.py            Elenca (con --remove toglie) le stringhe non usate
 ```
 
 ### Formato interno delle espressioni
@@ -347,9 +353,9 @@ almeno quanto, si usa quello.
 | `functions` | funzioni f e g, parametri di tabella e analisi, vista scelta, gradi o radianti |
 | `units` | grandezza scelta, valore scritto, unità di partenza di ogni grandezza |
 
-Il backup sul cloud (`data_extraction_rules.xml` da Android 12, `backup_rules.xml` prima) esclude
-`calculator_history`: i calcoli fatti restano sul telefono. Il trasferimento diretto a un telefono nuovo
-copia tutto.
+**Nessun backup**: `android:allowBackup="false"` esclude l'app dal backup sul cloud (e, fino ad Android 11,
+da ogni trasferimento); da Android 12 `data_extraction_rules.xml` esclude tutti i domini anche dal passaggio
+diretto a un telefono nuovo, che `allowBackup` da solo non blocca. Non rimettere `allowBackup="true"`.
 
 ### Colori e tema
 
@@ -362,7 +368,7 @@ diventa Classica, che ha la stessa icona grafite. `ColorScheme` ha anche i ruoli
 `onDisplay`, `displayOutline`: con il bordo il display è un riquadro LCD), `symbol` per + − × ÷ nelle
 espressioni (`operatorSpans`), `equals` e `backspaceAsClear`. `Palette` espone i ruoli usati dalle schermate.
 Ogni schermata chiama `applyColorTheme()` prima di `super.onCreate()`: imposta uno dei temi
-`Theme.Calcolatrice.Coral/.Blue/.Classic`, che danno sfondo della finestra e accento di dialoghi e menu.
+`Theme.NoJaCalc.Coral/.Blue/.Classic`, che danno sfondo della finestra e accento di dialoghi e menu.
 Cambiando colori `MainActivity` si ricrea; le altre schermate li leggono all'apertura.
 
 Stile Material 3 Expressive, senza librerie: tasti a pillola che si squadrano quando li premi e tornano
@@ -414,6 +420,19 @@ cambiare icona, un dialogo avvisa.
 - **Riprendere un calcolo**: `CalculatorSession.editLast()` (tocco sulla riga grigia, `PadAction.EditLast` sulla
   pressione lunga di =) e `editExpression()` (tocco sull'espressione di una voce) rimettono l'espressione
   nell'editor con il cursore in fondo; Ans resta quello di prima. Il tocco sul risultato inserisce il valore.
+- **Numeri copiati**: in `onWindowFocusChanged` (prima gli appunti non si possono leggere) si guarda solo
+  `ClipDescription.timestamp`, che non fa comparire l'avviso "ha incollato dagli appunti" di Android 12+. Se la
+  copia è nuova (`Settings.lastClipTime`) e ha meno di un minuto, si legge il testo e `ClipboardNumbers` ne
+  estrae fino a 4 valori: prima i calcoli (calcolabili dal motore), poi i numeri, con i separatori interpretati
+  (con punto e virgola l'ultimo è il decimale; ripetuto o seguito da tre cifre e diverso da quello del telefono
+  è delle migliaia; spazi solo a gruppi di tre). Prima si tolgono date (30/11/2026, 2026-11-30), orari con i
+  due punti attaccati (23:40; `12 : 4` resta una divisione) e numeri di telefono (con il + o a gruppi irregolari
+  di almeno 9 cifre). I chip stanno in cima al display e spariscono dopo l'uso, con
+  = o AC e uscendo dall'app; `copyText` segna come già visto quello che copia l'app stessa.
+  `CalculatorSession.insertCopied` mette un calcolo come espressione da modificare (display vuoto) o tra parentesi.
+- **TalkBack**: oltre all'anteprima (regione "live") si annunciano il carattere tolto da ⌫ ("5 cancellato"),
+  AC ("Cancellato tutto"), il risultato dopo = ("Uguale 6"), DEG/RAD, la cronologia cancellata e i numeri copiati
+  proposti. `announceForAccessibility` è deprecato in Android 16 ma funziona; si usa solo con TalkBack attivo.
 - **Cronologia**: ogni voce ha l'ora (`HistoryEntry.time`, da un orologio sostituibile nei test); `HistoryDays`
   conta i giorni di calendario nel fuso del telefono (Oggi, Ieri, 2–6 giorni fa, poi la data). Pressione lunga:
   menu Copia, Condividi (`ACTION_SEND`), Elimina; `SwipeToDelete` intercetta solo i trascinamenti orizzontali
@@ -429,6 +448,12 @@ cambiare icona, un dialogo avvisa.
   Funzioni, Unità), a partire da quella della schermata. Al suo posto non ci sono più istruzioni sparse nelle
   schermate (le schede dei risultati restano nascoste finché non c'è un risultato) né una guida al primo avvio.
   I testi sono array di risorse (titolo, testo, …) generati da `tools/help_content.py`: si modificano lì.
+  Gli esempi numerici della guida (sconti, proporzioni, equivalenze) sono controllati da `HelpExamplesTest`:
+  se cambi un esempio, aggiorna anche il test.
+- **Barre in alto**: il titolo delle schermate con caselle si rimpicciolisce da 22 a 12 sp (autosize di
+  `TextView`) quando chip e "?" lasciano poco spazio; nella calcolatrice i chip DEG/RAD e Frazioni stanno in
+  uno `HorizontalScrollView`, così su un telefono stretto o con i caratteri grandi scorrono invece di
+  spingere fuori le icone. I tasti con la sola icona hanno il `tooltipText`: la pressione lunga ne mostra il nome.
 - **Caselle** (`CellInput`): la casella appena selezionata (tocco, ◀ ▶, dopo =) è "nuova" e il suo testo è
   evidenziato come una selezione (`replaceableText`). Il primo tasto che inizia un valore (cifra, virgola, −,
   funzione, costante, parentesi, variabile) lo sostituisce; +, ×, ÷, potenze, %, ! lo continuano; ⌫ toglie
@@ -491,10 +516,18 @@ Non caricare mai il keystore o `keystore.txt` nel repository: il `.gitignore` es
 
 ### Pubblicare una versione
 
+Le compilazioni normali hanno la versione `1.0.<numero dell'esecuzione>`. Per una versione ufficiale si crea un
+tag che comincia con `v`: la compilazione usa il numero del tag (senza la v) e pubblica una Release con l'APK.
+
 ```bash
-git tag v1.2.0
-git push origin v1.2.0
+git tag v1.0.0
+git push origin v1.0.0
 ```
+
+Dal sito: **Releases → Draft a new release → Choose a tag**, scrivi `v1.0.0`, scegli **Create new tag on publish**
+con target `main`, poi **Publish release**. Dopo qualche minuto l'APK firmato compare tra i file della Release.
+La prima versione di NoJaCalc è la 1.0.0; quando aumenti il numero a mano (1.1.0…) cambia anche il `1.0` delle
+compilazioni normali in `.github/workflows/build.yml`.
 
 ## Personalizzare
 

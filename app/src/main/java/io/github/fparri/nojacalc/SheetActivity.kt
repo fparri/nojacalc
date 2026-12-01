@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import android.graphics.Typeface
 import android.os.Bundle
 import android.text.TextUtils
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
@@ -124,7 +125,7 @@ abstract class SheetActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         bar.addView(pad.button(keys.backKey(), 16f), LinearLayout.LayoutParams(dp(48), dp(48)))
-        bar.addView(title, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+        bar.addView(title, LinearLayout.LayoutParams(0, MATCH_PARENT, 1f))
         trailing.forEach { bar.addView(it, LinearLayout.LayoutParams(WRAP_CONTENT, dp(32)).apply { marginStart = dp(8) }) }
         bar.addView(pad.button(keys.helpKey(), 16f), LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginStart = dp(4) })
         return bar
@@ -137,14 +138,19 @@ abstract class SheetActivity : Activity() {
     protected fun spoken(text: CharSequence): String =
         SpokenMath.describe(text, resources.configuration.locales[0].language)
 
+    /**
+     * Titolo della barra in alto: si rimpicciolisce (da 22 a 12 sp) quando i chip e la guida lasciano poco
+     * spazio, per esempio su un telefono stretto o con i caratteri ingranditi; solo sotto i 12 sp si accorcia con "…".
+     */
     protected fun titleView(text: CharSequence = "") = TextView(this).apply {
         this.text = text
-        textSize = 22f
         setTextColor(palette.onBackground)
         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-        setPadding(dp(8), 0, dp(8), 0)
+        setPadding(dp(4), 0, dp(4), 0)
+        gravity = Gravity.CENTER_VERTICAL
         maxLines = 1
         ellipsize = TextUtils.TruncateAt.END
+        setAutoSizeTextTypeUniformWithConfiguration(12, 22, 1, TypedValue.COMPLEX_UNIT_SP)
     }
 
     /**

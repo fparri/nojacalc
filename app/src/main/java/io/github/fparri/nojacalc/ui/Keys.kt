@@ -2,7 +2,6 @@ package io.github.fparri.nojacalc.ui
 
 import android.content.Context
 import io.github.fparri.nojacalc.R
-import io.github.fparri.nojacalc.engine.AngleUnit
 import io.github.fparri.nojacalc.engine.CalcKey
 import io.github.fparri.nojacalc.engine.EquationMode
 import io.github.fparri.nojacalc.engine.FunctionTab

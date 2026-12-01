@@ -289,7 +289,7 @@
     <string name="keep_screen_on">Keep screen on</string>
     <string name="about">About</string>
     <string name="about_title">%1$s %2$s</string>
-    <string name="about_text">Free software under the GNU GPL version 3 licence: you can use, study, share and modify it.\n\nPrivacy: the app collects no data and has no Internet access. Calculations, history and settings stay on this phone.\n\nNo external libraries: only the system components of Android.</string>
+    <string name="about_text">© 2026 Fabio Parri\n\nFree software under the GNU GPL version 3 licence: you can use, study, share and modify it.\n\nPrivacy: the app collects no data and has no Internet access. Calculations, history and settings stay on this phone.\n\nNo external libraries: only the system components of Android.</string>
     <string name="copy">Copy</string>
     <string name="share">Share</string>
     <string name="delete">Delete</string>
@@ -322,4 +322,11 @@
     <string name="math_parameter">Parameter: in the graph a slider changes its value</string>
     <string name="help">Help</string>
     <string name="calculator">Calculator</string>
+    <string name="announce_deleted">%1$s deleted</string>
+    <string name="announce_cleared">All cleared</string>
+    <string name="announce_result">Equals %1$s</string>
+    <string name="announce_history_cleared">History cleared</string>
+    <string name="copied_label">Copied:</string>
+    <string name="copied_insert">Insert %1$s</string>
+    <string name="copied_offered">Copied numbers: %1$s</string>
 </resources>

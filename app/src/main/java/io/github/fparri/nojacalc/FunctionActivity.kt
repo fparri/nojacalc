@@ -558,6 +558,8 @@ class FunctionActivity : SheetActivity() {
         val derivativeUndefined = if (r.value is AnalysisItem.Value) getString(R.string.not_differentiable) else null
         add("f′(x₀)", r.derivative, derivativeUndefined)
         add("∫ₐᵇ f(x) dx", r.integral)
+        // Il limite subito dopo i valori: zeri e intersezioni possono essere lunghi e lo spingerebbero fuori vista.
+        lines += limitLines(r.limit)
         when (val zeros = r.zeros) {
             is AnalysisItem.Values -> {
                 lines += ""
@@ -592,8 +594,6 @@ class FunctionActivity : SheetActivity() {
                 lines += getString(R.string.analysis_intersections) + ": " + getString(errorMessage(crossings.error))
             else -> Unit
         }
-        lines += ""
-        lines += limitLines(r.limit)
         if ((r.integral as? AnalysisItem.Value)?.approximate == true) {
             lines += ""
             lines += getString(R.string.analysis_approximate)

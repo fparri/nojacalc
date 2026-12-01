@@ -34,6 +34,14 @@ class Settings(context: Context) {
         set(value) = prefs.edit().putBoolean(KEY_SCREEN_ON, value).apply()
 
 
+    /**
+     * Ora (della copia) dell'ultimo testo negli appunti già visto: proposto come chip, troppo vecchio o copiato
+     * da questa app. Così ogni testo copiato si propone una volta sola.
+     */
+    var lastClipTime: Long
+        get() = prefs.getLong(KEY_CLIP, 0)
+        set(value) = prefs.edit().putLong(KEY_CLIP, value).apply()
+
     /** Variabili A, B, C, D, X, Y (assenti = 0). */
     var variables: Map<Char, BigDecimal>
         get() = runCatching {
@@ -57,6 +65,7 @@ class Settings(context: Context) {
         private const val KEY_FORMAT = "number_format"
         private const val KEY_VARIABLES = "variables"
         private const val KEY_SCREEN_ON = "keep_screen_on"
+        private const val KEY_CLIP = "last_clip_time"
         private const val KEY_COLORS = "color_theme"
         private const val KEY_FRACTION_INPUT = "division_makes_fraction"
     }

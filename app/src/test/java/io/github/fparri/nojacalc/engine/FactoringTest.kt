@@ -1,7 +1,6 @@
 package io.github.fparri.nojacalc.engine
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.math.BigDecimal
 

@@ -6,13 +6,16 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Color
+import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.os.Build
 import android.view.View
-import android.view.WindowManager
 import android.view.WindowInsets
+import android.view.WindowManager
+import android.view.accessibility.AccessibilityNodeInfo
+import android.widget.TextView
 import android.widget.Toast
 import io.github.fparri.nojacalc.R
 import io.github.fparri.nojacalc.engine.CalcError
@@ -104,6 +107,8 @@ fun Context.localFunctionNames(): Map<String, String> = mapOf(
 fun Activity.copyText(label: String, text: CharSequence) {
     val clipboard = getSystemService(ClipboardManager::class.java) ?: return
     clipboard.setPrimaryClip(ClipData.newPlainText(label, text))
+    // Quello che copiamo noi non va riproposto come chip quando si torna nella calcolatrice.
+    clipboard.primaryClipDescription?.timestamp?.let { Settings(this).lastClipTime = it }
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
         Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show()
     }
@@ -135,4 +140,29 @@ fun Context.cellBackground(palette: Palette, selected: Boolean, error: Boolean):
         }
     }
     return RippleDrawable(ColorStateList.valueOf(rippleColor(palette.onBackground)), shape, null)
+}
+
+/** Intestazione per TalkBack: si può saltare da una all'altra (da Android 9). */
+fun View.markAsHeading() {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) isAccessibilityHeading = true
+}
+
+/** Nome dell'azione del tocco letto da TalkBack ("tocca due volte per [label]"). */
+fun View.clickLabel(label: String) {
+    accessibilityDelegate = object : View.AccessibilityDelegate() {
+        override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfo) {
+            super.onInitializeAccessibilityNodeInfo(host, info)
+            info.addAction(AccessibilityNodeInfo.AccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, label))
+        }
+    }
+}
+
+/** Piccola intestazione colorata di un gruppo in un elenco (giorni della cronologia, unità anglosassoni). */
+fun Context.groupHeading(text: CharSequence, color: Int, sidePadding: Int): TextView = TextView(this).apply {
+    this.text = text
+    textSize = 13f
+    typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+    setTextColor(color)
+    setPadding(sidePadding, dp(12), sidePadding, dp(2))
+    markAsHeading()
 }
