@@ -458,9 +458,7 @@ cambiare icona, un dialogo avvisa.
   schermate (le schede dei risultati restano nascoste finché non c'è un risultato) né una guida al primo avvio.
   I testi sono array di risorse (titolo, testo, …) generati da `tools/help_content.py`: si modificano lì.
   Gli esempi numerici della guida (sconti, proporzioni, equivalenze) sono controllati da `HelpExamplesTest`:
-  se cambi un esempio, aggiorna anche il test. `TextbookExercisesTest` raccoglie esercizi tipici dei libri
-  (medie, biennio, triennio) con la risposta del libro come la vede lo studente: va arricchito quando si
-  trova un caso che l'app sbaglia o mostra male.
+  se cambi un esempio, aggiorna anche il test.
 - **Barre in alto**: il titolo delle schermate con caselle si rimpicciolisce da 22 a 12 sp (autosize di
   `TextView`) quando chip e "?" lasciano poco spazio; nella calcolatrice i chip DEG/RAD e Frazioni stanno in
   uno `HorizontalScrollView`, così su un telefono stretto o con i caratteri grandi scorrono invece di

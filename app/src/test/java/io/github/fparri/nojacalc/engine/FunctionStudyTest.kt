@@ -47,6 +47,16 @@ class FunctionStudyTest {
     }
 
     @Test
+    fun exactInflections() {
+        // f″ con Richardson: abbastanza cifre per le forme esatte, e 0 vero dove f vale 0.
+        val exact = SolutionFormatter(display)
+        val flexes = study("X/(X^2+1)").inflections
+        assertEquals(listOf("−√3", null, "√3"), flexes.map { exact.exact(it.x) })
+        assertEquals(listOf("−√3/4", null, "√3/4"), flexes.map { exact.exact(it.y) })
+        assertTrue(study("sin(X)+cos(X)").inflections.all { it.y.signum() == 0 })
+    }
+
+    @Test
     fun evenPoleBetweenSamples() {
         // Il polo non cade su un campione: prima diventava un "massimo" alto 10²⁶.
         val s = study("1/(3X-1)^2")

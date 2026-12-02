@@ -109,9 +109,8 @@ Prima versione ufficiale prevista: **1.0.0** (tag `v1.0.0`, ancora da creare dop
 
 ## 6. Verifiche da fare a ogni modifica
 
-1. Test JUnit del motore (`app/src/test/...`, ~205 test): devono passare tutti; aggiungere test per ogni
-   nuova logica (vedi i file esistenti come modello). `TextbookExercisesTest` contiene esercizi da libro
-   (medie → quinta) con la risposta del libro: aggiungerne quando si trova un caso sbagliato o mostrato male.
+1. Test JUnit del motore (`app/src/test/...`, ~200 test): devono passare tutti; aggiungere test per ogni
+   nuova logica (vedi i file esistenti come modello).
 2. `python3 tools/check_res.py app/src/main`: riferimenti tra risorse, traduzioni it/en allineate, **stringhe
    duplicate** e apostrofi non protetti (entrambi bloccano la build di aapt2).
 3. `python3 tools/unused_strings.py .` (con `--remove` le toglie): nessuna stringa inutilizzata.
