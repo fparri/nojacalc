@@ -44,7 +44,7 @@ app/src/main/java/io/github/fparri/nojacalc/
 │   ├── CellInput.kt               Scrittura nelle caselle: il primo valore sostituisce quello della casella selezionata
 │   ├── HistoryDays.kt             Giorni di calendario tra un calcolo della cronologia e oggi
 │   ├── Surds.kt                   Radici esatte delle equazioni di 2° grado: (p ± q√r)/s, testo e fattori
-│   ├── ExactForms.kt              Frazioni e forme esatte dei risultati: p/q, (p/q)·√r, (p/q)·π
+│   ├── ExactForms.kt              Frazioni e forme esatte dei risultati: p/q, (p/q)·√r, (p/q)·π, (p/q)·eⁿ
 │   ├── Inequalities.kt            Disequazioni di 1° e 2° grado e fratte, insiemi di intervalli, sistemi, testo delle soluzioni
 │   ├── FastEval.kt                Valutazione in double dello stesso albero, per i grafici
 │   ├── FunctionAnalysis.kt        Derivata, integrale, zeri e tabella di f(X) a 34 cifre
@@ -150,9 +150,15 @@ I test in `PrecisionTest` confrontano i risultati con valori di riferimento calc
 ### Forme esatte
 
 `ExactForms` riconosce dal valore a 34 cifre: frazioni (frazioni continue, come prima), radicali (x² è una frazione
-a/b → √(a·b)/b, poi si portano fuori i quadrati) e multipli di π (x/π è una frazione). La tolleranza è quella delle
-frazioni (10⁻²⁰ relativa): un numero digitato con poche cifre non viene scambiato per un radicale. Restano fuori
-le somme di radicali diversi e le forme (a + b√c)/d, che richiederebbero un algoritmo di relazioni intere (PSLQ).
+a/b → √(a·b)/b, poi si portano fuori i quadrati), multipli di π (x/π è una frazione) e potenze di e con
+n = ±1, ±2, ±3 (x/eⁿ è una frazione con termini fino a 100: 1/e, 2/e², per lo studio di funzione). La tolleranza è quella delle
+frazioni (10⁻²⁰ relativa): un numero digitato con poche cifre non viene scambiato per un radicale.
+Le forme (p + q√r)/s si trovano cercando A·x² + B·x + C = 0 con 1 ≤ A ≤ 144, |B| ≤ 500 e C l'intero più vicino:
+prima in double (circa 1,5 ms nel caso peggiore), poi la conferma a 34 cifre e la scrittura con
+`Surds.integerRoots`/`SurdText`. Si saltano i numeri con al massimo 20 decimali (scritti a mano, quindi non
+irrazionali) e le celle della tabella delle funzioni (`compound = false`: troppe celle e colonne strette).
+`FractionText` mette su due livelli anche i numeratori con più termini tra parentesi, `(1 + √5)/2`.
+Restano fuori le somme di radicali diversi (servirebbero relazioni di 4° grado, PSLQ).
 
 Nelle equazioni le forme (p ± q√r)/s non si riconoscono dal valore ma si **calcolano dai coefficienti**
 (`Surds`): con a, b, c razionali si moltiplica per il mcm dei denominatori, Δ = b² − 4ac si scompone in k²·r
@@ -248,7 +254,8 @@ non è mai "certo".
 - **crescenza**: cambi di segno della derivata stimata in double, confermati con `FunctionAnalysis.derivative`
   e raffinati con il risolutore; uno spigolo (|x| in 0) si trova per bisezione. I confini del dominio e i poli
   non sono mai punti stazionari;
-- **concavità**: lo stesso con f″ (differenze centrali a 34 cifre, circa 15 cifre corrette): per questo ≈;
+- **concavità**: lo stesso con f″ (differenze centrali con estrapolazione di Richardson su h, h/2, h/4,
+  circa 22 cifre corrette: abbastanza perché i flessi escano esatti, x = √3, y = −5/9);
 - **asintoti**: verticali nei poli e nei confini dove f esplode; orizzontali e obliqui con x = ±10⁶, ±10⁹,
   ±10¹²: m e q devono stabilizzarsi, e una retta non è asintoto di sé stessa. Sono `Reliability.RISKY`.
 
@@ -430,6 +437,8 @@ cambiare icona, un dialogo avvisa.
   di almeno 9 cifre). I chip stanno in cima al display e spariscono dopo l'uso, con
   = o AC e uscendo dall'app; `copyText` segna come già visto quello che copia l'app stessa.
   `CalculatorSession.insertCopied` mette un calcolo come espressione da modificare (display vuoto) o tra parentesi.
+  **Incolla** (pressione lunga sul display, o Ctrl+V) legge gli appunti a richiesta, senza limite di tempo: con
+  un solo valore lo inserisce subito, con più valori mostra gli stessi chip.
 - **TalkBack**: oltre all'anteprima (regione "live") si annunciano il carattere tolto da ⌫ ("5 cancellato"),
   AC ("Cancellato tutto"), il risultato dopo = ("Uguale 6"), DEG/RAD, la cronologia cancellata e i numeri copiati
   proposti. `announceForAccessibility` è deprecato in Android 16 ma funziona; si usa solo con TalkBack attivo.
@@ -449,7 +458,9 @@ cambiare icona, un dialogo avvisa.
   schermate (le schede dei risultati restano nascoste finché non c'è un risultato) né una guida al primo avvio.
   I testi sono array di risorse (titolo, testo, …) generati da `tools/help_content.py`: si modificano lì.
   Gli esempi numerici della guida (sconti, proporzioni, equivalenze) sono controllati da `HelpExamplesTest`:
-  se cambi un esempio, aggiorna anche il test.
+  se cambi un esempio, aggiorna anche il test. `TextbookExercisesTest` raccoglie esercizi tipici dei libri
+  (medie, biennio, triennio) con la risposta del libro come la vede lo studente: va arricchito quando si
+  trova un caso che l'app sbaglia o mostra male.
 - **Barre in alto**: il titolo delle schermate con caselle si rimpicciolisce da 22 a 12 sp (autosize di
   `TextView`) quando chip e "?" lasciano poco spazio; nella calcolatrice i chip DEG/RAD e Frazioni stanno in
   uno `HorizontalScrollView`, così su un telefono stretto o con i caratteri grandi scorrono invece di

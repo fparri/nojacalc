@@ -27,6 +27,7 @@ import android.widget.LinearLayout
 import android.widget.PopupMenu
 import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Toast
 import io.github.fparri.nojacalc.engine.AngleUnit
 import io.github.fparri.nojacalc.engine.CalcKey
 import io.github.fparri.nojacalc.engine.CalculatorSession
@@ -331,9 +332,39 @@ class MainActivity : Activity() {
         settings.lastClipTime = time
         if (System.currentTimeMillis() - time > COPIED_WINDOW_MS) return
         if (!description.hasMimeType("text/*")) return
-        val text = clipboard.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this) ?: return
-        val values = ClipboardNumbers.extract(text, decimalSeparator)
-        if (values.isEmpty()) return
+        val values = clipboardNumbers(clipboard)
+        if (values.isNotEmpty()) showCopied(values)
+    }
+
+    /** I numeri e i calcoli del testo negli appunti (leggerlo fa comparire l'avviso di Android 12+). */
+    private fun clipboardNumbers(clipboard: ClipboardManager): List<String> {
+        val text = clipboard.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this) ?: return emptyList()
+        return ClipboardNumbers.extract(text, decimalSeparator)
+    }
+
+    /**
+     * Incolla, quando si vuole: con un solo numero negli appunti entra subito nel calcolo, con più numeri
+     * compaiono i chip da scegliere.
+     */
+    private fun paste() {
+        val clipboard = getSystemService(ClipboardManager::class.java) ?: return
+        settings.lastClipTime = clipboard.primaryClipDescription?.timestamp ?: 0L // niente chip doppi al ritorno
+        val values = clipboardNumbers(clipboard)
+        when (values.size) {
+            0 -> Toast.makeText(this, R.string.paste_nothing, Toast.LENGTH_SHORT).show()
+            1 -> insertCopied(values.single())
+            else -> showCopied(values)
+        }
+    }
+
+    private fun insertCopied(value: String) {
+        clearPrimeFactors()
+        session.insertCopied(value)
+        hideCopied()
+        render()
+    }
+
+    private fun showCopied(values: List<String>) {
         while (copiedChips.childCount > 1) copiedChips.removeViewAt(1) // la prima è la scritta "Copiati"
         for (value in values) {
             val shown = formatter.format(value)
@@ -341,11 +372,7 @@ class MainActivity : Activity() {
                 Chip(this, palette, checkable = false).apply {
                     update(shown, false)
                     contentDescription = getString(R.string.copied_insert, spoken(shown))
-                    setOnClickListener {
-                        session.insertCopied(value)
-                        hideCopied()
-                        render()
-                    }
+                    setOnClickListener { insertCopied(value) }
                 },
                 LinearLayout.LayoutParams(WRAP_CONTENT, dp(32)).apply { marginStart = dp(8) },
             )
@@ -395,8 +422,11 @@ class MainActivity : Activity() {
     /** Tastiere fisiche: tablet, Chromebook, tastiere Bluetooth. */
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         if (event.isCtrlPressed || event.isMetaPressed) {
-            if (keyCode != KeyEvent.KEYCODE_C) return super.onKeyDown(keyCode, event)
-            copyResult()
+            when (keyCode) {
+                KeyEvent.KEYCODE_C -> copyResult()
+                KeyEvent.KEYCODE_V -> paste()
+                else -> return super.onKeyDown(keyCode, event)
+            }
             return true
         }
         when (keyCode) {
@@ -698,10 +728,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.BOTTOM or Gravity.END
             if (lcd != null) setPadding(dp(14), dp(8), dp(14), dp(6)) else setPadding(dp(8), 0, dp(8), 0)
-            setOnLongClickListener {
-                copyResult()
-                true
-            }
+            setOnLongClickListener { showClipboardMenu(it); true }
         }
         // Tocco sulla riga grigia: il calcolo precedente torna modificabile.
         previousView = TextView(this).apply {
@@ -727,7 +754,7 @@ class MainActivity : Activity() {
             if (landscape) setSizeRange(48f, 24f) else setSizeRange(72f, 30f)
             // La larghezza è nota solo dopo la prima misura: allora si ricalcola il testo.
             onWidthChanged = { post { render() } }
-            // Tocco: sposta il cursore; pressione prolungata: copia il risultato.
+            // Tocco: sposta il cursore; pressione prolungata: Copia / Incolla.
             setOnTouchListener { _, event ->
                 if (event.actionMasked == MotionEvent.ACTION_DOWN) {
                     touchX = event.x
@@ -736,10 +763,7 @@ class MainActivity : Activity() {
                 false
             }
             setOnClickListener { placeCursorAtTouch() }
-            setOnLongClickListener {
-                copyResult()
-                true
-            }
+            setOnLongClickListener { showClipboardMenu(it); true }
         }
         secondaryView = FitTextView(this).apply {
             setSizeRange(26f, 16f)
@@ -834,6 +858,20 @@ class MainActivity : Activity() {
     }
 
     // ---------------------------------------------------------------- menu e dialoghi
+
+    /** Pressione lunga sul display: Copia il risultato; Incolla se negli appunti c'è del testo. */
+    private fun showClipboardMenu(anchor: View) {
+        val clip = getSystemService(ClipboardManager::class.java)?.primaryClipDescription
+        PopupMenu(this, anchor, Gravity.END).apply {
+            menu.add(0, MENU_COPY, 0, R.string.copy)
+            menu.add(0, MENU_PASTE, 1, R.string.paste).isEnabled = clip?.hasMimeType("text/*") == true
+            setOnMenuItemClickListener { item ->
+                if (item.itemId == MENU_COPY) copyResult() else paste()
+                true
+            }
+            show()
+        }
+    }
 
     private fun showTools() {
         PopupMenu(this, toolsButton).apply {
@@ -1078,6 +1116,8 @@ class MainActivity : Activity() {
         private const val MENU_UNITS = 8
         private const val MENU_SCREEN_ON = 9
         private const val MENU_ABOUT = 11
+        private const val MENU_COPY = 12
+        private const val MENU_PASTE = 13
 
         /** Da questa larghezza (classe "expanded" di Material 3) la cronologia sta a fianco. */
         private const val WIDE_SCREEN_DP = 840

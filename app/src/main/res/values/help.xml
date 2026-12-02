@@ -3,11 +3,11 @@
 <resources>
     <string-array name="help_calculator">
         <item>Display</item>
-        <item>Tap the expression to move the cursor and edit at that point. Tap the grey line above the result, or hold =, to edit the calculation you just did. Hold the display to copy the result.</item>
+        <item>Tap the expression to move the cursor and edit at that point. Tap the grey line above the result, or hold =, to edit the calculation you just did. Hold the display to copy the result or paste a copied number: if there are several, pick one of those shown at the top.</item>
         <item>Clearing</item>
         <item>⌫ deletes the character before the cursor. AC, or holding ⌫, clears everything.</item>
         <item>Fractions and DEG/RAD</item>
-        <item>With the Fractions chip results are exact (3/4, 2√2, 3π/4) instead of decimals. DEG/RAD chooses degrees or radians.</item>
+        <item>With the Fractions chip results are exact (3/4, 2√2, (1 + √5)/2, 3π/4, 1/e) instead of decimals. DEG/RAD chooses degrees or radians.</item>
         <item>Scientific functions</item>
         <item>The arrow below the first row shows all the functions (they are always visible in landscape). INV switches to the inverses: sin⁻¹, cos⁻¹, tan⁻¹, eˣ, 10ˣ. ×10ⁿ writes numbers in scientific notation: 1.6 ×10ⁿ −19.</item>
         <item>Writing fractions</item>

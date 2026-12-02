@@ -30,7 +30,7 @@ Funziona su **Android 8.0 o successivo**, su telefoni, tablet e Chromebook.
   funzione sono calcoli numerici e lo dicono (vedi [Precisione](#precisione)).
 - **Variabili** A, B, C, D, X e Y, per riusare i risultati nei problemi a più passaggi.
 - **Notazione scientifica** con il tasto **×10ⁿ**: 6,02×10²³ si scrive `6,02` **×10ⁿ** `23`.
-- **Risultati in forma esatta o in decimale:** frazioni, radici e multipli di π (√8 = `2√2`, sin 60° = `√3/2`),
+- **Risultati in forma esatta o in decimale:** frazioni, radici, multipli di π e potenze di e (√8 = `2√2`, sin 60° = `√3/2`),
   con le frazioni scritte su due livelli, e formato dei numeri a scelta: normale, decimali fissi, notazione
   scientifica o cifre significative.
 - **Display su una riga:** le cifre si rimpiccioliscono man mano che l'espressione si allunga.
@@ -92,11 +92,11 @@ Funziona su **Android 8.0 o successivo**, su telefoni, tablet e Chromebook.
 | Aprire equazioni, funzioni e unità | Tocca l'icona degli **strumenti** (i nove quadratini) in alto a destra. Oppure tieni premuta l'icona dell'app sulla schermata Home. |
 | Cambiare le impostazioni (variabili, formato, frazioni, colori) | Tocca **⋮** in alto a destra. |
 | Tenere lo schermo acceso | **⋮ → Schermo sempre acceso** (spento all'inizio): utile durante una verifica o un compito lungo. |
-| Copiare il risultato | Tieni premuto sul display. |
+| Copiare il risultato | Tieni premuto sul display → **Copia**. |
 | Cancellare tutto | Tocca **AC**, oppure tieni premuto ⌫: il display si cancella da sinistra a destra, come una lavagnetta magnetica. |
 | Leggere la guida | Tocca l'icona **?** in alto: si apre la spiegazione della schermata in cui ti trovi, con esempi (sconti, proporzioni, equivalenze). |
 | Sapere a cosa serve un'icona | Tienila premuta: compare il suo nome. |
-| Usare un numero copiato | Copia un testo in un'altra app (un messaggio, un PDF, il registro) e apri NoJaCalc entro un minuto: in cima al display compaiono i numeri e i calcoli trovati, da toccare per inserirli. Date, orari e numeri di telefono si saltano. |
+| Usare un numero copiato | Copia un testo in un'altra app (un messaggio, un PDF, il registro) e apri NoJaCalc entro un minuto: in cima al display compaiono i numeri e i calcoli trovati, da toccare per inserirli. Date, orari e numeri di telefono si saltano. Più tardi: tieni premuto sul display → **Incolla** (o `Ctrl + V`). |
 
 ### Percentuali
 
@@ -144,11 +144,11 @@ antiperiodo e periodo) stanno in 15; altrimenti il numero resta decimale (1 ÷ 1
 ### Forma esatta
 
 Con **Frazioni** attivo i risultati compaiono, quando è possibile, in forma esatta: frazioni (`11/12`),
-radici (`2√2`, `√6/3`) e multipli di π (`3π/4`). La forma esatta si riconosce dal valore calcolato con
-34 cifre: per questo funziona anche dopo calcoli lunghi. Nella calcolatrice restano decimali le somme di
-radici diverse (√2 + √3) e i numeri come (1 + √5)/2; nelle equazioni di 2° grado, nelle disequazioni e nella
-scomposizione invece le soluzioni con le radici escono esatte, perché si calcolano dai coefficienti:
-x² − x − 1 = 0 dà x = (1 ± √5)/2.
+radici (`2√2`, `√6/3`), un intero più una radice (`1/(√3 − 1)` = `(1 + √3)/2`, tan 15° = `2 − √3`, scritti
+su due livelli), multipli di π (`3π/4`) e potenze di e (`1/e`, `2/e²`, utili nello studio di funzione).
+La forma esatta si riconosce dal valore calcolato con 34 cifre: per questo funziona anche dopo calcoli lunghi.
+Restano decimali le somme di radici diverse (√2 + √3, sin 15° = (√6 − √2)/4) e, nella tabella delle funzioni,
+le forme con un intero più una radice (troppo larghe per le colonne).
 
 Sullo schermo le frazioni si scrivono come sul quaderno, con il numeratore sopra la linea di frazione e il
 denominatore sotto (anche `√3/2`, `3π/4` e le parti immaginarie). Quando le copi diventano testo su una riga:
@@ -480,6 +480,7 @@ Con una tastiera collegata (Bluetooth, tablet, Chromebook) puoi scrivere diretta
 | `l` `g` | ln, log (con INV attivo: eˣ, 10ˣ) |
 | `r` `p` `e` | √, π, e |
 | `Ctrl + C` | copia il risultato |
+| `Ctrl + V` | incolla un numero copiato |
 
 Nelle schermate di equazioni e funzioni: **Tab** passa alla casella successiva (**Maiusc + Tab**
 alla precedente) e **Invio** calcola. Nella schermata delle funzioni e nelle equazioni scritte per intero `x` scrive la variabile X

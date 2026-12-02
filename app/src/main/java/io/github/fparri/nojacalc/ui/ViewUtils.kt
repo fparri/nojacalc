@@ -11,6 +11,7 @@ import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.os.Build
+import android.util.TypedValue
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowManager
@@ -25,6 +26,11 @@ import kotlin.math.roundToInt
 /** Utilità di disegno e layout condivise dalle schermate (nessuna libreria). */
 
 fun Context.dp(value: Int): Int = (value * resources.displayMetrics.density).roundToInt()
+
+/** dp e sp in pixel con la virgola, per le viste disegnate a mano. */
+fun Context.dpF(value: Float): Float = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value, resources.displayMetrics)
+
+fun Context.spF(value: Float): Float = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, value, resources.displayMetrics)
 
 fun roundedDrawable(color: Int, radius: Float) = GradientDrawable().apply {
     setColor(color)

@@ -24,8 +24,8 @@ le trappole già incontrate e i passi aperti. In fondo c'è un messaggio pronto 
 2. A ogni modifica fare **streamlining di UI e codice**: niente duplicazioni, niente codice o stringhe morti,
    interfaccia pulita e professionale. Niente testi di istruzioni sparsi nelle schermate: le spiegazioni
    stanno solo nella guida dell'icona **"?"**.
-3. **Consegna**: sorgente completo in uno zip e, se utile, la patch delle sole modifiche. L'autore carica i
-   file sul ramo `main` del repository GitHub `fparri/calcolatrice`; la compilazione avviene su GitHub Actions.
+3. **Consegna**: sorgente completo in uno zip **senza la cartella `.git`** e, se utile, la patch delle sole modifiche. L'autore carica i
+   file sul ramo `main` del repository GitHub `fparri/nojacalc`; la compilazione avviene su GitHub Actions.
 4. **Verificare prima di consegnare**: test JUnit, controlli delle risorse (vedi §6), coerenza delle traduzioni.
    Gli esempi numerici della guida devono restare veri (`HelpExamplesTest`).
 5. Prima di implementare cose grandi o ambigue, proporre e chiedere; per le richieste chiare, procedere.
@@ -43,7 +43,7 @@ Prima versione ufficiale prevista: **1.0.0** (tag `v1.0.0`, ancora da creare dop
 
 ### Calcolatrice (`MainActivity`)
 - Motore in `BigDecimal` a **34 cifre** (mostrate 15), parser proprio, frazioni su due livelli, risultati in
-  forma esatta con il chip **Frazioni** (3/4, 2√2, 3π/4), periodici con la barra (0,16̅), DEG/RAD.
+  forma esatta con il chip **Frazioni** (3/4, 2√2, (1 + √5)/2 su due livelli, 3π/4, 1/e), periodici con la barra (0,16̅), DEG/RAD.
 - Display con cursore che lampeggia (fermo mentre si scrive, nascosto in fondo), operatori + − × ÷ colorati,
   anteprima del risultato, riga grigia del calcolo precedente: **tocco o pressione lunga su =** per riprenderlo.
 - **AC** (o ⌫ tenuto premuto): il display si cancella da sinistra a destra come una lavagnetta magnetica
@@ -56,7 +56,8 @@ Prima versione ufficiale prevista: **1.0.0** (tag `v1.0.0`, ancora da creare dop
   sull'espressione = la riprende, sul risultato = lo inserisce; pressione lunga = Copia/Condividi/Elimina;
   trascinamento a sinistra = elimina. Su schermi ≥ 840 dp sta in un pannello fisso.
 - **Numeri copiati**: aprendo l'app entro 1 minuto da una copia in un'altra app, numeri e calcoli del testo
-  compaiono come chip in cima al display (`ClipboardNumbers`); date, orari e telefoni esclusi.
+  compaiono come chip in cima al display (`ClipboardNumbers`); date, orari e telefoni esclusi. In qualsiasi
+  momento: pressione lunga sul display → **Copia / Incolla** (o Ctrl+V).
 - Menu ⋮: Variabili, Formato (Normale, Fix, Sci, **cifre significative**), Scrittura delle frazioni (tasto ▫/▫
   oppure ÷ come Casio), Colori, Schermo sempre acceso, Informazioni.
 - Icone in alto con nome alla pressione lunga (tooltip); chip DEG/Frazioni che scorrono se manca spazio.
@@ -108,8 +109,9 @@ Prima versione ufficiale prevista: **1.0.0** (tag `v1.0.0`, ancora da creare dop
 
 ## 6. Verifiche da fare a ogni modifica
 
-1. Test JUnit del motore (`app/src/test/...`, ~190 test): devono passare tutti; aggiungere test per ogni
-   nuova logica (vedi i file esistenti come modello).
+1. Test JUnit del motore (`app/src/test/...`, ~205 test): devono passare tutti; aggiungere test per ogni
+   nuova logica (vedi i file esistenti come modello). `TextbookExercisesTest` contiene esercizi da libro
+   (medie → quinta) con la risposta del libro: aggiungerne quando si trova un caso sbagliato o mostrato male.
 2. `python3 tools/check_res.py app/src/main`: riferimenti tra risorse, traduzioni it/en allineate, **stringhe
    duplicate** e apostrofi non protetti (entrambi bloccano la build di aapt2).
 3. `python3 tools/unused_strings.py .` (con `--remove` le toglie): nessuna stringa inutilizzata.
@@ -131,8 +133,9 @@ Prima versione ufficiale prevista: **1.0.0** (tag `v1.0.0`, ancora da creare dop
 - I nomi dei `activity-alias` delle icone e le azioni delle scorciatoie dipendono dal pacchetto.
 - **Studio di funzione**: un polo che cade tra due campioni (1/(3x−1)²) può dare |f| modesta sui campioni;
   i candidati poli pari non hanno soglia, decide `diverges()`; poi si affinano a 34 cifre, altrimenti le forme
-  esatte (1/3, √2) non vengono riconosciute. Le ricerche numeriche (Equaz.) vanno sempre in
-  background, anche quando si riapre la schermata.
+  esatte (1/3, √2) non vengono riconosciute. Lo stesso per i flessi: f″ con Richardson (~22 cifre), altrimenti
+  si vedevano 1,73205080757071 invece di √3 e 4,7E−15 invece di 0. Le ricerche numeriche (Equaz.) vanno sempre
+  in background, anche quando si riapre la schermata.
 
 ## 8. Decisioni prese
 
@@ -140,7 +143,8 @@ Prima versione ufficiale prevista: **1.0.0** (tag `v1.0.0`, ancora da creare dop
   SOLVE, formato ENG, colori dinamici di Android 12 (sostituiti da Classica), guida al primo avvio
   (sostituita dall'icona "?"), istruzioni sparse nelle schermate.
 - Tenuti/aggiunti su richiesta: Studio di funzione; cifre significative; divisione con resto; convertitore;
-  cursori dei parametri; forme esatte con le radici; tema Classica; numeri copiati come chip.
+  cursori dei parametri; forme esatte con le radici, anche (p + q√r)/s (non le somme di due radicali
+  diversi, come sin 15°: costo e rischio troppo alti); tema Classica; numeri copiati come chip; Incolla.
 
 ## 9. Scartati (non riproporre)
 
@@ -151,7 +155,9 @@ BMI; matrici, complessi in input, calcolo simbolico, costanti fisiche, gradi ses
 oltre la parabola, formulari di geometria, funzioni iperboliche, gradi centesimali, modalità programmatore;
 più di due funzioni nel grafico; funzioni definite dall'utente; "Novità" dopo gli aggiornamenti; backup.
 Da un audit esterno: MainActivity non esportata (rischio per le scorciatoie), impostazioni cifrate,
-più campioni nello Studio (non risolve i poli tra campioni).
+più campioni nello Studio (non risolve i poli tra campioni). Dalla calcolatrice di Windows (sorgente
+studiato, solo idee): codominio e periodicità nello Studio, disequazioni in due variabili, curve implicite,
+condivisione del grafico come immagine (basta uno screenshot).
 
 ## 10. Passi aperti
 

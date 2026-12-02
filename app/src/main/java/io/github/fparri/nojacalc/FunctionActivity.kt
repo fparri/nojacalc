@@ -391,7 +391,7 @@ class FunctionActivity : SheetActivity() {
     private fun showValue(view: TextView, value: EvalResult) {
         when (value) {
             is EvalResult.Success -> {
-                view.text = stacked(result(value.value))
+                view.text = stacked(solutions.value(value.value, asFraction, compound = false))
                 view.setTextColor(palette.onBackground)
             }
             is EvalResult.Failure -> {

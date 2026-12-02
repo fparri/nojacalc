@@ -291,6 +291,8 @@
     <string name="about_title">%1$s %2$s</string>
     <string name="about_text">© 2026 Fabio Parri\n\nFree software under the GNU GPL version 3 licence: you can use, study, share and modify it.\n\nPrivacy: the app collects no data and has no Internet access. Calculations, history and settings stay on this phone.\n\nNo external libraries: only the system components of Android.</string>
     <string name="copy">Copy</string>
+    <string name="paste">Paste</string>
+    <string name="paste_nothing">No numbers on the clipboard</string>
     <string name="share">Share</string>
     <string name="delete">Delete</string>
     <string name="edit_calculation">edit the calculation</string>

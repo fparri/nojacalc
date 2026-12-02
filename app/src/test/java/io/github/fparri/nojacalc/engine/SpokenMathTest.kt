@@ -15,6 +15,7 @@ class SpokenMathTest {
         assertEquals("radice di 3 fratto 2", it("√3/2"))
         assertEquals("3 pi greco fratto 4", it("3π/4"))
         assertEquals("11 fratto 12", it("11/12"))
+        assertEquals("(1 più radice di 5) fratto 2", it("(1 + √5)/2"))
         assertEquals("minus 3 quarters", en("−3/4"))
         assertEquals("one half", en("1/2"))
     }

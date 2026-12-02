@@ -311,20 +311,35 @@ class SolutionFormatter(
     private val format: NumberFormat = NumberFormat.Normal,
 ) {
 
-    /** @param asFraction true per la forma esatta (tasto a/b), se il valore ne ha una. */
-    fun value(x: BigDecimal, asFraction: Boolean): String {
-        if (asFraction) exact(x)?.let { return it }
+    /**
+     * @param asFraction true per la forma esatta (tasto a/b), se il valore ne ha una.
+     * @param compound false nelle tabelle: niente (1 + √5)/2, troppo largo e lento da cercare per tante celle.
+     */
+    fun value(x: BigDecimal, asFraction: Boolean, compound: Boolean = true): String {
+        if (asFraction) exact(x, compound)?.let { return it }
         // In decimale i numeri periodici si scrivono con il periodo: 0,3̅ invece di 0,333333333333333.
         if (format == NumberFormat.Normal) ResultFormatter.periodic(x)?.let { return display.format(it) }
         return display.format(ResultFormatter.format(x, format))
     }
 
-    /** La forma esatta di [x] (es. "√3/2", "−3π/4", "11/12"), oppure null per gli interi e i valori senza forma esatta. */
-    fun exact(x: BigDecimal): String? = when (val form = ExactForms.recognize(x)) {
+    /** La forma esatta di [x] (es. "√3/2", "−3π/4", "11/12", "1/e", "(1 + √5)/2"), oppure null per gli interi e i valori senza forma esatta. */
+    fun exact(x: BigDecimal, compound: Boolean = true): String? = when (val form = ExactForms.recognize(x, compound)) {
         is ExactForm.Rational -> if (form.value.denominator == BigInteger.ONE) null else ratio(form.value.numerator, "", form.value.denominator)
         is ExactForm.Radical -> ratio(form.coefficient.numerator, "√${display.format(form.radicand.toString())}", form.coefficient.denominator)
         is ExactForm.PiMultiple -> ratio(form.coefficient.numerator, "π", form.coefficient.denominator)
+        is ExactForm.EPower -> ePower(form.coefficient.numerator, form.coefficient.denominator, form.power)
+        is ExactForm.Quadratic -> SurdText { display.format(it.toString()) }.text(form.surd)
         null -> null
+    }
+
+    /** k·eⁿ come a scuola: "e²", "3e/2", "1/e", "2/e²", "3/(2e)". */
+    private fun ePower(numerator: BigInteger, denominator: BigInteger, power: Int): String {
+        val symbol = "e" + when (kotlin.math.abs(power)) { 2 -> "²"; 3 -> "³"; else -> "" }
+        if (power > 0) return ratio(numerator, symbol, denominator)
+        val sign = if (numerator.signum() < 0) "−" else ""
+        val top = display.format(numerator.abs().toString())
+        val bottom = if (denominator == BigInteger.ONE) symbol else "(" + display.format(denominator.toString()) + symbol + ")"
+        return "$sign$top/$bottom"
     }
 
     /** p·simbolo/q, scritto come a scuola: "√3/2", "2√2", "−π", "3π/4". */

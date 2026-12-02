@@ -39,8 +39,7 @@ class FitTextView(context: Context) : TextView(context) {
         probe = TextPaint(paint)
     }
 
-    private fun sp(value: Float): Float =
-        TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, value, resources.displayMetrics)
+    private fun sp(value: Float): Float = context.spF(value)
 
     /**
      * Dimensione massima e minima del testo, in sp. Il testo parte subito alla dimensione massima:

@@ -45,13 +45,38 @@ class ExactFormsTest {
     @Test
     fun valuesWithoutExactForm() {
         assertNull(exact("√2+√3"))
-        assertNull(exact("(1+√5)/2"))
-        assertNull(exact("ln(2)"))
-        assertNull(exact("e"))
+        assertNull(exact("(√6-√2)/4")) // sin 15°: due radicali diversi
         assertNull(exact("1.4142135623"))
+        assertNull(exact("ln(2)"))
+        assertNull(exact("1.4142135623"))
+        assertNull(exact("2.718281828"))
         // Gli interi restano nel formato scelto.
         assertNull(exact("6"))
         assertNull(exact("1E30"))
+    }
+
+    @Test
+    fun oneRadicalPlusInteger() {
+        // Razionalizzazioni, sezione aurea, goniometria: (p + q√r)/s.
+        assertEquals("(1 + √3)/2", exact("1/(√3-1)"))
+        assertEquals("3 + 2√2", exact("(√2+1)^2"))
+        assertEquals("(1 + √5)/2", exact("(1+√5)/2"))
+        assertEquals("2 − √3", exact("tan(15)"))
+        assertEquals("(−1 + √5)/4", exact("sin(18)"))
+        assertEquals("(1 + √5)/4", exact("cos(36)"))
+        assertEquals("−1 − √2", exact("-1-√2"))
+        assertEquals("(5 − 3√7)/6", exact("(5-3√7)/6"))
+    }
+
+    @Test
+    fun powersOfE() {
+        // Massimi e flessi delle funzioni con esponenziali e logaritmi: 1/e, 2/e², e.
+        assertEquals("e", exact("e"))
+        assertEquals("e²", exact("e^2"))
+        assertEquals("3e/2", exact("3e/2"))
+        assertEquals("1/e", exact("1/e"))
+        assertEquals("2/e²", exact("2e^(-2)"))
+        assertEquals("−3/(2e)", exact("-3/(2e)"))
     }
 
     @Test

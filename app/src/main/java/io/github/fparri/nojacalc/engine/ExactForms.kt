@@ -14,6 +14,12 @@ sealed interface ExactForm {
 
     /** (p/q)·π. */
     data class PiMultiple(val coefficient: Fraction) : ExactForm
+
+    /** (p/q)·eⁿ con n = ±1, ±2, ±3: i massimi e i flessi delle funzioni con esponenziali e logaritmi. */
+    data class EPower(val coefficient: Fraction, val power: Int) : ExactForm
+
+    /** (p + q√r)/s: radicali razionalizzati, (1 + √5)/2, 2 − √3. */
+    data class Quadratic(val surd: Surd) : ExactForm
 }
 
 /**
@@ -22,9 +28,13 @@ sealed interface ExactForm {
  *
  * - p/q: frazioni continue ([Fractions]);
  * - (p/q)·√r: si riconosce x² come frazione a/b, poi √(a/b) = √(a·b)/b e si portano fuori i quadrati;
- * - (p/q)·π: si riconosce x/π come frazione.
+ * - (p/q)·π: si riconosce x/π come frazione;
+ * - (p/q)·eⁿ: si riconosce x/eⁿ come frazione (1/e, e², 2/e²);
+ * - (p + q√r)/s: x è soluzione di Ax² + Bx + C = 0 con interi piccoli, cercati prima in double e confermati
+ *   a 34 cifre; poi la soluzione si scrive come nella schermata 2° grado ([Surds.integerRoots]).
  *
- * Restano decimali le somme di radicali diversi (√2 + √3) e le forme come (1 + √5)/2.
+ * Restano decimali le somme di radicali diversi (√2 + √3, sin 15° = (√6 − √2)/4): servirebbero equazioni di
+ * 4° grado, con ricerche lente e il rischio di riconoscimenti sbagliati.
  * Un numero digitato con poche cifre (1,4142135623) non viene scambiato per √2: il suo quadrato
  * non è una frazione con tutte le 34 cifre.
  */
@@ -32,11 +42,15 @@ object ExactForms {
     private val MAX_SQUARE_NUMERATOR = BigInteger.valueOf(1_000_000)
     private val MAX_SQUARE_DENOMINATOR = BigInteger.valueOf(10_000)
     private val MAX_PI_TERM = BigInteger.valueOf(1_000)
+    private val MAX_E_TERM = BigInteger.valueOf(100)
 
-    fun recognize(x: BigDecimal): ExactForm? {
+    /** @param compound false per non cercare (p + q√r)/s: è la ricerca più lenta e nelle tabelle non sta. */
+    fun recognize(x: BigDecimal, compound: Boolean = true): ExactForm? {
         Fractions.toFraction(x)?.let { return ExactForm.Rational(it) }
         radical(x)?.let { return it }
-        return piMultiple(x)
+        piMultiple(x)?.let { return it }
+        ePower(x)?.let { return it }
+        return if (compound) quadratic(x) else null
     }
 
     private fun radical(x: BigDecimal): ExactForm.Radical? {
@@ -61,6 +75,59 @@ object ExactForms {
         if (ratio.numerator.signum() == 0) return null
         if (ratio.numerator.abs() > MAX_PI_TERM || ratio.denominator > MAX_PI_TERM) return null
         return ExactForm.PiMultiple(ratio)
+    }
+
+    private val E_POWERS: List<Pair<Int, BigDecimal>> by lazy {
+        listOf(1, -1, 2, -2, 3, -3).map { n ->
+            val power = MathSupport.E.pow(kotlin.math.abs(n), MathSupport.MC)
+            n to if (n > 0) power else BigDecimal.ONE.divide(power, MathSupport.MC)
+        }
+    }
+
+    private fun ePower(x: BigDecimal): ExactForm.EPower? {
+        if (x.signum() == 0) return null
+        for ((n, power) in E_POWERS) {
+            val ratio = Fractions.toFraction(x.divide(power, MathSupport.MC)) ?: continue
+            if (ratio.numerator.abs() > MAX_E_TERM || ratio.denominator > MAX_E_TERM) continue
+            return ExactForm.EPower(ratio, n)
+        }
+        return null
+    }
+
+    private const val MAX_A = 144 // denominatori fino a 12: A = s²
+    private const val MAX_B = 500
+    private val MAX_C = BigInteger.valueOf(1_000_000)
+    private val QUADRATIC_TOLERANCE = BigDecimal("1E-20")
+
+    /**
+     * x = (p + q√r)/s cercando A·x² + B·x + C = 0 con 1 ≤ A ≤ 144 e |B| ≤ 500 (C è l'intero più vicino).
+     * Un numero scritto con poche cifre decimali (1,4142135623) non è irrazionale: si salta, così
+     * non può soddisfare per caso la relazione entro la tolleranza.
+     */
+    private fun quadratic(x: BigDecimal): ExactForm.Quadratic? {
+        if (x.abs() > BigDecimal(1_000_000) || x.stripTrailingZeros().scale() <= 20) return null
+        val xd = x.toDouble()
+        val x2 = x.multiply(x, MathSupport.MC)
+        for (a in 1..MAX_A) {
+            for (step in 0..2 * MAX_B) {
+                val b = if (step % 2 == 0) step / 2 else -(step + 1) / 2 // 0, −1, 1, −2, 2…
+                val c = -(a * xd * xd + b * xd)
+                val rounded = Math.rint(c)
+                if (kotlin.math.abs(c - rounded) > 1e-7 * maxOf(1.0, kotlin.math.abs(c))) continue
+                val cc = BigDecimal(rounded)
+                if (cc.toBigInteger().abs() > MAX_C) continue
+                val ax2 = x2.multiply(BigDecimal(a), MathSupport.MC)
+                val bx = x.multiply(BigDecimal(b), MathSupport.MC)
+                val residual = ax2.add(bx, MathSupport.MC).add(cc, MathSupport.MC)
+                val scale = ax2.abs().max(bx.abs()).max(BigDecimal.ONE)
+                if (residual.abs() > scale.multiply(QUADRATIC_TOLERANCE)) continue
+                val roots = Surds.integerRoots(BigInteger.valueOf(a.toLong()), BigInteger.valueOf(b.toLong()), cc.toBigInteger()) ?: continue
+                if (roots.first.imaginary) return null
+                val surd = listOf(roots.first, roots.second).minByOrNull { it.value.subtract(x).abs() }!!
+                return ExactForm.Quadratic(surd)
+            }
+        }
+        return null
     }
 
     /** n = s²·r con r senza fattori quadrati. */

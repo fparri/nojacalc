@@ -86,13 +86,25 @@ object FractionText {
         return i
     }
 
-    fun find(text: CharSequence): List<Match> = FRACTION.findAll(text).map { m ->
-        val open = m.groups[1]
-        val close = m.groups[4]
-        // Parentesi tolte solo se racchiudono proprio la frazione.
-        val paired = open != null && close != null
-        val start = if (paired) m.range.first else m.groups[2]!!.range.first
-        val end = if (paired) m.range.last + 1 else m.groups[3]!!.range.last + 1
-        Match(start, end, m.groups[2]!!.value, m.groups[3]!!.value.trimEnd('.', ',', '\'', '’'))
-    }.toList()
+    /**
+     * Numeratore con più termini tra parentesi, come le radici razionalizzate e le soluzioni di 2° grado:
+     * (1 + √5)/2, (−1 + i√3)/2. Su due livelli le parentesi non servono.
+     */
+    private val COMPOUND = Regex("""\((−?[0-9.,'’\u00A0\u202F√πi]*[0-9π](?: [+−] [0-9.,'’\u00A0\u202F√πi]*[0-9π])+)\)/([0-9][0-9.,'’\u00A0\u202F]*)""")
+
+    fun find(text: CharSequence): List<Match> {
+        val compound = COMPOUND.findAll(text).map { m ->
+            Match(m.range.first, m.range.last + 1, m.groups[1]!!.value, m.groups[2]!!.value.trimEnd('.', ',', '\'', '’'))
+        }.toList()
+        val simple = FRACTION.findAll(text).map { m ->
+            val open = m.groups[1]
+            val close = m.groups[4]
+            // Parentesi tolte solo se racchiudono proprio la frazione.
+            val paired = open != null && close != null
+            val start = if (paired) m.range.first else m.groups[2]!!.range.first
+            val end = if (paired) m.range.last + 1 else m.groups[3]!!.range.last + 1
+            Match(start, end, m.groups[2]!!.value, m.groups[3]!!.value.trimEnd('.', ',', '\'', '’'))
+        }.filter { s -> compound.none { c -> s.start < c.end && c.start < s.end } }
+        return (compound + simple).sortedBy { it.start }
+    }
 }

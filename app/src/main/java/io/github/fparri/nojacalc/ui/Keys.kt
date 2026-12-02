@@ -149,10 +149,10 @@ class KeyFactory(private val context: Context) {
     )
 
     /** Spostamento tra i coefficienti e funzioni utili per scriverli. */
-    fun equationTools(): List<PadKey> = cellNavigation() + listOf(rootKey(inverse = false), rootKey(inverse = true), piKey())
+    fun equationTools(): List<PadKey> = cellNavigation() + listOf(sqrtKey(), squareKey(), piKey())
 
     /** Equazioni scritte per intero: potenze, radici e il menu MATH con le altre funzioni. */
-    fun freeEquationTools(): List<PadKey> = cellNavigation() + listOf(powerKey(), rootKey(inverse = false), mathKey())
+    fun freeEquationTools(): List<PadKey> = cellNavigation() + listOf(powerKey(), sqrtKey(), mathKey())
 
     /** Tastierino della schermata equazioni: AC svuota la cella, "=" risolve. */
     fun equationMain(decimalSeparator: Char): List<List<PadKey>> = listOf(
@@ -207,11 +207,8 @@ class KeyFactory(private val context: Context) {
         )
     }
 
-    private fun rootKey(inverse: Boolean) = if (inverse) {
-        fn("x²", CalcKey.Square, R.string.key_square)
-    } else {
-        fn("√", CalcKey.SquareRoot, R.string.key_sqrt)
-    }
+    private fun sqrtKey() = fn("√", CalcKey.SquareRoot, R.string.key_sqrt)
+    private fun squareKey() = fn("x²", CalcKey.Square, R.string.key_square)
 
     private fun powerKey() = fn("xʸ", CalcKey.Operator('^'), R.string.key_power)
     fun mathKey() = PadKey(s(R.string.math_short), PadAction.ShowMath, KeyStyle.Function, s(R.string.key_math))
@@ -225,7 +222,7 @@ class KeyFactory(private val context: Context) {
     // ------------------------------------------------------------ convertitore di unità
 
     /** Strumenti per scrivere il valore: potenze, radici, π e notazione scientifica. */
-    fun unitTools(): List<PadKey> = listOf(powerKey(), rootKey(inverse = true), rootKey(inverse = false), piKey(), exponentKey())
+    fun unitTools(): List<PadKey> = listOf(powerKey(), squareKey(), sqrtKey(), piKey(), exponentKey())
 
     /** Tastierino del convertitore: AC svuota il valore, "=" lo sostituisce con il risultato dell'espressione. */
     fun unitMain(decimalSeparator: Char): List<List<PadKey>> = equationMain(decimalSeparator).map { row ->
@@ -251,7 +248,7 @@ class KeyFactory(private val context: Context) {
     }
 
     /** Prima riga di strumenti: spostamento tra le caselle, potenza, radice, π. */
-    fun functionTools(): List<PadKey> = cellNavigation() + listOf(powerKey(), rootKey(inverse = false), piKey())
+    fun functionTools(): List<PadKey> = cellNavigation() + listOf(powerKey(), sqrtKey(), piKey())
 
     /** Seconda riga: funzioni più usate e il menu con tutte le altre. */
     fun functionTools2(): List<PadKey> = listOf(
@@ -280,9 +277,9 @@ class KeyFactory(private val context: Context) {
      * le altre si aprono con la maniglia. DEG/RAD è nella barra in alto.
      */
     fun scientificPortrait(inverse: Boolean, fractionKey: Boolean = false): List<List<PadKey>> = listOf(
-        trigKeys(inverse) + logKeys(inverse) + fn("√", CalcKey.SquareRoot, R.string.key_sqrt),
+        trigKeys(inverse) + logKeys(inverse) + sqrtKey(),
         listOf(
-            inverseKey(inverse), piKey(), eKey(), fn("x²", CalcKey.Square, R.string.key_square), powerKey(),
+            inverseKey(inverse), piKey(), eKey(), squareKey(), powerKey(),
             // Con il tasto ▫/▫ nel tastierino, % viene qui e x! va nel menu MATH.
             if (fractionKey) percentKey(KeyStyle.Function) else factorialKey(),
         ),
@@ -291,7 +288,7 @@ class KeyFactory(private val context: Context) {
 
     /** In orizzontale: 4 colonne × 5 righe, allineate al tastierino principale. */
     fun scientificLandscape(inverse: Boolean, fractionKey: Boolean = false): List<List<PadKey>> = listOf(
-        listOf(inverseKey(inverse), fn("√", CalcKey.SquareRoot, R.string.key_sqrt), fn("x²", CalcKey.Square, R.string.key_square), powerKey()),
+        listOf(inverseKey(inverse), sqrtKey(), squareKey(), powerKey()),
         trigKeys(inverse) + piKey(),
         logKeys(inverse) + eKey() + if (fractionKey) percentKey(KeyStyle.Function) else factorialKey(),
         listOf(mathKey(), separatorKey(), reciprocalKey(), nthRootKey()),

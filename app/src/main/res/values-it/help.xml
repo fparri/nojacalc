@@ -3,11 +3,11 @@
 <resources>
     <string-array name="help_calculator">
         <item>Display</item>
-        <item>Tocca l\'espressione per spostare il cursore e correggere in quel punto. Tocca la riga grigia sopra il risultato, o tieni premuto =, per modificare di nuovo il calcolo appena fatto. Tieni premuto il display per copiare il risultato.</item>
+        <item>Tocca l\'espressione per spostare il cursore e correggere in quel punto. Tocca la riga grigia sopra il risultato, o tieni premuto =, per modificare di nuovo il calcolo appena fatto. Tieni premuto il display per copiare il risultato o incollare un numero copiato: se ce ne sono più di uno, scegli tra quelli che compaiono in alto.</item>
         <item>Cancellare</item>
         <item>⌫ cancella il carattere prima del cursore. AC, o ⌫ tenuto premuto, cancella tutto.</item>
         <item>Frazioni e DEG/RAD</item>
-        <item>Con il chip Frazioni i risultati sono in forma esatta (3/4, 2√2, 3π/4) invece che decimali. DEG/RAD sceglie gradi o radianti.</item>
+        <item>Con il chip Frazioni i risultati sono in forma esatta (3/4, 2√2, (1 + √5)/2, 3π/4, 1/e) invece che decimali. DEG/RAD sceglie gradi o radianti.</item>
         <item>Funzioni scientifiche</item>
         <item>La freccia sotto la prima riga mostra tutte le funzioni (girando il telefono sono sempre visibili). INV passa alle inverse: sin⁻¹, cos⁻¹, tan⁻¹, eˣ, 10ˣ. ×10ⁿ scrive i numeri in notazione scientifica: 1,6 ×10ⁿ −19.</item>
         <item>Scrivere le frazioni</item>

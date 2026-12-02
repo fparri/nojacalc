@@ -139,6 +139,8 @@ object SpokenMath {
             val named = w.denominators[m.denominator].takeIf { m.numerator.all(Char::isDigit) }
             out.append(' ').append(
                 when {
+                    // Più termini sopra la linea: (1 + √5)/2 si legge con le parentesi.
+                    named == null && ' ' in m.numerator -> "(${m.numerator}) ${w.over} ${m.denominator}"
                     named == null -> "${m.numerator} ${w.over} ${m.denominator}"
                     m.numerator == "1" -> "${w.one} ${named.first}"
                     else -> "${m.numerator} ${named.second}"

@@ -10,7 +10,6 @@ import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
-import android.util.TypedValue
 import android.view.View
 import android.view.animation.DecelerateInterpolator
 import android.widget.Button
@@ -144,11 +143,9 @@ class KeyButton(context: Context) : View(context) {
     /** TalkBack lo annuncia come pulsante. */
     override fun getAccessibilityClassName(): CharSequence = Button::class.java.name
 
-    private fun sp(value: Float) =
-        TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, value, resources.displayMetrics)
+    private fun sp(value: Float) = context.spF(value)
 
-    private fun dp(value: Float) =
-        TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value, resources.displayMetrics)
+    private fun dp(value: Float) = context.dpF(value)
 
     private companion object {
         const val REST_CORNER = 0.5f

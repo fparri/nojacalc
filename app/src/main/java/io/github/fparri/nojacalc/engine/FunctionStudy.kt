@@ -430,14 +430,27 @@ object FunctionStudy {
         return found
     }
 
-    /** f″(x) con differenze centrali a 34 cifre (circa 15 cifre corrette); null dove non si può calcolare. */
+    /**
+     * f″(x) con differenze centrali ed estrapolazione di Richardson su h, h/2, h/4 (errore dell'ordine di h⁶):
+     * circa 22 cifre corrette, abbastanza per riconoscere i flessi esatti (x = √3, y = −5/9).
+     * Sotto il rumore di calcolo vale 0 (f″ di una retta). null dove non si può calcolare.
+     */
     private fun secondDerivative(f: UserFunction, x: BigDecimal): BigDecimal? {
-        val h = x.abs().max(BigDecimal.ONE).multiply(BigDecimal("1E-8"))
         val center = f.atOrNull(x) ?: return null
-        val plus = f.atOrNull(x.add(h, WORK)) ?: return null
-        val minus = f.atOrNull(x.subtract(h, WORK)) ?: return null
-        val value = plus.subtract(center.multiply(TWO), WORK).add(minus, WORK).divide(h.multiply(h, WORK), WORK)
-        return if (value.abs() < BigDecimal("1E-12")) BigDecimal.ZERO else value
+        fun d(h: BigDecimal): BigDecimal? {
+            val plus = f.atOrNull(x.add(h, WORK)) ?: return null
+            val minus = f.atOrNull(x.subtract(h, WORK)) ?: return null
+            return plus.subtract(center.multiply(TWO), WORK).add(minus, WORK).divide(h.multiply(h, WORK), WORK)
+        }
+        val h = x.abs().max(BigDecimal.ONE).multiply(BigDecimal("1E-4"))
+        val d1 = d(h) ?: return null
+        val d2 = d(h.divide(TWO)) ?: return null
+        val d3 = d(h.divide(BigDecimal(4))) ?: return null
+        val r1 = BigDecimal(4).multiply(d2).subtract(d1).divide(BigDecimal(3), WORK)
+        val r2 = BigDecimal(4).multiply(d3).subtract(d2).divide(BigDecimal(3), WORK)
+        val value = BigDecimal(16).multiply(r2).subtract(r1).divide(BigDecimal(15), WORK)
+        val noise = center.abs().max(BigDecimal.ONE).multiply(BigDecimal("1E-22"))
+        return if (value.abs() < noise) BigDecimal.ZERO else value
     }
 
     // -------------------------------------------------------------------- asintoti orizzontali e obliqui

@@ -34,6 +34,17 @@ class FractionTextTest {
     }
 
     @Test
+    fun compoundNumerators() {
+        assertEquals(listOf(Triple("(1 + √5)/2", "1 + √5", "2")), parts("x = (1 + √5)/2"))
+        assertEquals(listOf(Triple("(−1 + i√3)/2", "−1 + i√3", "2")), parts("(−1 + i√3)/2"))
+        assertEquals(
+            listOf(Triple("(1 − √5)/2", "1 − √5", "2"), Triple("3/4", "3", "4")),
+            parts("x < (1 − √5)/2 ∨ x > 3/4"),
+        )
+        assertEquals(listOf(Triple("(1 + √5)/2", "1 + √5", "2")), parts("(x − (1 + √5)/2)"))
+    }
+
+    @Test
     fun textWithoutFractions() {
         assertEquals(emptyList<Triple<String, String, String>>(), parts("0,75"))
         assertEquals(emptyList<Triple<String, String, String>>(), parts("2√2"))

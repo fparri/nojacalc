@@ -8,7 +8,6 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
-import android.util.TypedValue
 import android.view.GestureDetector
 import android.view.MotionEvent
 import android.view.ScaleGestureDetector
@@ -78,8 +77,8 @@ class GraphView(context: Context, private val palette: Palette) : View(context) 
     private var fitted = false
     private var traceX: Double? = null
 
-    private fun dp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics)
-    private fun sp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, v, resources.displayMetrics)
+    private fun dp(v: Float) = context.dpF(v)
+    private fun sp(v: Float) = context.spF(v)
 
     private val gridPaint = Paint().apply {
         color = withAlpha(palette.onBackgroundVariant, 40)

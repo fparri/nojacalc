@@ -274,6 +274,8 @@
     <string name="about_title">%1$s %2$s</string>
     <string name="about_text">© 2026 Fabio Parri\n\nSoftware libero con licenza GNU GPL versione 3: puoi usarlo, studiarlo, condividerlo e modificarlo.\n\nPrivacy: l\'app non raccoglie nessun dato e non ha accesso a Internet. Calcoli, cronologia e impostazioni restano sul telefono.\n\nNessuna libreria esterna: solo i componenti di sistema di Android.</string>
     <string name="copy">Copia</string>
+    <string name="paste">Incolla</string>
+    <string name="paste_nothing">Negli appunti non ci sono numeri</string>
     <string name="share">Condividi</string>
     <string name="delete">Elimina</string>
     <string name="edit_calculation">modificare il calcolo</string>
