@@ -8,7 +8,6 @@ import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.FrameLayout
-import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -20,7 +19,17 @@ import io.github.fparri.nojacalc.engine.Cancelled
 import io.github.fparri.nojacalc.engine.FactorText
 import io.github.fparri.nojacalc.engine.FreeEquation
 import io.github.fparri.nojacalc.engine.FreeSolution
+import io.github.fparri.nojacalc.engine.Circle
+import io.github.fparri.nojacalc.engine.Ellipse
+import io.github.fparri.nojacalc.engine.Hyperbola
+import io.github.fparri.nojacalc.engine.LineMeetsConic
+import io.github.fparri.nojacalc.engine.ResultFormatter
 import io.github.fparri.nojacalc.engine.LineThroughPoints
+import io.github.fparri.nojacalc.engine.ModeGroup
+import io.github.fparri.nojacalc.engine.Parabola
+import io.github.fparri.nojacalc.engine.Point
+import io.github.fparri.nojacalc.engine.StraightLine
+import io.github.fparri.nojacalc.engine.TwoLines
 import io.github.fparri.nojacalc.engine.Surd
 import io.github.fparri.nojacalc.engine.SurdText
 import io.github.fparri.nojacalc.engine.Surds
@@ -57,13 +66,17 @@ import java.math.BigInteger
 /**
  * Equazioni e sistemi, come la modalità EQN delle calcolatrici scientifiche: si sceglie il tipo
  * di problema, si scrivono i coefficienti nella tabella e "=" risolve. Ogni coefficiente può essere
- * un'espressione (1/3, √2, −π…). Solo View di sistema, nessuna libreria.
+ * un'espressione (1/3, √2, −π…). La stessa schermata, con le schede delle figure, è il Piano cartesiano
+ * ([GeometryActivity]). Solo View di sistema, nessuna libreria.
  */
-class EquationActivity : SheetActivity() {
+open class EquationActivity : SheetActivity() {
 
     override val helpSection = HelpSection.EQUATIONS
     override val prefsName = PREFS_NAME
     override val clipboardLabel = R.string.equations
+
+    /** Le schede della schermata: equazioni, oppure le figure del piano cartesiano. */
+    protected open val group: ModeGroup get() = ModeGroup.ALGEBRA
 
     private lateinit var sheet: EquationSheet
     private var asFraction = true
@@ -71,7 +84,6 @@ class EquationActivity : SheetActivity() {
     private lateinit var titleView: TextView
     private lateinit var fractionChip: Chip
     private var modeButtons: List<KeyButton> = emptyList()
-    private lateinit var modeScroll: HorizontalScrollView
     private lateinit var keypadHolder: FrameLayout
 
     /** Tastierino mostrato: con la x per le equazioni scritte per intero, senza per i coefficienti. */
@@ -212,28 +224,24 @@ class EquationActivity : SheetActivity() {
         showKeypad(mode == EquationMode.EQUATION)
 
         titleView.text = formula(mode)
-        modeButtons.zip(keys.equationModes(mode)).forEach { (button, key) ->
+        modeButtons.zip(keys.equationModes(mode, group)).forEach { (button, key) ->
             if (button.key != key) button.bind(key, palette)
         }
-        revealMode(mode)
         fractionChip.showFraction(asFraction)
 
         val outcome = sheet.outcome
-        val errorCell = (outcome as? EquationOutcome.Error)?.cell
+        val errorCell = (outcome as? EquationOutcome.Error)?.cell ?: (outcome as? EquationOutcome.NotAFigure)?.cell
         val expressions = sheet.expressions()
-        // Nelle disequazioni la seconda e la terza riga sono facoltative: vuote, non contano e restano in disparte.
-        val unusedRows = if (mode == EquationMode.INEQUALITY) {
-            (1 until mode.equations).filter { r -> expressions.subList(r * 3, r * 3 + 3).all { it.isEmpty() } }.toSet()
-        } else {
-            emptySet()
-        }
+        // Righe facoltative (disequazioni, punto P e retta s…): vuote, non contano e restano in disparte.
+        val unusedRows = (0 until mode.equations).filterNot(sheet::rowUsed).toSet()
         val rational = mode == EquationMode.RATIONAL
         cellViews.forEachIndexed { index, cell ->
             val expression = expressions[index]
-            val unused = index / mode.coefficients in unusedRows
+            val (row, column) = mode.position(index)
+            val unused = row in unusedRows
             val text = when {
                 unused -> ""
-                expression.isEmpty() -> "0"
+                expression.isEmpty() -> display.format(ResultFormatter.toInternal(mode.emptyValue(index)))
                 // Nelle equazioni scritte per intero la x si legge minuscola, come sul quaderno.
                 mode == EquationMode.EQUATION -> operatorSpans(display.format(expression).replace('X', 'x'), palette.symbol)
                 else -> display.format(expression)
@@ -246,13 +254,16 @@ class EquationActivity : SheetActivity() {
             cell.contentDescription = when (mode) {
                 EquationMode.RATIONAL -> getString(
                     R.string.rational_cell_description,
-                    getString(if (index < 3) R.string.rational_numerator else R.string.rational_denominator),
-                    RATIONAL_POWERS[index % 3],
+                    getString(if (row == 0) R.string.rational_numerator else R.string.rational_denominator),
+                    RATIONAL_POWERS[column],
                     text,
                 )
                 EquationMode.EQUATION -> getString(if (index == 0) R.string.equation_left else R.string.equation_right) + ": " + spoken(text)
-                EquationMode.LINE -> getString(R.string.line_cell_description, POINTS[index / 2], "xy"[index % 2].toString(), text)
-                else -> getString(R.string.cell_description, index / mode.coefficients + 1, LETTERS[index % mode.coefficients].toString(), text)
+                EquationMode.SEGMENT, EquationMode.STRAIGHT_LINE, EquationMode.PARABOLA, EquationMode.CIRCLE,
+                EquationMode.ELLIPSE, EquationMode.HYPERBOLA,
+                ->
+                    getString(R.string.named_cell_description, rowName(mode, row), headers(mode, row)[column], text)
+                else -> getString(R.string.cell_description, row + 1, LETTERS[column].toString(), text)
             }
         }
 
@@ -297,6 +308,12 @@ class EquationActivity : SheetActivity() {
         is EquationOutcome.Line -> describeLine(outcome)
         is EquationOutcome.Quadratic -> describeQuadratic(outcome.solution, outcome.exact)
         is EquationOutcome.Factored -> describeFactored(outcome)
+        is EquationOutcome.Straight -> describeStraight(outcome)
+        is EquationOutcome.ParabolaOutcome -> withExtras(describeParabola(outcome.parabola), outcome.extras)
+        is EquationOutcome.CircleOutcome -> withExtras(describeCircle(outcome), outcome.extras)
+        is EquationOutcome.EllipseOutcome -> withExtras(describeEllipse(outcome.ellipse), outcome.extras)
+        is EquationOutcome.HyperbolaOutcome -> withExtras(describeHyperbola(outcome.hyperbola), outcome.extras)
+        is EquationOutcome.NotAFigure -> Description(getString(notAFigure(sheet.mode, outcome.cell)), emptyList())
     }
 
     /**
@@ -424,23 +441,27 @@ class EquationActivity : SheetActivity() {
         }
     }
 
-    /** Retta per due punti: equazione esplicita e implicita, distanza AB e punto medio. */
+    /** Segmento AB: lunghezza, punto medio, retta AB in forma esplicita e implicita, asse del segmento. */
     private fun describeLine(outcome: EquationOutcome.Line): Description {
         val (x1, y1, x2, y2) = outcome.points
         val line = outcome.line ?: return Description(getString(R.string.line_same_points), emptyList())
-        val distance = LineThroughPoints.distance(x1, y1, x2, y2)
-        val (mx, my) = LineThroughPoints.midpoint(x1, y1, x2, y2)
+        val segment = outcome.segment ?: return Description(getString(R.string.line_same_points), emptyList())
         val lines = ArrayList<String>()
         val values = ArrayList<NamedValue>()
         var note: String? = null
+        lines += "AB = ${value(segment.length)}"
+        lines += "M = ${point(segment.midpoint)}"
+        values += NamedValue("AB = ${value(segment.length)}", segment.length)
+        values += NamedValue("xM = ${value(segment.midpoint.x)}", segment.midpoint.x)
+        values += NamedValue("yM = ${value(segment.midpoint.y)}", segment.midpoint.y)
         when (line) {
             is LineThroughPoints.Sloped -> {
-                lines += "y = " + linear(line.m, line.q)
+                lines += getString(R.string.segment_line, "y = " + linear(line.m, line.q))
                 values += NamedValue("m = ${value(line.m)}", line.m)
                 values += NamedValue("q = ${value(line.q)}", line.q)
             }
             is LineThroughPoints.Vertical -> {
-                lines += "x = ${value(line.x)}"
+                lines += getString(R.string.segment_line, "x = ${value(line.x)}")
                 note = getString(R.string.line_vertical)
             }
         }
@@ -448,12 +469,200 @@ class EquationActivity : SheetActivity() {
         LineThroughPoints.implicit(x1, y1, x2, y2)?.let { (a, b, c) ->
             if (line is LineThroughPoints.Sloped) lines += implicitText(a, b, c)
         }
-        lines += "AB = ${value(distance)}"
-        lines += "M = (${value(mx)}; ${value(my)})"
-        values += NamedValue("AB = ${value(distance)}", distance)
-        values += NamedValue("xM = ${value(mx)}", mx)
-        values += NamedValue("yM = ${value(my)}", my)
+        lines += getString(R.string.segment_bisector, lineText(segment.bisector))
         return Description(null, lines, note, values)
+    }
+
+    /** Retta r; con P: parallela e perpendicolare per P, distanza, piede e simmetrico; con s: posizione reciproca. */
+    private fun describeStraight(outcome: EquationOutcome.Straight): Description {
+        val r = outcome.r
+        val lines = ArrayList<String>()
+        val values = ArrayList<NamedValue>()
+        val notes = ArrayList<String>()
+        lines += "r: " + lineText(r)
+        val m = r.slope
+        val q = r.intercept
+        if (m != null && q != null) {
+            values += NamedValue("m = ${value(m)}", m)
+            values += NamedValue("q = ${value(q)}", q)
+        } else {
+            notes += getString(R.string.line_vertical)
+        }
+        r.xAxis?.let { lines += getString(R.string.cross_x_axis, point(it)) }
+        r.yAxis?.let { lines += getString(R.string.cross_y_axis, point(it)) }
+        val p = outcome.withPoint
+        if (p != null) {
+            if (p.onLine) {
+                notes += getString(R.string.point_on_line)
+            } else {
+                lines += getString(R.string.parallel_through_p, lineText(p.parallel))
+            }
+            lines += getString(R.string.perpendicular_through_p, lineText(p.perpendicular))
+            if (!p.onLine) {
+                lines += "d(P, r) = ${value(p.distance)}"
+                lines += "H = ${point(p.foot)}"
+                lines += "P′ = ${point(p.mirror)}"
+                values += NamedValue("d(P, r) = ${value(p.distance)}", p.distance)
+                notes += getString(R.string.foot_and_mirror)
+            }
+        }
+        when (val two = outcome.withLine) {
+            null -> Unit
+            TwoLines.Coincident -> lines += "r ≡ s"
+            is TwoLines.Parallel -> {
+                lines += "r ∥ s"
+                lines += "d(r, s) = ${value(two.distance)}"
+                values += NamedValue("d(r, s) = ${value(two.distance)}", two.distance)
+            }
+            is TwoLines.Incident -> {
+                if (two.perpendicular) lines += "r ⊥ s"
+                lines += "r ∩ s = ${point(two.point)}"
+                values += NamedValue("x = ${value(two.point.x)}", two.point.x)
+                values += NamedValue("y = ${value(two.point.y)}", two.point.y)
+            }
+        }
+        return Description(null, lines, notes.joinToString("\n").ifEmpty { null }, values)
+    }
+
+    /** Parabola: vertice, fuoco, asse, direttrice, intersezioni con gli assi e concavità. */
+    private fun describeParabola(p: Parabola): Description {
+        val lines = mutableListOf(
+            "V = ${point(p.vertex)}",
+            "F = ${point(p.focus)}",
+            getString(R.string.parabola_axis, "x = ${value(p.vertex.x)}"),
+            getString(R.string.parabola_directrix, "y = ${value(p.directrix)}"),
+        )
+        if (p.xAxis.isNotEmpty()) lines += getString(R.string.cross_x_axis, p.xAxis.joinToString("  ") { "(${value(it)}; 0)" })
+        lines += getString(R.string.cross_y_axis, "(0; ${value(p.yAxis)})")
+        val notes = listOfNotNull(
+            getString(if (p.opensUp) R.string.parabola_up else R.string.parabola_down),
+            if (p.xAxis.isEmpty()) getString(R.string.parabola_no_x_axis) else null,
+        )
+        val values = listOf(
+            NamedValue("xV = ${value(p.vertex.x)}", p.vertex.x),
+            NamedValue("yV = ${value(p.vertex.y)}", p.vertex.y),
+        ) + p.xAxis.map { NamedValue("x = ${value(it)}", it) }
+        return Description(null, lines, notes.joinToString("\n"), values)
+    }
+
+    /** Circonferenza: centro e raggio dall'equazione, l'equazione da centro e raggio. */
+    private fun describeCircle(outcome: EquationOutcome.CircleOutcome): Description {
+        val lines = ArrayList<String>()
+        val values = ArrayList<NamedValue>()
+        var message: String? = null
+        outcome.fromEquation?.let { c ->
+            val radius = c.radius
+            when {
+                radius != null -> {
+                    lines += "C = ${point(c.center)}"
+                    lines += "r = ${value(radius)}"
+                    values += NamedValue("xC = ${value(c.center.x)}", c.center.x)
+                    values += NamedValue("yC = ${value(c.center.y)}", c.center.y)
+                    values += NamedValue("r = ${value(radius)}", radius)
+                }
+                c.radiusSquared.signum() == 0 -> message = getString(R.string.circle_point, point(c.center))
+                else -> message = getString(R.string.circle_not_real, value(c.radiusSquared))
+            }
+        }
+        outcome.fromCenter?.let { lines += circleEquation(it) }
+        return Description(message, lines, null, values)
+    }
+
+    /** x² + y² + ax + by + c = 0, con i termini nulli tolti. */
+    private fun circleEquation(c: Circle): String {
+        val out = StringBuilder("x² + y²")
+        fun term(k: BigDecimal, letter: String) {
+            if (k.signum() == 0) return
+            val digits = if (letter.isNotEmpty() && k.abs().compareTo(BigDecimal.ONE) == 0) "" else value(k.abs())
+            out.append(if (k.signum() < 0) " − " else " + ").append(digits).append(letter)
+        }
+        term(c.a, "x")
+        term(c.b, "y")
+        term(c.c, "")
+        return "$out = 0"
+    }
+
+    /** y = mx + q, oppure x = k per una retta verticale. */
+    private fun lineText(line: StraightLine): String {
+        val m = line.slope ?: return "x = ${value(line.verticalX)}"
+        return "y = " + linear(m, line.intercept!!)
+    }
+
+    private fun point(p: Point) = "(${value(p.x)}; ${value(p.y)})"
+
+    /** Perché i dati non descrivono la figura: dipende dalla casella sbagliata. */
+    private fun notAFigure(mode: EquationMode, cell: Int): Int {
+        val row = mode.position(cell).first
+        return when {
+            rowLabels(mode)?.get(row) in listOf("r", "s") -> R.string.not_a_line
+            mode == EquationMode.PARABOLA -> R.string.not_a_parabola
+            mode == EquationMode.CIRCLE -> R.string.circle_radius_positive
+            mode == EquationMode.HYPERBOLA && cell == 2 -> R.string.hyperbola_zero
+            mode == EquationMode.ELLIPSE || mode == EquationMode.HYPERBOLA -> R.string.conic_positive
+            else -> R.string.not_a_line
+        }
+    }
+
+    /** Ellisse: semiassi, vertici, fuochi ed eccentricità. */
+    private fun describeEllipse(e: Ellipse): Description {
+        val lines = mutableListOf(
+            "a = ${value(e.a)}   b = ${value(e.b)}",
+            getString(R.string.conic_vertices, "(±${value(e.a)}; 0)  (0; ±${value(e.b)})"),
+        )
+        val note = if (e.isCircle) {
+            getString(R.string.ellipse_circle, value(e.a))
+        } else {
+            lines += getString(R.string.conic_foci, axisPair(e.c, e.fociOnX))
+            lines += "e = ${value(e.eccentricity)}"
+            null
+        }
+        val values = listOf(NamedValue("a = ${value(e.a)}", e.a), NamedValue("b = ${value(e.b)}", e.b), NamedValue("c = ${value(e.c)}", e.c))
+        return Description(null, lines, note, values)
+    }
+
+    /** Iperbole: semiassi, vertici, fuochi, asintoti ed eccentricità. */
+    private fun describeHyperbola(h: Hyperbola): Description {
+        val lines = listOf(
+            "a = ${value(h.a)}   b = ${value(h.b)}",
+            getString(R.string.conic_vertices, axisPair(if (h.fociOnX) h.a else h.b, h.fociOnX)),
+            getString(R.string.conic_foci, axisPair(h.c, h.fociOnX)),
+            getString(R.string.asymptotes, "y = ±" + (if (h.asymptote.compareTo(BigDecimal.ONE) == 0) "" else value(h.asymptote)) + "x"),
+            "e = ${value(h.eccentricity)}",
+        )
+        val values = listOf(NamedValue("a = ${value(h.a)}", h.a), NamedValue("b = ${value(h.b)}", h.b), NamedValue("c = ${value(h.c)}", h.c))
+        return Description(null, lines, if (h.equilateral) getString(R.string.hyperbola_equilateral) else null, values)
+    }
+
+    /** (±k; 0) sull'asse x, (0; ±k) sull'asse y. */
+    private fun axisPair(k: BigDecimal, onX: Boolean) = if (onX) "(±${value(k)}; 0)" else "(0; ±${value(k)})"
+
+    /** Aggiunge ai risultati di una conica la posizione della retta r e le tangenti da P. */
+    private fun withExtras(base: Description, extras: EquationOutcome.ConicExtras): Description {
+        val lines = base.lines.toMutableList()
+        val notes = listOfNotNull(base.note).toMutableList()
+        val values = base.values.toMutableList()
+        when (val l = extras.line) {
+            null -> Unit
+            is LineMeetsConic.Secant -> lines += getString(R.string.conic_secant, l.points.joinToString("  ") { point(it) })
+            is LineMeetsConic.Tangent -> lines += getString(R.string.conic_tangent, point(l.point))
+            LineMeetsConic.External -> lines += getString(R.string.conic_external)
+        }
+        val t = extras.tangents
+        when {
+            t == null -> Unit
+            t.onCurve -> lines += getString(R.string.tangent_at_p, lineText(t.lines.single().first))
+            t.lines.isEmpty() -> notes += getString(R.string.no_tangents)
+            else -> {
+                t.lines.forEachIndexed { i, (line, touch) ->
+                    val k = subscript(i + 1)
+                    lines += "t$k: ${lineText(line)}"
+                    lines += "T$k = ${point(touch)}"
+                    line.slope?.let { values += NamedValue("m$k = ${value(it)}", it) }
+                }
+                notes += getString(R.string.tangents_note)
+            }
+        }
+        return base.copy(lines = lines, note = notes.joinToString("\n").ifEmpty { null }, values = values)
     }
 
     /** mx + q scritto come a scuola: y = 2x − 1, y = −x, y = 3. */
@@ -576,20 +785,12 @@ class EquationActivity : SheetActivity() {
         EquationMode.RATIONAL -> getString(R.string.formula_rational, sheet.relation(EquationSheet.RATIONAL_RELATION).symbol)
         EquationMode.FACTOR -> getString(R.string.formula_factor)
         EquationMode.EQUATION -> getString(R.string.formula_equation)
-        EquationMode.LINE -> getString(R.string.formula_line)
-    }
-
-    /** Le modalità scorrono in orizzontale: quella scelta resta sempre visibile. */
-    private fun revealMode(mode: EquationMode) {
-        val button = modeButtons.getOrNull(keys.equationModes(mode).indexOfFirst { it.active }) ?: return
-        modeScroll.post {
-            val left = button.left - dp(12)
-            val right = button.right + dp(12) - modeScroll.width
-            when {
-                left < modeScroll.scrollX -> modeScroll.smoothScrollTo(left.coerceAtLeast(0), 0)
-                right > modeScroll.scrollX -> modeScroll.smoothScrollTo(right, 0)
-            }
-        }
+        EquationMode.SEGMENT -> getString(R.string.formula_segment)
+        EquationMode.STRAIGHT_LINE -> getString(R.string.formula_straight_line)
+        EquationMode.PARABOLA -> getString(R.string.formula_parabola)
+        EquationMode.CIRCLE -> getString(R.string.formula_circle)
+        EquationMode.ELLIPSE -> getString(R.string.formula_ellipse)
+        EquationMode.HYPERBOLA -> getString(R.string.formula_hyperbola)
     }
 
     // ---------------------------------------------------------------- layout
@@ -599,19 +800,30 @@ class EquationActivity : SheetActivity() {
         titleView = titleView()
         fractionChip = fractionChip()
         editor.addView(topBar(titleView, fractionChip), LinearLayout.LayoutParams(MATCH_PARENT, dp(56)))
-        val (modeRow, buttons) = pad.row(keys.equationModes(sheet.mode), dp(6), 14f, uniformText = true)
-        modeButtons = buttons
-        // Sette modalità: se lo schermo è stretto la fila scorre, con tasti larghi almeno MODE_MIN_WIDTH.
-        modeRow.minimumWidth = buttons.size * dp(MODE_MIN_WIDTH) + (buttons.size - 1) * dp(6)
-        modeScroll = HorizontalScrollView(this).apply {
-            isFillViewport = true
-            isHorizontalScrollBarEnabled = false
-            addView(modeRow, LinearLayout.LayoutParams(WRAP_CONTENT, MATCH_PARENT))
+        // Le schede tutte visibili: fino a quattro in una riga, altrimenti su due righe (4 + 3, 3 + 3),
+        // larghe uguali anche nell'ultima riga.
+        val buttons = ArrayList<KeyButton>()
+        val modes = keys.equationModes(sheet.mode, group)
+        val perRow = if (modes.size <= MAX_MODES_PER_ROW) modes.size else (modes.size + 1) / 2
+        modes.chunked(perRow).forEachIndexed { index, chunk ->
+            val (modeRow, rowButtons) = pad.row(chunk, dp(6), 14f, uniformText = true)
+            repeat(perRow - chunk.size) {
+                modeRow.addView(View(this), LinearLayout.LayoutParams(0, MATCH_PARENT, 1f).apply { marginStart = dp(6) })
+            }
+            buttons += rowButtons
+            editor.addView(modeRow, LinearLayout.LayoutParams(MATCH_PARENT, dp(40)).apply { topMargin = dp(if (index == 0) 4 else 6) })
         }
-        editor.addView(modeScroll, LinearLayout.LayoutParams(MATCH_PARENT, dp(40)).apply { topMargin = dp(4) })
+        modeButtons = buttons
+        // Tabella e risultati scorrono insieme: con le righe facoltative delle coniche non sempre ci stanno.
+        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         gridView = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        editor.addView(gridView, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(8) })
-        editor.addView(buildResults(), LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f).apply { topMargin = dp(12) })
+        content.addView(gridView, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+        content.addView(buildResults(), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(12) })
+        val scroll = ScrollView(this).apply {
+            isVerticalScrollBarEnabled = false
+            addView(content)
+        }
+        editor.addView(scroll, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f).apply { topMargin = dp(8) })
         keypadHolder = FrameLayout(this)
         return scaffold(editor, keypadHolder, EDITOR_WEIGHT)
     }
@@ -635,7 +847,7 @@ class EquationActivity : SheetActivity() {
     override fun characterKey(c: Char): CalcKey? =
         if (sheet.mode == EquationMode.EQUATION && (c == 'x' || c == 'X')) CalcKey.Variable('X') else super.characterKey(c)
 
-    private fun buildResults(): View {
+    private fun buildResults(): LinearLayout {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.END
@@ -654,7 +866,8 @@ class EquationActivity : SheetActivity() {
             gravity = Gravity.END
         }
         resultView = TextView(this).apply {
-            textSize = if (landscape) 20f else 24f
+            // Le figure danno molte righe (fino a dieci per la retta con P e s): testo un po' più piccolo.
+            textSize = (if (landscape) 20f else 24f) - (if (group == ModeGroup.GEOMETRY) 4f else 0f)
             gravity = Gravity.END
             setTextColor(palette.onBackground)
             setLineSpacing(dp(4).toFloat(), 1f)
@@ -670,30 +883,57 @@ class EquationActivity : SheetActivity() {
         box.addView(resultView, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(4) })
         box.addView(noteView, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(8) })
         resultsBox = box
-        return ScrollView(this).apply { addView(box) }
+        return box
+    }
+
+    /** Nome di ogni colonna della riga [row]: lettere della formula, potenze di x, x e y, centro e raggio. */
+    private fun headers(mode: EquationMode, row: Int): List<String> = when (mode) {
+        EquationMode.RATIONAL -> RATIONAL_POWERS
+        EquationMode.SEGMENT -> listOf("x", "y")
+        EquationMode.STRAIGHT_LINE -> if (row == 1) listOf("x", "y") else ABC
+        EquationMode.PARABOLA -> if (row == 2) listOf("x", "y") else ABC
+        EquationMode.CIRCLE -> when (row) {
+            1 -> listOf("xC", "yC", getString(R.string.radius))
+            3 -> listOf("x", "y")
+            else -> ABC
+        }
+        EquationMode.ELLIPSE, EquationMode.HYPERBOLA -> when (row) {
+            0 -> if (mode == EquationMode.ELLIPSE) listOf("a²", "b²") else listOf("a²", "b²", "±1")
+            1 -> ABC
+            else -> listOf("x", "y")
+        }
+        EquationMode.EQUATION -> listOf(getString(R.string.equation_left), getString(R.string.equation_right))
+        else -> LETTERS.take(mode.coefficients).map { it.toString() }
+    }
+
+    /** Nome della riga a sinistra, quando serve: N(x) e D(x), i punti A e B, r, P e s. */
+    private fun rowLabels(mode: EquationMode): List<String>? = when (mode) {
+        EquationMode.RATIONAL -> listOf("N(x)", "D(x)")
+        EquationMode.SEGMENT -> POINTS
+        EquationMode.STRAIGHT_LINE -> listOf("r", "P", "s")
+        // Coniche: la prima riga è la curva (senza nome), poi la retta r e il punto P; nella circonferenza C con il raggio.
+        EquationMode.PARABOLA, EquationMode.ELLIPSE, EquationMode.HYPERBOLA -> listOf("", "r", "P")
+        EquationMode.CIRCLE -> listOf("", "C", "r", "P")
+        else -> null
+    }
+
+    /** Nome della riga per TalkBack. */
+    private fun rowName(mode: EquationMode, row: Int): String = when {
+        mode == EquationMode.CIRCLE && row < 2 -> getString(if (row == 0) R.string.circle_equation_row else R.string.circle_center_row)
+        else -> rowLabels(mode)?.get(row)?.takeIf { it.isNotEmpty() } ?: getString(R.string.figure_row)
     }
 
     /**
-     * Tabella delle caselle: in alto il nome di ogni colonna (lettere della formula, potenze di x, x e y…),
-     * a sinistra il nome della riga quando serve (N(x) e D(x), i punti A e B), a destra il segno delle
-     * disequazioni. Le equazioni scritte per intero hanno i due membri separati da "=".
+     * Tabella delle caselle: sopra il nome di ogni colonna (ripetuto dove cambia, come per il punto P),
+     * a sinistra il nome della riga quando serve, a destra il segno delle disequazioni. Le equazioni scritte
+     * per intero hanno i due membri separati da "=".
      */
     private fun buildGrid(mode: EquationMode) {
         gridView.removeAllViews()
         val spacing = dp(6)
         val inequality = mode == EquationMode.INEQUALITY || mode == EquationMode.RATIONAL
         val free = mode == EquationMode.EQUATION
-        val rowLabels = when (mode) {
-            EquationMode.RATIONAL -> listOf("N(x)", "D(x)")
-            EquationMode.LINE -> POINTS
-            else -> null
-        }
-        val headers = when (mode) {
-            EquationMode.RATIONAL -> RATIONAL_POWERS
-            EquationMode.LINE -> listOf("x", "y")
-            EquationMode.EQUATION -> listOf(getString(R.string.equation_left), getString(R.string.equation_right))
-            else -> LETTERS.take(mode.coefficients).map { it.toString() }
-        }
+        val rowLabels = rowLabels(mode)
         fun label(text: String, italic: Boolean = true) = TextView(this).apply {
             this.text = text
             textSize = 15f
@@ -703,28 +943,42 @@ class EquationActivity : SheetActivity() {
             typeface = if (italic) Typeface.create("serif", Typeface.ITALIC) else Typeface.DEFAULT
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }
-        fun cellParams(c: Int) = LinearLayout.LayoutParams(0, MATCH_PARENT, 1f).apply { if (c > 0 || rowLabels != null) marginStart = spacing }
+        fun columnParams(c: Int, height: Int) =
+            LinearLayout.LayoutParams(0, height, 1f).apply { if (c > 0 || rowLabels != null) marginStart = spacing }
 
-        val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        if (rowLabels != null) header.addView(View(this), LinearLayout.LayoutParams(0, 1, LABEL_WEIGHT))
-        headers.forEachIndexed { c, text ->
-            if (free && c == 1) header.addView(View(this), LinearLayout.LayoutParams(0, 1, EQUALS_WEIGHT).apply { marginStart = spacing })
-            header.addView(label(text, italic = !free).apply { if (free) textSize = 13f }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { if (c > 0 || rowLabels != null) marginStart = spacing })
+        fun header(row: Int) {
+            val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            if (rowLabels != null) line.addView(View(this), LinearLayout.LayoutParams(0, 1, LABEL_WEIGHT))
+            val names = headers(mode, row)
+            for (c in 0 until mode.coefficients) {
+                if (free && c == 1) line.addView(View(this), LinearLayout.LayoutParams(0, 1, EQUALS_WEIGHT).apply { marginStart = spacing })
+                val name = names.getOrNull(c)
+                line.addView(
+                    if (name == null) View(this) else label(name, italic = !free).apply { if (free) textSize = 13f },
+                    columnParams(c, WRAP_CONTENT),
+                )
+            }
+            if (inequality) line.addView(View(this), LinearLayout.LayoutParams(0, 1, RELATION_WEIGHT).apply { marginStart = spacing })
+            gridView.addView(line, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { if (row > 0) topMargin = spacing })
         }
-        if (inequality) header.addView(View(this), LinearLayout.LayoutParams(0, 1, RELATION_WEIGHT).apply { marginStart = spacing })
-        gridView.addView(header, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
 
         val cellHeight = dp(if (landscape) 38 else if (free) 52 else 44)
         val cells = ArrayList<TextView>(mode.cellCount)
         val relations = ArrayList<TextView>()
         for (r in 0 until mode.equations) {
+            if (r == 0 || headers(mode, r) != headers(mode, r - 1)) header(r)
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             rowLabels?.let { row.addView(label(it[r]), LinearLayout.LayoutParams(0, MATCH_PARENT, LABEL_WEIGHT)) }
             for (c in 0 until mode.coefficients) {
                 if (free && c == 1) {
                     row.addView(label("=", italic = false).apply { textSize = 22f }, LinearLayout.LayoutParams(0, MATCH_PARENT, EQUALS_WEIGHT).apply { marginStart = spacing })
                 }
-                val index = r * mode.coefficients + c
+                if (c >= mode.rowSizes[r]) {
+                    // Riga più corta (il punto P): le caselle restano allineate alle colonne di sopra.
+                    row.addView(View(this), columnParams(c, MATCH_PARENT))
+                    continue
+                }
+                val index = mode.rowStart(r) + c
                 val cell = TextView(this).apply {
                     gravity = Gravity.CENTER
                     maxLines = 1
@@ -738,7 +992,7 @@ class EquationActivity : SheetActivity() {
                     }
                 }
                 cells += cell
-                row.addView(cell, cellParams(c))
+                row.addView(cell, columnParams(c, MATCH_PARENT))
             }
             if (mode == EquationMode.RATIONAL && r > 0) {
                 // Un solo segno per la fratta: sulla riga del denominatore resta lo spazio vuoto.
@@ -771,7 +1025,8 @@ class EquationActivity : SheetActivity() {
 
     /** I coefficienti restano salvati anche chiudendo la schermata, come sulle calcolatrici. */
     private fun restoreSheet(): EquationSheet {
-        val json = prefs.getString(PREF_SHEET, null) ?: return EquationSheet(EquationMode.EQUATION)
+        val first = EquationMode.entries.first { it.group == group }
+        val json = prefs.getString(PREF_SHEET, null) ?: return EquationSheet(first)
         return runCatching {
             val saved = JSONObject(json)
             val savedCells = saved.getJSONObject("cells")
@@ -783,9 +1038,9 @@ class EquationActivity : SheetActivity() {
             val relations = List(savedRelations.length()) { i ->
                 Relation.entries.firstOrNull { it.name == savedRelations.optString(i) } ?: Relation.GREATER
             }
-            val mode = EquationMode.entries.firstOrNull { it.name == saved.getString("mode") } ?: EquationMode.EQUATION
+            val mode = EquationMode.entries.firstOrNull { it.name == saved.getString("mode") && it.group == group } ?: first
             EquationSheet(mode, cells, relations)
-        }.getOrElse { EquationSheet(EquationMode.EQUATION) }
+        }.getOrElse { EquationSheet(first) }
     }
 
     private fun saveSheet() {
@@ -808,9 +1063,10 @@ class EquationActivity : SheetActivity() {
         const val PREF_FRACTION = "fractions"
         const val KEY_SELECTED = "selected"
         const val LETTERS = "abcde"
-        const val MODE_MIN_WIDTH = 64
+        const val MAX_MODES_PER_ROW = 4
         val RATIONAL_POWERS = listOf("x²", "x", "1")
         val POINTS = listOf("A", "B")
+        val ABC = listOf("a", "b", "c")
         const val LABEL_WEIGHT = 0.55f
         const val SUBSCRIPTS = "₀₁₂₃₄₅₆₇₈₉"
         const val EQUALS_WEIGHT = 0.22f
@@ -820,4 +1076,12 @@ class EquationActivity : SheetActivity() {
         /** In verticale la parte con tabella e risultati è un po' più alta della tastiera. */
         const val EDITOR_WEIGHT = 1.15f
     }
+}
+
+/** Piano cartesiano: le figure (segmento, retta, parabola, circonferenza) con le stesse caselle delle equazioni. */
+class GeometryActivity : EquationActivity() {
+    override val group: ModeGroup get() = ModeGroup.GEOMETRY
+    override val helpSection = HelpSection.GEOMETRY
+    override val prefsName = "geometry"
+    override val clipboardLabel = R.string.geometry
 }

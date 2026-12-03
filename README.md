@@ -5,7 +5,8 @@ Nessuna libreria esterna: solo i componenti di sistema di Android.
 
 Una calcolatrice scientifica per Android, leggera e senza pubblicità, pensata per la matematica di scuola,
 dalle medie alla maturità: frazioni e numeri periodici, fattori primi, equazioni, disequazioni e sistemi,
-polinomi, retta, funzioni e grafici, limiti, derivate e integrali.
+polinomi, piano cartesiano (segmento, retta, parabola, circonferenza, ellisse, iperbole), funzioni e grafici, limiti, derivate
+e integrali.
 Non chiede nessun permesso e non si collega a Internet: i tuoi calcoli restano sul telefono.
 
 Funziona su **Android 8.0 o successivo**, su telefoni, tablet e Chromebook.
@@ -50,7 +51,10 @@ Funziona su **Android 8.0 o successivo**, su telefoni, tablet e Chromebook.
   derivata in un punto, integrale definito, zeri e punti d'intersezione in un intervallo, **limiti** (da
   destra, da sinistra, a ±∞) e lo **studio di
   funzione** (dominio, simmetrie, segno, crescenza, massimi e minimi, concavità e flessi, asintoti).
-- **Retta per due punti:** equazione esplicita e implicita, distanza e punto medio.
+- **Piano cartesiano:** segmento (lunghezza, punto medio, asse), retta (con un punto e una seconda retta:
+  parallela e perpendicolare per un punto, distanza, posizione reciproca, intersezione), parabola (vertice,
+  fuoco, asse, direttrice), circonferenza (centro e raggio, oppure l'equazione), ellisse e iperbole; per le
+  coniche anche retta secante, tangente o esterna e le tangenti da un punto.
 - **Cursori dei parametri:** nel grafico, se f o g usano A, B, C o D, un cursore per ciascuno li fa variare
   e il grafico si muove insieme.
 - **Convertitore di unità** per lunghezza, area (con ettari, are e centiare), volume e capacità, massa,
@@ -215,7 +219,7 @@ Non tutto però è un calcolo diretto: alcune parti usano metodi numerici, con u
 
 | Dove | Come | Precisione |
 |---|---|---|
-| Calcolatrice, equazioni di 2° grado, sistemi, disequazioni, retta | calcolo diretto | 34 cifre |
+| Calcolatrice, equazioni di 2° grado, sistemi, disequazioni, piano cartesiano | calcolo diretto | 34 cifre |
 | Scomposizione dei polinomi, fattori primi, numeri periodici | calcolo esatto con numeri interi | esatta |
 | Equazioni scritte per intero | ricerca degli zeri tra −10⁶ e 10⁶, poi raffinamento | 34 cifre per ogni soluzione trovata; fuori da quell'intervallo non si cerca |
 | Zeri e intersezioni | ricerca su 1000 punti, poi raffinamento | 34 cifre per ogni zero trovato; in rari casi due zeri vicinissimi tra loro possono sfuggire |
@@ -244,8 +248,7 @@ e scegli **Equazioni**.
 
 1. Scegli il tipo di problema: **Equaz.** per un'equazione scritta per intero, equazione di **2° grado**,
    sistema **2×2** o **3×3**, **Diseq.** e **Fratta** per le disequazioni, **Scomp.** per scomporre un
-   polinomio, **Retta** per la retta per due punti (vedi sotto). Sui telefoni stretti la fila dei tipi scorre
-   di lato.
+   polinomio. I tipi sono su due righe, tutti visibili.
    In alto vedi la forma dell'equazione (per esempio `ax + by = c`) e le lettere sopra la tabella
    ti dicono dove va ogni coefficiente.
 2. Scrivi i coefficienti. Tocca una casella per selezionarla, oppure passa alla precedente o alla
@@ -287,17 +290,39 @@ secondo (vuoto vale 0). Premi **=**. Non serve portare l'equazione in forma norm
   sono in gradi.
 - Per seno, coseno, logaritmi e le altre funzioni usa **MATH**.
 
-### Retta per due punti
+## Piano cartesiano
 
-Con **Retta** scrivi le coordinate di A (prima riga) e B (seconda riga) e premi **=**:
+Tocca l'icona degli **strumenti** in alto → **Piano cartesiano**, oppure tieni premuta l'icona dell'app e scegli
+**Piano**. C'è una scheda per figura; le caselle funzionano come nelle equazioni e **=** calcola.
 
-| A, B | Risultati |
+| Scheda | Cosa scrivi | Cosa ottieni |
+|---|---|---|
+| **Segmento** | A e B | lunghezza AB, punto medio M, retta AB (esplicita e implicita), asse del segmento |
+| **Retta** | r: ax + by + c = 0; facoltativi il punto P e la retta s | pendenza e intersezioni con gli assi; con P: parallela e perpendicolare per P, distanza d(P, r), piede H e simmetrico P′; con s: r ∥ s (con la distanza), r ⊥ s, r ≡ s e l'intersezione |
+| **Parabola** | y = ax² + bx + c | vertice V, fuoco F, asse, direttrice, intersezioni con gli assi, concavità |
+| **Circonf.** | x² + y² + ax + by + c = 0, oppure centro e raggio | centro C e raggio r, oppure l'equazione |
+| **Ellisse** | a² e b² di x²/a² + y²/b² = 1 | semiassi, vertici, fuochi, eccentricità |
+| **Iperbole** | a², b² e ±1 di x²/a² − y²/b² = ±1 | semiassi, vertici, fuochi, asintoti, eccentricità |
+
+Nelle quattro coniche ci sono due righe facoltative: la **retta r** (ax + by + c = 0), per sapere se è
+secante, tangente o esterna e i punti in comune, e il **punto P**, per la tangente in P se P sta sulla curva
+oppure le tangenti da P (t₁, t₂) con i punti di tangenza (T₁, T₂). La parabola o la circonferenza per tre punti
+si trovano con il sistema 3×3 delle Equazioni (la guida "?" mostra come scriverlo).
+
+Esempi:
+
+| Dati | Risultati |
 |---|---|
-| A(1; 3), B(3; 7) | y = 2x + 1, 2x − y + 1 = 0, AB = 2√5, M = (2; 5) |
-| A(2; 1), B(2; 5) | x = 2 (retta verticale: la pendenza non esiste), AB = 4, M = (2; 3) |
+| Segmento A(1; 3), B(3; 7) | AB = 2√5, M = (2; 5), y = 2x + 1, asse: y = −½x + 6 |
+| Retta x − 2y + 3 = 0, P(1; 0) | parallela y = ½x − ½, perpendicolare y = −2x + 2, d(P, r) = 4√5/5, H = (1/5; 8/5), P′ = (−3/5; 16/5) |
+| Parabola y = x² − 4x + 3 | V = (2; −1), F = (2; −3/4), asse x = 2, direttrice y = −5/4, ∩ asse x: (1; 0) e (3; 0) |
+| Circonferenza x² + y² − 4x + 6y − 3 = 0 | C = (2; −3), r = 4 |
+| Parabola y = x² e P(0; −1) | t₁: y = −2x − 1, T₁ = (−1; 1); t₂: y = 2x − 1, T₂ = (1; 1) |
+| Ellisse x²/25 + y²/9 = 1 | a = 5, b = 3, vertici (±5; 0) (0; ±3), fuochi (±4; 0), e = 4/5 |
+| Iperbole x²/9 − y²/16 = 1 | vertici (±3; 0), fuochi (±5; 0), asintoti y = ±4/3 x, e = 5/3 |
 
-La forma implicita ha coefficienti interi quando le coordinate sono razionali. Tocca i risultati per salvare
-m, q, la distanza o le coordinate del punto medio in una variabile.
+Una retta s si scrive come r: per y = 2x − 1 i coefficienti sono a = 2, b = −1, c = −1. Le righe di P e s
+restano in grigio finché sono vuote e non contano. Tocca i risultati per salvarne uno in una variabile.
 
 ### Disequazioni
 

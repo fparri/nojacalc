@@ -255,11 +255,9 @@
     <string name="equation_range">Cercate tra −%1$s e %1$s</string>
     <string name="equation_truncated">Più di %1$d soluzioni: si vedono le più vicine a 0</string>
     <string name="mode_line">Retta</string>
-    <string name="mode_line_description">Retta per due punti</string>
-    <string name="formula_line">Retta per A e B</string>
+    <string name="mode_line_description">Retta ax + by + c = 0, con un punto P e una seconda retta s facoltativi</string>
     <string name="line_same_points">A e B coincidono: per un punto passano infinite rette</string>
     <string name="line_vertical">Retta verticale: la pendenza non esiste</string>
-    <string name="line_cell_description">Punto %1$s, %2$s: %3$s</string>
     <string name="equation_solving">Cerco le soluzioni…</string>
     <string name="factor_real">In ℝ: %1$s</string>
     <string name="parameter_slider">Parametro %1$s</string>
@@ -314,4 +312,53 @@
     <string name="copied_label">Copiati:</string>
     <string name="copied_insert">Inserisci %1$s</string>
     <string name="copied_offered">Numeri copiati: %1$s</string>
+    <!-- Piano cartesiano -->
+    <string name="geometry">Piano cartesiano</string>
+    <string name="shortcut_geometry_short">Piano</string>
+    <string name="mode_segment">Segmento</string>
+    <string name="mode_segment_description">Segmento AB: lunghezza, punto medio, retta AB e asse</string>
+    <string name="mode_parabola">Parabola</string>
+    <string name="mode_parabola_description">Parabola y = ax² + bx + c: vertice, fuoco, asse e direttrice</string>
+    <string name="mode_circle">Circonf.</string>
+    <string name="mode_circle_description">Circonferenza: centro e raggio dall\'equazione, o l\'equazione da centro e raggio</string>
+    <string name="formula_segment">Segmento AB</string>
+    <string name="segment_line">retta AB: %1$s</string>
+    <string name="segment_bisector">asse: %1$s</string>
+    <string name="cross_x_axis">∩ asse x: %1$s</string>
+    <string name="cross_y_axis">∩ asse y: %1$s</string>
+    <string name="point_on_line">P appartiene a r</string>
+    <string name="parallel_through_p">parallela per P: %1$s</string>
+    <string name="perpendicular_through_p">perpendicolare per P: %1$s</string>
+    <string name="foot_and_mirror">H: piede della perpendicolare; P′: simmetrico di P rispetto a r</string>
+    <string name="parabola_axis">asse: %1$s</string>
+    <string name="parabola_directrix">direttrice: %1$s</string>
+    <string name="parabola_up">Concavità verso l\'alto (a &gt; 0)</string>
+    <string name="parabola_down">Concavità verso il basso (a &lt; 0)</string>
+    <string name="parabola_no_x_axis">Non interseca l\'asse x</string>
+    <string name="circle_point">r = 0: è solo il punto C = %1$s</string>
+    <string name="circle_not_real">Non è una circonferenza reale: r² = %1$s &lt; 0</string>
+    <string name="circle_equation_row">Equazione</string>
+    <string name="circle_center_row">Centro e raggio</string>
+    <string name="not_a_line">a e b non possono essere entrambi 0: non è una retta</string>
+    <string name="not_a_parabola">Con a = 0 non è una parabola</string>
+    <string name="circle_radius_positive">Il raggio deve essere positivo</string>
+    <string name="radius">raggio</string>
+    <string name="figure_row">Curva</string>
+    <string name="mode_ellipse">Ellisse</string>
+    <string name="mode_ellipse_description">Ellisse x²/a² + y²/b² = 1: semiassi, vertici, fuochi, eccentricità</string>
+    <string name="mode_hyperbola">Iperbole</string>
+    <string name="mode_hyperbola_description">Iperbole x²/a² − y²/b² = ±1: vertici, fuochi, asintoti, eccentricità</string>
+    <string name="conic_vertices">vertici: %1$s</string>
+    <string name="conic_foci">fuochi: %1$s</string>
+    <string name="asymptotes">asintoti: %1$s</string>
+    <string name="ellipse_circle">a = b: è una circonferenza di raggio %1$s</string>
+    <string name="hyperbola_equilateral">a = b: iperbole equilatera</string>
+    <string name="conic_positive">a² e b² devono essere positivi</string>
+    <string name="hyperbola_zero">Il secondo membro non può essere 0</string>
+    <string name="conic_secant">r secante: %1$s</string>
+    <string name="conic_tangent">r tangente in %1$s</string>
+    <string name="conic_external">r esterna</string>
+    <string name="tangent_at_p">tangente in P: %1$s</string>
+    <string name="tangents_note">t₁, t₂: tangenti da P; T₁, T₂: punti di tangenza</string>
+    <string name="no_tangents">P è interno: nessuna tangente</string>
 </resources>

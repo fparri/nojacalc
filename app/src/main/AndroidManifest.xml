@@ -71,6 +71,11 @@
             android:label="@string/equations" />
 
         <activity
+            android:name=".GeometryActivity"
+            android:exported="false"
+            android:label="@string/geometry" />
+
+        <activity
             android:name=".FunctionActivity"
             android:exported="false"
             android:label="@string/functions" />

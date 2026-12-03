@@ -5,6 +5,7 @@ import io.github.fparri.nojacalc.R
 import io.github.fparri.nojacalc.engine.CalcKey
 import io.github.fparri.nojacalc.engine.EquationMode
 import io.github.fparri.nojacalc.engine.FunctionTab
+import io.github.fparri.nojacalc.engine.ModeGroup
 
 /** Azioni dei tasti: input per l'editor oppure comandi dell'interfaccia. */
 sealed interface PadAction {
@@ -124,7 +125,8 @@ class KeyFactory(private val context: Context) {
 
     fun backKey() = PadKey("", PadAction.Back, KeyStyle.Function, s(R.string.back), icon = R.drawable.ic_arrow_back)
 
-    fun equationModes(current: EquationMode): List<PadKey> = listOf(
+    /** Le schede di una schermata a caselle: le equazioni o le figure del piano cartesiano. */
+    fun equationModes(current: EquationMode, group: ModeGroup): List<PadKey> = listOf(
         Triple(EquationMode.EQUATION, R.string.mode_equation, R.string.mode_equation_description),
         Triple(EquationMode.QUADRATIC, R.string.mode_quadratic, R.string.mode_quadratic_description),
         Triple(EquationMode.SYSTEM_2, R.string.mode_system_2, R.string.mode_system_2_description),
@@ -132,8 +134,13 @@ class KeyFactory(private val context: Context) {
         Triple(EquationMode.INEQUALITY, R.string.mode_inequality, R.string.mode_inequality_description),
         Triple(EquationMode.RATIONAL, R.string.mode_rational, R.string.mode_rational_description),
         Triple(EquationMode.FACTOR, R.string.mode_factor, R.string.mode_factor_description),
-        Triple(EquationMode.LINE, R.string.mode_line, R.string.mode_line_description),
-    ).map { (mode, label, description) ->
+        Triple(EquationMode.SEGMENT, R.string.mode_segment, R.string.mode_segment_description),
+        Triple(EquationMode.STRAIGHT_LINE, R.string.mode_line, R.string.mode_line_description),
+        Triple(EquationMode.PARABOLA, R.string.mode_parabola, R.string.mode_parabola_description),
+        Triple(EquationMode.CIRCLE, R.string.mode_circle, R.string.mode_circle_description),
+        Triple(EquationMode.ELLIPSE, R.string.mode_ellipse, R.string.mode_ellipse_description),
+        Triple(EquationMode.HYPERBOLA, R.string.mode_hyperbola, R.string.mode_hyperbola_description),
+    ).filter { it.first.group == group }.map { (mode, label, description) ->
         PadKey(s(label), PadAction.SetEquationMode(mode), KeyStyle.Toggle, s(description), active = mode == current)
     }
 

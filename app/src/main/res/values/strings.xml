@@ -272,11 +272,9 @@
     <string name="equation_range">Searched between −%1$s and %1$s</string>
     <string name="equation_truncated">More than %1$d solutions: the ones closest to 0 are shown</string>
     <string name="mode_line">Line</string>
-    <string name="mode_line_description">Line through two points</string>
-    <string name="formula_line">Line through A and B</string>
+    <string name="mode_line_description">Line ax + by + c = 0, with an optional point P and a second line s</string>
     <string name="line_same_points">A and B are the same point: infinitely many lines pass through it</string>
     <string name="line_vertical">Vertical line: the slope does not exist</string>
-    <string name="line_cell_description">Point %1$s, %2$s: %3$s</string>
     <string name="equation_solving">Looking for the solutions…</string>
     <string name="factor_real">Over ℝ: %1$s</string>
     <string name="parameter_slider">Parameter %1$s</string>
@@ -331,4 +329,59 @@
     <string name="copied_label">Copied:</string>
     <string name="copied_insert">Insert %1$s</string>
     <string name="copied_offered">Copied numbers: %1$s</string>
+    <!-- Piano cartesiano -->
+    <string name="geometry">Cartesian plane</string>
+    <string name="shortcut_geometry_short">Plane</string>
+    <string name="mode_segment">Segment</string>
+    <string name="mode_segment_description">Segment AB: length, midpoint, line AB and perpendicular bisector</string>
+    <string name="mode_parabola">Parabola</string>
+    <string name="mode_parabola_description">Parabola y = ax² + bx + c: vertex, focus, axis and directrix</string>
+    <string name="mode_circle">Circle</string>
+    <string name="mode_circle_description">Circle: centre and radius from the equation, or the equation from centre and radius</string>
+    <string name="formula_segment">Segment AB</string>
+    <string name="segment_line">line AB: %1$s</string>
+    <string name="segment_bisector">bisector: %1$s</string>
+    <string name="cross_x_axis">∩ x-axis: %1$s</string>
+    <string name="cross_y_axis">∩ y-axis: %1$s</string>
+    <string name="point_on_line">P lies on r</string>
+    <string name="parallel_through_p">parallel through P: %1$s</string>
+    <string name="perpendicular_through_p">perpendicular through P: %1$s</string>
+    <string name="foot_and_mirror">H: foot of the perpendicular; P′: reflection of P in r</string>
+    <string name="parabola_axis">axis: %1$s</string>
+    <string name="parabola_directrix">directrix: %1$s</string>
+    <string name="parabola_up">Opens upwards (a &gt; 0)</string>
+    <string name="parabola_down">Opens downwards (a &lt; 0)</string>
+    <string name="parabola_no_x_axis">Does not cross the x-axis</string>
+    <string name="circle_point">r = 0: only the point C = %1$s</string>
+    <string name="circle_not_real">Not a real circle: r² = %1$s &lt; 0</string>
+    <string name="circle_equation_row">Equation</string>
+    <string name="circle_center_row">Centre and radius</string>
+    <string name="not_a_line">a and b cannot both be 0: this is not a line</string>
+    <string name="not_a_parabola">With a = 0 this is not a parabola</string>
+    <string name="circle_radius_positive">The radius must be positive</string>
+    <string name="formula_straight_line" translatable="false">r: ax + by + c = 0</string>
+    <string name="formula_parabola" translatable="false">y = ax² + bx + c</string>
+    <string name="formula_circle" translatable="false">x² + y² + ax + by + c = 0</string>
+    <string name="named_cell_description" translatable="false">%1$s, %2$s: %3$s</string>
+    <string name="radius">radius</string>
+    <string name="figure_row">Curve</string>
+    <string name="mode_ellipse">Ellipse</string>
+    <string name="mode_ellipse_description">Ellipse x²/a² + y²/b² = 1: semi-axes, vertices, foci, eccentricity</string>
+    <string name="mode_hyperbola">Hyperbola</string>
+    <string name="mode_hyperbola_description">Hyperbola x²/a² − y²/b² = ±1: vertices, foci, asymptotes, eccentricity</string>
+    <string name="conic_vertices">vertices: %1$s</string>
+    <string name="conic_foci">foci: %1$s</string>
+    <string name="asymptotes">asymptotes: %1$s</string>
+    <string name="ellipse_circle">a = b: it is a circle of radius %1$s</string>
+    <string name="hyperbola_equilateral">a = b: rectangular hyperbola</string>
+    <string name="conic_positive">a² and b² must be positive</string>
+    <string name="hyperbola_zero">The right-hand side cannot be 0</string>
+    <string name="conic_secant">r secant: %1$s</string>
+    <string name="conic_tangent">r tangent at %1$s</string>
+    <string name="conic_external">r misses the curve</string>
+    <string name="tangent_at_p">tangent at P: %1$s</string>
+    <string name="tangents_note">t₁, t₂: tangents from P; T₁, T₂: points of tangency</string>
+    <string name="no_tangents">P is inside: no tangents</string>
+    <string name="formula_ellipse" translatable="false">x²/a² + y²/b² = 1</string>
+    <string name="formula_hyperbola" translatable="false">x²/a² − y²/b² = ±1</string>
 </resources>

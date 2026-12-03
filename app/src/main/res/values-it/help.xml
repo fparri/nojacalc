@@ -21,7 +21,7 @@
         <item>Cronologia</item>
         <item>L\'icona con l\'orologio apre i calcoli fatti, divisi per giorno. Tocca l\'espressione per modificarla e il risultato per inserirlo. Tieni premuto per Copia, Condividi o Elimina; trascina una voce verso sinistra per eliminarla.</item>
         <item>Strumenti e menu</item>
-        <item>I nove quadratini aprono Equazioni e sistemi, Funzioni e grafici e il convertitore di Unità. Nel menu ⋮: variabili, formato dei numeri (normale, decimali fissi, notazione scientifica, cifre significative), scrittura delle frazioni, colori, schermo sempre acceso e informazioni.</item>
+        <item>I nove quadratini aprono Equazioni e sistemi, Piano cartesiano, Funzioni e grafici e il convertitore di Unità. Nel menu ⋮: variabili, formato dei numeri (normale, decimali fissi, notazione scientifica, cifre significative), scrittura delle frazioni, colori, schermo sempre acceso e informazioni.</item>
     </string-array>
     <string-array name="help_equations">
         <item>Caselle</item>
@@ -38,12 +38,30 @@
         <item>N(x)/D(x) &gt; 0, con numeratore e denominatore al massimo di secondo grado. Sopra le soluzioni compare la condizione di esistenza.</item>
         <item>Scomp.</item>
         <item>Polinomi fino al quarto grado: lascia vuoti i gradi che non servono. Raccoglimenti, Ruffini e trinomi; sotto, le radici razionali e la scomposizione in ℝ.</item>
-        <item>Retta</item>
-        <item>Scrivi le coordinate di A e B: retta in forma esplicita e implicita, distanza AB e punto medio.</item>
         <item>Proporzioni e problemi</item>
         <item>Con Equaz. una proporzione si scrive come uguaglianza di frazioni: 3 : 4 = x : 12 diventa 3/4 = x/12 e dà x = 9; 5 : x = 15 : 6 diventa 5/x = 15/6 e dà x = 2. Un problema si scrive come sul quaderno: «il doppio di un numero aumentato di 3 è 11» è 2x + 3 = 11, quindi x = 4.</item>
         <item>Risultati</item>
         <item>Tocca i risultati per salvarne uno in una variabile; tieni premuto per copiarli. Il chip Frazioni passa dalla forma esatta ai decimali.</item>
+    </string-array>
+    <string-array name="help_geometry">
+        <item>Caselle</item>
+        <item>Come nelle equazioni: tocca una casella o spostati con ◀ ▶, il primo numero che scrivi sostituisce quello evidenziato, una casella vuota vale 0. Vanno bene frazioni ed espressioni (1/2, √3). = calcola.</item>
+        <item>Segmento</item>
+        <item>Scrivi le coordinate di A e B: lunghezza AB, punto medio M, retta AB in forma esplicita e implicita, asse del segmento (la perpendicolare ad AB nel punto medio).</item>
+        <item>Retta</item>
+        <item>Scrivi r come ax + by + c = 0 (per y = 2x − 1: a = 2, b = −1, c = −1): pendenza e intersezioni con gli assi. Se scrivi anche il punto P: parallela e perpendicolare a r per P, distanza di P da r, piede H della perpendicolare e simmetrico P′. Se scrivi anche la retta s: r ∥ s (parallele, con la distanza), r ⊥ s (perpendicolari), r ≡ s (coincidenti) e il punto d\'intersezione. Le righe di P e s sono facoltative.</item>
+        <item>Parabola</item>
+        <item>y = ax² + bx + c: vertice V, fuoco F, asse, direttrice, intersezioni con gli assi e verso della concavità.</item>
+        <item>Circonferenza</item>
+        <item>Prima riga: i coefficienti di x² + y² + ax + by + c = 0, per centro C e raggio. Riga C: centro (xC; yC) e raggio, per l\'equazione. Basta compilarne una.</item>
+        <item>Ellisse e iperbole</item>
+        <item>In forma canonica: scrivi a² e b², i denominatori (per x²/25 + y²/9 = 1: 25 e 9). Semiassi, vertici, fuochi, eccentricità e, per l\'iperbole, gli asintoti. Nell\'iperbole la terza casella è il secondo membro: 1 (fuochi sull\'asse x) oppure −1 (sull\'asse y).</item>
+        <item>Retta r e punto P</item>
+        <item>Parabola, circonferenza, ellisse e iperbole hanno due righe facoltative. Con la retta r (ax + by + c = 0) vedi se è secante, tangente o esterna e i punti in comune. Con il punto P: la tangente in P se P sta sulla curva, altrimenti le tangenti da P (t₁, t₂) con i punti di tangenza (T₁, T₂).</item>
+        <item>Per tre punti</item>
+        <item>La parabola per tre punti si trova con il sistema 3×3 delle Equazioni: per ogni punto (x; y) scrivi x², x, 1 e y. Per A(0; 3), B(1; 0), C(3; 0): 0 0 1 3, 1 1 1 0, 9 3 1 0 dà a = 1, b = −4, c = 3. Per la circonferenza x² + y² + ax + by + c = 0 scrivi x, y, 1 e −(x² + y²).</item>
+        <item>Risultati</item>
+        <item>Con Frazioni i risultati sono esatti: 2√5, 3√5/5, (1 + √5)/2. Tocca i risultati per salvarne uno in una variabile; tieni premuto per copiarli.</item>
     </string-array>
     <string-array name="help_functions">
         <item>Caselle</item>

@@ -62,10 +62,17 @@ Prima versione ufficiale prevista: **1.0.0** (tag `v1.0.0`, ancora da creare dop
   oppure ÷ come Casio), Colori, Schermo sempre acceso, Informazioni.
 - Icone in alto con nome alla pressione lunga (tooltip); chip DEG/Frazioni che scorrono se manca spazio.
 
-### Strumenti (icona a nove quadratini; anche scorciatoie dall'icona dell'app)
+### Strumenti (icona a nove quadratini: Equazioni, Piano cartesiano, Funzioni, Unità; anche scorciatoie dall'icona)
 - **Equazioni e sistemi** (`EquationActivity`): Equaz. (equazione scritta per intero, soluzioni numeriche),
   2° grado (con vertice e forme esatte (1 ± √5)/2), 2×2 e 3×3 (con Cramer), Diseq. (anche sistemi, con
-  intervalli), Fratta (con condizione di esistenza), Scomp. (fino al 4° grado, con "In ℝ"), Retta per due punti.
+  intervalli), Fratta (con condizione di esistenza), Scomp. (fino al 4° grado, con "In ℝ"). Schede su due righe,
+  tutte visibili.
+- **Piano cartesiano** (`GeometryActivity`, stesse caselle delle equazioni): una scheda per figura. **Segmento**
+  (lunghezza, punto medio, retta AB, asse), **Retta** (r: ax + by + c = 0, con P e s facoltativi: parallela e
+  perpendicolare per P, distanza, piede, simmetrico, r ∥ s / r ⊥ s / r ≡ s, intersezione), **Parabola** (vertice,
+  fuoco, asse, direttrice, intersezioni con gli assi), **Circonf.** (centro e raggio dall'equazione, o viceversa),
+  **Ellisse** e **Iperbole** in forma canonica. Nelle coniche righe facoltative r (secante/tangente/esterna) e P
+  (tangente in P o tangenti da P). Per tre punti: sistema 3×3, spiegato nella guida.
 - **Funzioni e grafici** (`FunctionActivity`): Tabella, Grafico (f e g, zoom, lettura dei punti, **cursori dei
   parametri A–D** scritti dal menu MATH), Analisi (f(x₀), f′, integrale, limite, zeri, intersezioni),
   **Studio di funzione** (confermato: non proporre di toglierlo).
@@ -93,7 +100,7 @@ Prima versione ufficiale prevista: **1.0.0** (tag `v1.0.0`, ancora da creare dop
   marcatori speciali per le frazioni su due livelli (vedi `ExpressionText`). `DisplayFormatter` converte per lo
   schermo, `SpokenMath` per TalkBack.
 - Salvataggi in `SharedPreferences`: `calculator`, `calculator_history` (JSON: `e` espressione, `r` risultato,
-  `t` ora, `m` resto), `equations`, `functions`, `units`.
+  `t` ora, `m` resto), `equations`, `geometry`, `functions`, `units`.
 - Versioni in `gradle/libs.versions.toml`: AGP 9.3.3 (Kotlin integrato), compileSdk/targetSdk 37, minSdk 26,
   Java 17.
 
@@ -143,7 +150,10 @@ Prima versione ufficiale prevista: **1.0.0** (tag `v1.0.0`, ancora da creare dop
   (sostituita dall'icona "?"), istruzioni sparse nelle schermate.
 - Tenuti/aggiunti su richiesta: Studio di funzione; cifre significative; divisione con resto; convertitore;
   cursori dei parametri; forme esatte con le radici, anche (p + q√r)/s (non le somme di due radicali
-  diversi, come sin 15°: costo e rischio troppo alti); tema Classica; numeri copiati come chip; Incolla.
+  diversi, come sin 15°: costo e rischio troppo alti); tema Classica; numeri copiati come chip; Incolla;
+  Piano cartesiano con una scheda per figura (la Retta per due punti è diventata la scheda Segmento).
+- Non per ora: scheda Triangolo (lati, area, baricentro, tipo); fasci di rette e di coniche, coniche traslate o
+  ruotate, luoghi geometrici.
 
 ## 9. Scartati (non riproporre)
 
@@ -151,7 +161,7 @@ Play Store; temi colore oltre ai tre; suoni dei tasti; tasto ± separato; pressi
 (proposta, non scelta); "Annulla" dopo AC; display a 7 segmenti; numeri misti; widget, schermata di blocco,
 finestra pop-up; valute, mutuo, mancia, dimensione dei dati; basi numeriche, calcolo tra date, fusi orari,
 BMI; matrici, complessi in input, calcolo simbolico, costanti fisiche, gradi sessagesimali come input, coniche
-oltre la parabola, formulari di geometria, funzioni iperboliche, gradi centesimali, modalità programmatore;
+non in forma canonica (vedi §8), formulari di geometria, funzioni iperboliche, gradi centesimali, modalità programmatore;
 più di due funzioni nel grafico; funzioni definite dall'utente; "Novità" dopo gli aggiornamenti; backup.
 Da un audit esterno: MainActivity non esportata (rischio per le scorciatoie), impostazioni cifrate,
 più campioni nello Studio (non risolve i poli tra campioni). Dalla calcolatrice di Windows (sorgente

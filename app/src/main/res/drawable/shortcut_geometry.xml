@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icona della scorciatoia "Piano cartesiano": cerchio con il colore dell'app, assi, una retta e una circonferenza. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:fillColor="@color/ic_launcher_background"
+        android:pathData="M24,0a24,24 0,1 1,0 48a24,24 0,1 1,0 -48z" />
+    <path
+        android:pathData="M12,30H36M18,12V36"
+        android:strokeWidth="1.8"
+        android:strokeColor="@color/ic_launcher_foreground"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M13,35L34,14"
+        android:strokeWidth="2.4"
+        android:strokeColor="@color/ic_launcher_foreground"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M28,24m-5.5,0a5.5,5.5 0,1 1,11 0a5.5,5.5 0,1 1,-11 0"
+        android:strokeWidth="2.4"
+        android:strokeColor="@color/ic_launcher_foreground" />
+</vector>

@@ -210,6 +210,7 @@ class MainActivity : Activity() {
     private fun openShortcut(intent: Intent?) {
         val target = when (intent?.action) {
             ACTION_EQUATIONS -> EquationActivity::class.java
+            ACTION_GEOMETRY -> GeometryActivity::class.java
             ACTION_FUNCTIONS -> FunctionActivity::class.java
             ACTION_UNITS -> UnitActivity::class.java
             else -> return
@@ -876,11 +877,13 @@ class MainActivity : Activity() {
     private fun showTools() {
         PopupMenu(this, toolsButton).apply {
             menu.add(0, MENU_EQUATIONS, 0, R.string.equations)
-            menu.add(0, MENU_FUNCTIONS, 1, R.string.functions)
-            menu.add(0, MENU_UNITS, 2, R.string.units)
+            menu.add(0, MENU_GEOMETRY, 1, R.string.geometry)
+            menu.add(0, MENU_FUNCTIONS, 2, R.string.functions)
+            menu.add(0, MENU_UNITS, 3, R.string.units)
             setOnMenuItemClickListener { item ->
                 val screen = when (item.itemId) {
                     MENU_EQUATIONS -> EquationActivity::class.java
+                    MENU_GEOMETRY -> GeometryActivity::class.java
                     MENU_FUNCTIONS -> FunctionActivity::class.java
                     else -> UnitActivity::class.java
                 }
@@ -1096,6 +1099,7 @@ class MainActivity : Activity() {
     companion object {
         /** Azioni delle scorciatoie dell'icona (res/xml/shortcuts.xml). */
         const val ACTION_EQUATIONS = "io.github.fparri.nojacalc.action.EQUATIONS"
+        const val ACTION_GEOMETRY = "io.github.fparri.nojacalc.action.GEOMETRY"
         const val ACTION_FUNCTIONS = "io.github.fparri.nojacalc.action.FUNCTIONS"
         const val ACTION_UNITS = "io.github.fparri.nojacalc.action.UNITS"
 
@@ -1118,6 +1122,7 @@ class MainActivity : Activity() {
         private const val MENU_ABOUT = 11
         private const val MENU_COPY = 12
         private const val MENU_PASTE = 13
+        private const val MENU_GEOMETRY = 14
 
         /** Da questa larghezza (classe "expanded" di Material 3) la cronologia sta a fianco. */
         private const val WIDE_SCREEN_DP = 840

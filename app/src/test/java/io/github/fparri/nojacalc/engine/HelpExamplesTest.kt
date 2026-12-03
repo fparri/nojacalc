@@ -30,6 +30,14 @@ class HelpExamplesTest {
     }
 
     @Test
+    fun throughThreePoints() {
+        // Parabola per A(0; 3), B(1; 0), C(3; 0) con il sistema 3×3: y = x² − 4x + 3.
+        val rows = listOf(listOf("0", "0", "1", "3"), listOf("1", "1", "1", "0"), listOf("9", "3", "1", "0")).map { r -> r.map(::BigDecimal) }
+        val abc = (LinearSystem.solve(rows) as LinearSolution.Unique).values.map(ResultFormatter::toInternal)
+        assertEquals(listOf("1", "-4", "3"), abc)
+    }
+
+    @Test
     fun conversions() {
         assertEquals("350", convert(Quantity.LENGTH, "3.5", "hm", "m"))
         assertEquals("2400", convert(Quantity.VOLUME, "2.4", "l", "cm3"))

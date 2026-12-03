@@ -14,6 +14,7 @@ import io.github.fparri.nojacalc.R
 enum class HelpSection(val title: Int, val texts: Int) {
     CALCULATOR(R.string.calculator, R.array.help_calculator),
     EQUATIONS(R.string.equations, R.array.help_equations),
+    GEOMETRY(R.string.geometry, R.array.help_geometry),
     FUNCTIONS(R.string.functions, R.array.help_functions),
     UNITS(R.string.units, R.array.help_units),
 }

@@ -28,7 +28,8 @@ gradle/libs.versions.toml          Versioni di plugin e librerie
 app/build.gradle.kts               Configurazione dell'app e della firma
 app/src/main/java/io/github/fparri/nojacalc/
 ├── MainActivity.kt                Calcolatrice: display con cursore, menu, variabili, salvataggio
-├── EquationActivity.kt            Equazioni, sistemi, disequazioni, polinomi, retta: caselle e risultati
+├── EquationActivity.kt            Equazioni, sistemi, disequazioni, polinomi: caselle e risultati; in fondo
+│                                  GeometryActivity, il Piano cartesiano con le stesse caselle
 ├── FunctionActivity.kt            Funzioni e grafici: tabella dei valori, grafico con i cursori dei parametri, analisi
 ├── UnitActivity.kt                Convertitore di unità: grandezze, valore (anche un'espressione), tabella di tutte le unità
 ├── SheetActivity.kt               Base delle schermate con caselle: impostazione, layout, strumenti, copia, tastiera fisica
@@ -60,7 +61,8 @@ app/src/main/java/io/github/fparri/nojacalc/
 │   ├── SpokenMath.kt              Formule lette a parole per TalkBack ("3 quarti", "x al quadrato"), it/en
 │   ├── Equations.kt               Sistemi lineari e 2° grado
 │   ├── MoreEquations.kt           Equazioni scritte per intero, retta per due punti, determinanti di Cramer
-│   ├── EquationSheet.kt           Stato della schermata equazioni (celle, selezione, risultato)
+│   ├── EquationSheet.kt           Stato delle schermate a caselle (celle, righe facoltative, selezione, risultato)
+│   ├── Geometry.kt                Piano cartesiano: segmento, retta (con P e s), coniche, retta-conica, tangenti
 │   └── Factoring.kt               Scomposizione dei polinomi fino al 4° grado (raccoglimenti, Ruffini, trinomi)
 └── ui/
     ├── Theme.kt                   Colori (corallo, azzurro, Classica con il display LCD), tema delle finestre, icona sulla Home
@@ -326,7 +328,24 @@ frazione (`FractionText.outside`). Cronologia, appunti e TalkBack usano il testo
   cui è definita). Gli zeri di sin x = 1/2 costano meno di 0,2 s; la ricerca gira comunque in un thread su
   una copia del foglio, interrotta (`EquationSheet.cancelled`, `Cancelled`) se si tocca un altro tasto. Una
   cella scritta male viene segnalata prima di risolvere (`ExpressionParser.parse` su ogni membro).
-- **Retta per due punti** (`LineThroughPoints`, modalità `LINE`): m e q, x = k se i due x coincidono, null se
+- **Piano cartesiano** (`GeometryActivity`, sottoclasse di `EquationActivity` con `group = GEOMETRY`, file
+  `geometry`): le modalità `SEGMENT`, `STRAIGHT_LINE`, `PARABOLA`, `CIRCLE`, `ELLIPSE`, `HYPERBOLA` di
+  `EquationMode` hanno `ModeGroup.GEOMETRY`, e ogni schermata mostra solo le schede del suo gruppo (fino a quattro
+  in una riga, altrimenti due righe: 4 + 3, 3 + 3). Tabella e risultati stanno in un'unica `ScrollView`. Le righe possono avere lunghezze diverse (`rowSizes`: la retta ha r con a, b, c; P con x, y; s con
+  a, b, c); `EquationSheet.rowUsed` dice quali righe facoltative contano (disequazioni 2 e 3, P e s, centro e
+  raggio della circonferenza). I calcoli sono in `Geometry`: distanza punto-retta |ax₀ + by₀ + c|/√(a² + b²),
+  piede H = P − (ax₀ + by₀ + c)/(a² + b²)·(a; b), simmetrico 2H − P, parallele se ab′ − a′b = 0 (coincidenti se
+  anche la distanza è 0), perpendicolari se aa′ + bb′ = 0, parabola con V = (−b/2a; −Δ/4a), F = (−b/2a; (1 − Δ)/4a),
+  direttrice y = −(1 + Δ)/4a, circonferenza con C = (−a/2; −b/2) e r² = a²/4 + b²/4 − c, ellisse e iperbole in
+  forma canonica (si scrivono a² e b²; nell'iperbole il secondo membro k, 1 se vuoto: `EquationMode.emptyValue`).
+  Le quattro coniche diventano una `Conic` A·x² + B·y² + D·x + E·y + F = 0 senza termine in xy, e su questa si
+  lavora in un modo solo: **retta e conica** sostituendo y = mx + q (o x = k), con un'equazione di 2° grado
+  (secante, tangente se Δ = 0, esterna; un punto solo se il coefficiente di x² si annulla, parallela all'asse o a
+  un asintoto); **tangenti da P**: se P sta sulla curva la tangente è perpendicolare al gradiente
+  (2Ax₀ + D; 2By₀ + E), altrimenti Δ(m) della retta y − y₀ = m(x − x₀) è di 2° grado in m (i termini in m³ e m⁴
+  si annullano) e si ricava da Δ(0), Δ(1), Δ(−1); le verticali x = x₀ si provano a parte. Le righe r e P sono
+  facoltative, come P ed s nella retta. Le forme esatte (2√5, 3√5/5, ±√3/2) le riconosce `ExactForms` dal valore.
+- **Retta per due punti** (`LineThroughPoints`, scheda Segmento): m e q, x = k se i due x coincidono, null se
   coincidono i punti. La forma implicita (y₂ − y₁)x + (x₁ − x₂)y + (x₂y₁ − x₁y₂) = 0 si calcola con le
   frazioni delle coordinate, moltiplicate per l'mcm dei denominatori, e si divide per l'MCD.
 - **Determinanti** (`Cramer`): D e Dx, Dy, Dz sostituendo una colonna con i termini noti (regola di Sarrus per

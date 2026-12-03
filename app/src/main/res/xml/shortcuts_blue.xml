@@ -18,6 +18,17 @@
     </shortcut>
     <shortcut
         android:enabled="true"
+        android:icon="@drawable/shortcut_geometry_blue"
+        android:shortcutId="geometry"
+        android:shortcutLongLabel="@string/geometry"
+        android:shortcutShortLabel="@string/shortcut_geometry_short">
+        <intent
+            android:action="io.github.fparri.nojacalc.action.GEOMETRY"
+            android:targetClass="io.github.fparri.nojacalc.MainActivity"
+            android:targetPackage="io.github.fparri.nojacalc" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
         android:icon="@drawable/shortcut_functions_blue"
         android:shortcutId="functions"
         android:shortcutLongLabel="@string/functions"
