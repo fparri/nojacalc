@@ -45,3 +45,5 @@ for loc, table in strings.items():
     for name, tr in default.items():
         if tr and name not in table: problems.append(f'{loc}: manca la traduzione di {name}')
 print('\n'.join(problems) or 'OK risorse')
+
+sys.exit(1 if problems else 0)

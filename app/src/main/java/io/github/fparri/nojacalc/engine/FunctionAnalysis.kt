@@ -14,7 +14,7 @@ class UserFunction(
     private val isCancelled: () -> Boolean = { false },
 ) {
     /** L'espressione analizzata una volta sola: ogni valutazione percorre solo l'albero. */
-    private val root: Expr = ExpressionParser.parse(expression)
+    internal val root: Expr = ExpressionParser.parse(expression)
 
     /** f(x); lancia [CalcException] fuori dal dominio e [Cancelled] se il calcolo non serve più. */
     fun at(x: BigDecimal): BigDecimal {
@@ -39,7 +39,13 @@ class UserFunction(
     }
 
     /** La stessa funzione in double, per i grafici e per cercare dove f cambia segno. */
-    fun fast(): (Double) -> Double = FastEval.compile(root, angleUnit, variables)
+    fun fast(): (Double) -> Double {
+        val evaluate = FastEval.compile(root, angleUnit, variables)
+        return { x ->
+            if (isCancelled()) throw Cancelled()
+            evaluate(x)
+        }
+    }
 }
 
 /**

@@ -24,7 +24,7 @@ sealed interface ExactForm {
 
 /**
  * Riconosce le forme esatte dal valore numerico, senza un motore simbolico: con 34 cifre
- * il valore basta per decidere in modo affidabile. √8 → 2√2, sin 60° → √3/2, arccos 0 → π/2.
+ * si possono proporre forme compatibili entro una tolleranza, non dimostrare identità. √8 → 2√2, sin 60° → √3/2, arccos 0 → π/2.
  *
  * - p/q: frazioni continue ([Fractions]);
  * - (p/q)·√r: si riconosce x² come frazione a/b, poi √(a/b) = √(a·b)/b e si portano fuori i quadrati;
@@ -162,6 +162,8 @@ object Fractions {
     fun toFraction(x: BigDecimal): Fraction? {
         if (x.signum() == 0) return Fraction(BigInteger.ZERO, BigInteger.ONE)
         val target = x.abs()
+        // La più piccola frazione positiva ammessa è 1/1_000_000: mai confondere un nonzero con 0.
+        if (target < BigDecimal("0.0000005")) return null
         val tolerance = target.max(BigDecimal.ONE).multiply(TOLERANCE)
         val mc = MathSupport.MC
         var h1 = BigInteger.ONE

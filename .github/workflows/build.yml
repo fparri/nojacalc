@@ -4,7 +4,7 @@
 # - Esegue i test unitari e Android Lint (il report resta tra gli artifact).
 # - Verifica la firma digitale e il certificato SHA-256.
 # - Genera automaticamente il numero di versione.
-# - Un tag "v*" crea anche una Release con l'APK allegato.
+# - Un tag "v*" crea anche una Release con APK e ZIP sorgente allegati.
 
 name: Build APK
 
@@ -24,7 +24,7 @@ concurrency:
 
 env:
   VERSION_CODE: ${{ github.run_number }}
-  VERSION_NAME: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('1.0.{0}', github.run_number) }}
+  VERSION_NAME: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('1.1.{0}', github.run_number) }}
 
 jobs:
   build:
@@ -32,6 +32,14 @@ jobs:
     timeout-minutes: 30
 
     steps:
+      - name: Normalizza il nome della versione
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="${VERSION_NAME#v}"
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]
+          printf 'VERSION_NAME=%s\n' "$VERSION" >> "$GITHUB_ENV"
+
       - name: Checkout
         uses: actions/checkout@v7
 
@@ -65,6 +73,9 @@ jobs:
             -storepass:env SIGNING_STORE_PASSWORD
 
           echo "Keystore ripristinato e verificato correttamente."
+
+      - name: Controllo risorse e traduzioni
+        run: python3 tools/check_res.py app/src/main
 
       - name: Test unitari
         run: |
@@ -175,6 +186,25 @@ jobs:
       contents: write
 
     steps:
+      - name: Normalizza il nome della versione
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="${VERSION_NAME#v}"
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]
+          printf 'VERSION_NAME=%s\n' "$VERSION" >> "$GITHUB_ENV"
+
+      - name: Checkout del sorgente della release
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Crea ZIP sorgente versionato
+        run: |
+          set -euo pipefail
+          git archive --format=zip --prefix="nojacalc-${VERSION_NAME}/" \
+            --output="nojacalc-${VERSION_NAME}-source.zip" HEAD
+
       - name: Scarica l'APK firmato
         uses: actions/download-artifact@v8
         with:
@@ -185,13 +215,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          # Se la Release è stata creata dal sito insieme al tag, si aggiunge solo l'APK.
+          # Se la Release esiste già, aggiorna entrambi gli asset versionati.
           if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" "nojacalc-${VERSION_NAME}.apk" \
+              "nojacalc-${VERSION_NAME}-source.zip" \
               --repo "$GITHUB_REPOSITORY" --clobber
           else
             gh release create "$GITHUB_REF_NAME" \
               "nojacalc-${VERSION_NAME}.apk" \
+              "nojacalc-${VERSION_NAME}-source.zip" \
               --repo "$GITHUB_REPOSITORY" \
               --title "NoJaCalc $GITHUB_REF_NAME" \
               --generate-notes

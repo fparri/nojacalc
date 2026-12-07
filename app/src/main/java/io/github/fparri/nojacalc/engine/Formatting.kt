@@ -315,7 +315,19 @@ class SolutionFormatter(
      * @param asFraction true per la forma esatta (tasto a/b), se il valore ne ha una.
      * @param compound false nelle tabelle: niente (1 + √5)/2, troppo largo e lento da cercare per tante celle.
      */
-    fun value(x: BigDecimal, asFraction: Boolean, compound: Boolean = true): String {
+    fun value(x: BigDecimal, asFraction: Boolean, compound: Boolean = true, literal: String? = null): String {
+        // Un decimale scritto esplicitamente non è una costante irrazionale o un periodico.
+        // Converti in frazione soltanto quando il prodotto esatto verifica il valore originario.
+        val entered = literal?.toBigDecimalOrNull()
+        if (entered != null) {
+            if (asFraction && entered.compareTo(x) == 0) {
+                val fraction = Fractions.toFraction(x)
+                if (fraction != null && BigDecimal(fraction.denominator).multiply(entered).compareTo(BigDecimal(fraction.numerator)) == 0) {
+                    exact(x, compound)?.let { return it }
+                }
+            }
+            return display.format(ResultFormatter.format(x, format))
+        }
         if (asFraction) exact(x, compound)?.let { return it }
         // In decimale i numeri periodici si scrivono con il periodo: 0,3̅ invece di 0,333333333333333.
         if (format == NumberFormat.Normal) ResultFormatter.periodic(x)?.let { return display.format(it) }

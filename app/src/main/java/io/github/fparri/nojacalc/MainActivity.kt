@@ -175,8 +175,6 @@ class MainActivity : Activity() {
         plainFormatter = DisplayFormatter(symbols.decimalSeparator, null, localFunctionNames(), scientificPowers = false)
         numberFormat = settings.numberFormat
         store = CalculatorStore(this, settings)
-        // La schermata Statistica non c'è più: i suoi dati salvati non servono.
-        if (savedInstanceState == null) deleteSharedPreferences("statistics")
         asFraction = store.asFraction
 
         session = store.restore()
@@ -531,7 +529,7 @@ class MainActivity : Activity() {
                 displayText(getString(R.string.quotient_remainder, quotient, formatter.format(calc.remainder.toString())), cursorAt = null)
             }
             showsResult -> {
-                val value = solutions.value(ans, asFraction)
+                val value = solutions.value(ans, asFraction, literal = session.lastExpression)
                 windowStart = 0
                 val shown = displayText(value, cursorAt = null)
                 resultText(shown, asFraction)
@@ -563,7 +561,7 @@ class MainActivity : Activity() {
 
         val error = calc.error?.let { getString(errorMessage(it)) }
         val preview = session.preview
-            ?.let { solutions.value(it, asFraction) }
+            ?.let { solutions.value(it, asFraction, literal = calc.expression) }
             ?.takeIf { it != main.toString() }
         // Sotto i fattori: il numero scomposto, oppure "numero primo"; se non si può scomporre, perché.
         val factorsNote = when {
@@ -880,11 +878,13 @@ class MainActivity : Activity() {
             menu.add(0, MENU_GEOMETRY, 1, R.string.geometry)
             menu.add(0, MENU_FUNCTIONS, 2, R.string.functions)
             menu.add(0, MENU_UNITS, 3, R.string.units)
+            menu.add(0, MENU_STATISTICS, 4, R.string.statistics)
             setOnMenuItemClickListener { item ->
                 val screen = when (item.itemId) {
                     MENU_EQUATIONS -> EquationActivity::class.java
                     MENU_GEOMETRY -> GeometryActivity::class.java
                     MENU_FUNCTIONS -> FunctionActivity::class.java
+                    MENU_STATISTICS -> StatisticsActivity::class.java
                     else -> UnitActivity::class.java
                 }
                 startActivity(Intent(this@MainActivity, screen))
@@ -1123,6 +1123,7 @@ class MainActivity : Activity() {
         private const val MENU_COPY = 12
         private const val MENU_PASTE = 13
         private const val MENU_GEOMETRY = 14
+        private const val MENU_STATISTICS = 15
 
         /** Da questa larghezza (classe "expanded" di Material 3) la cronologia sta a fianco. */
         private const val WIDE_SCREEN_DP = 840

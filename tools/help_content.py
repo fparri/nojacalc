@@ -10,11 +10,11 @@ IT = {
 ("Percentuali e sconti", "Sconto del 20% su 35 €: 35 − 20% = 28. Aumento del 15% su 80: 80 + 15% = 92. Il 30% di 250: 250 × 30% = 75. Da solo, 10% vale 0,1."),
 ("Variabili", "VAR mostra A, B, C, D, X e Y: tocca una variabile per scriverla nel calcolo, STO per salvarci il risultato. Equazioni e funzioni possono salvarci i loro risultati."),
 ("Cronologia", "L'icona con l'orologio apre i calcoli fatti, divisi per giorno. Tocca l'espressione per modificarla e il risultato per inserirlo. Tieni premuto per Copia, Condividi o Elimina; trascina una voce verso sinistra per eliminarla."),
-("Strumenti e menu", "I nove quadratini aprono Equazioni e sistemi, Piano cartesiano, Funzioni e grafici e il convertitore di Unità. Nel menu ⋮: variabili, formato dei numeri (normale, decimali fissi, notazione scientifica, cifre significative), scrittura delle frazioni, colori, schermo sempre acceso e informazioni."),
+("Strumenti e menu", "I nove quadratini aprono Equazioni e sistemi, Piano cartesiano, Funzioni e grafici, Statistica e il convertitore di Unità. Nel menu ⋮: variabili, formato dei numeri (normale, decimali fissi, notazione scientifica, cifre significative), scrittura delle frazioni, colori, schermo sempre acceso e informazioni."),
 ],
 "help_equations": [
 ("Caselle", "Tocca una casella o spostati con ◀ ▶. Il valore evidenziato viene sostituito dal primo numero che scrivi; +, ×, ÷ e le potenze invece lo continuano. Una casella vuota vale 0; vanno bene anche frazioni ed espressioni (1 ÷ 3, −√2, 2π). AC cancella la casella, tenuto premuto tutta la tabella. Premi = per risolvere."),
-("Equaz.", "Scrivi i due membri con il tasto x, come sul libro: 3(x − 2) = x/2 + 1. Le soluzioni reali si cercano numericamente tra −1 000 000 e 1 000 000. Per seno, logaritmi e altre funzioni usa MATH."),
+("Equaz.", "Scrivi i due membri con il tasto x, come sul libro: 3(x − 2) = x/2 + 1. Per i polinomi riconosciuti fino al secondo grado si usa il metodo diretto; negli altri casi le soluzioni reali si cercano numericamente tra −1 000 000 e 1 000 000: possono sfuggirne alcune. Sono mostrati i due membri sostituiti e il residuo. Una possibile identità non è una dimostrazione. Per seno, logaritmi e altre funzioni usa MATH."),
 ("2° grado", "ax² + bx + c = 0: le soluzioni e il vertice della parabola. Con Frazioni anche le forme esatte con le radici, come (1 ± √5)/2."),
 ("2×2 e 3×3", "Sistemi lineari, una riga per equazione. Sotto le soluzioni trovi i determinanti del metodo di Cramer."),
 ("Diseq.", "ax² + bx + c > 0. Tocca il segno a destra per cambiarlo (>, ≥, <, ≤). La seconda e la terza riga sono facoltative: compilale per risolvere un sistema."),
@@ -40,7 +40,7 @@ IT = {
 ("Grafico", "Trascina per spostarti, avvicina due dita per ingrandire, doppio tocco per ricentrare, tocca un punto per leggerne le coordinate. g è tratteggiata e i punti d'incontro sono cerchiati."),
 ("Parametri", "Scrivi A, B, C o D dal menu MATH, per esempio f = A·x² + B: sotto il grafico compare un cursore per ognuno. Trascinalo per vedere come cambia la curva; tocca il valore per scriverne uno preciso."),
 ("Analisi", "Scrivi x₀, a e b e premi =: f(x₀), la derivata f′(x₀), l'integrale da a a b, gli zeri tra a e b, le intersezioni con g e il limite. Il chip Limite sceglie il verso: x₀, da sinistra, da destra, +∞ o −∞."),
-("Studio", "Scegli l'intervallo e premi =: dominio, simmetrie, intersezioni, segno, crescenza, massimi e minimi, concavità, flessi e asintoti, segnati anche nel grafico. ≈ indica un valore trovato numericamente, «da verificare» uno da confermare con i limiti."),
+("Studio", "Scegli l'intervallo e premi =: dominio, simmetrie, intersezioni, segno, crescenza, massimi e minimi, concavità, flessi e asintoti, segnati anche nel grafico. ≈ indica una ricerca numerica, che può essere incompleta; «da verificare» una stima da confermare con i limiti."),
 ("RAD/DEG e Frazioni", "RAD/DEG sceglie l'unità degli angoli; Frazioni mostra i risultati in forma esatta."),
 ],
 "help_units": [
@@ -53,18 +53,18 @@ EN = {
 "help_calculator": [
 ("Display", "Tap the expression to move the cursor and edit at that point. Tap the grey line above the result, or hold =, to edit the calculation you just did. Hold the display to copy the result or paste a copied number: if there are several, pick one of those shown at the top."),
 ("Clearing", "⌫ deletes the character before the cursor. AC, or holding ⌫, clears everything."),
-("Fractions and DEG/RAD", "With the Fractions chip results are exact (3/4, 2√2, (1 + √5)/2, 3π/4, 1/e) instead of decimals. DEG/RAD chooses degrees or radians."),
+("Fractions and DEG/RAD", "With the Fractions chip supported forms are recognised (3/4, 2√2, (1 + √5)/2, 3π/4, 1/e) instead of decimals. DEG/RAD chooses degrees or radians."),
 ("Scientific functions", "The arrow below the first row shows all the functions (they are always visible in landscape). INV switches to the inverses: sin⁻¹, cos⁻¹, tan⁻¹, eˣ, 10ˣ. ×10ⁿ writes numbers in scientific notation: 1.6 ×10ⁿ −19."),
 ("Writing fractions", "The ▫/▫ key writes a fraction: numerator, ▶, denominator, ▶ to leave it. The ◀ ▶ arrows next to the preview move between the parts. In ⋮ → Writing fractions you can make ÷ work as on Casio calculators."),
 ("MATH", "Prime factors of the result, division with remainder (17 ÷R 5 = 3 remainder 2), repeating decimals (0.1 Period 6 = 0.16̅), absolute value, n-th root, logarithm in base b, nCr, nPr, GCD and LCM. Separate the values with the ; key, as in nCr(10; 3)."),
 ("Percentages and discounts", "20% off 35 €: 35 − 20% = 28. A 15% increase on 80: 80 + 15% = 92. 30% of 250: 250 × 30% = 75. On its own, 10% is 0.1."),
 ("Variables", "VAR shows A, B, C, D, X and Y: tap a variable to write it in the calculation, STO to store the result in it. Equations and functions can store their results there too."),
 ("History", "The clock icon opens your calculations, grouped by day. Tap the expression to edit it and the result to insert it. Hold for Copy, Share or Delete; drag an item to the left to delete it."),
-("Tools and menu", "The nine squares open Equations and systems, Cartesian plane, Functions and graphs and the Units converter. In the ⋮ menu: variables, number format (normal, fixed decimals, scientific, significant figures), writing fractions, colours, keep screen on and about."),
+("Tools and menu", "The nine squares open Equations and systems, Cartesian plane, Functions and graphs, Statistics and the Units converter. In the ⋮ menu: variables, number format (normal, fixed decimals, scientific, significant figures), writing fractions, colours, keep screen on and about."),
 ],
 "help_equations": [
 ("Boxes", "Tap a box or move with ◀ ▶. The highlighted value is replaced by the first number you type; +, ×, ÷ and powers continue it instead. An empty box counts as 0; fractions and expressions work too (1 ÷ 3, −√2, 2π). AC clears the box, holding it clears the whole table. Press = to solve."),
-("Equation", "Write both sides with the x key, as in the book: 3(x − 2) = x/2 + 1. Real solutions are searched numerically between −1,000,000 and 1,000,000. For sine, logarithms and other functions use MATH."),
+("Equation", "Write both sides with the x key, as in the book: 3(x − 2) = x/2 + 1. Recognised polynomials up to degree two are solved directly. Otherwise real solutions are searched numerically between −1,000,000 and 1,000,000: some may be missed. The substituted members and residual are shown. A possible identity is not a proof. For sine, logarithms and other functions use MATH."),
 ("Quadratic", "ax² + bx + c = 0: the solutions and the vertex of the parabola. With Fractions also the exact forms with roots, such as (1 ± √5)/2."),
 ("2×2 and 3×3", "Linear systems, one row per equation. Below the solutions you find the determinants of Cramer's rule."),
 ("Inequal.", "ax² + bx + c > 0. Tap the sign on the right to change it (>, ≥, <, ≤). The second and third rows are optional: fill them in to solve a system."),
@@ -90,8 +90,8 @@ EN = {
 ("Graph", "Drag to move, pinch to zoom, double tap to recentre, tap a point to read its coordinates. g is dashed and the crossing points are circled."),
 ("Parameters", "Write A, B, C or D from the MATH menu, for example f = A·x² + B: a slider for each appears below the graph. Drag it to see how the curve changes; tap the value to type an exact one."),
 ("Analysis", "Write x₀, a and b and press =: f(x₀), the derivative f′(x₀), the integral from a to b, the zeros between a and b, the intersections with g and the limit. The Limit chip chooses the direction: x₀, from the left, from the right, +∞ or −∞."),
-("Study", "Choose the interval and press =: domain, symmetry, intercepts, sign, increasing and decreasing, maxima and minima, concavity, inflection points and asymptotes, also marked on the graph. ≈ marks a value found numerically, «to be checked» one to confirm with limits."),
-("RAD/DEG and Fractions", "RAD/DEG chooses the angle unit; Fractions shows results in exact form."),
+("Study", "Choose the interval and press =: domain, symmetry, intercepts, sign, increasing and decreasing, maxima and minima, concavity, inflection points and asymptotes, also marked on the graph. ≈ marks a numerical search that may be incomplete; «to be checked» marks an estimate to confirm with limits."),
+("RAD/DEG and Fractions", "RAD/DEG chooses the angle unit; Fractions shows recognised forms."),
 ],
 "help_units": [
 ("Converting", "Choose the quantity at the top and type the value, also as an expression (3/4, 2 + 0.5). The table immediately shows every unit: tap a unit to make it the starting one. = replaces the expression with its value."),
@@ -99,6 +99,17 @@ EN = {
 ("School units", "Multiples and submultiples, also squared and cubed, land measures (ha, a, ca), capacity together with volume (1 dm³ = 1 L). Time is also shown in hours, minutes and seconds, angles in degrees, minutes and seconds. Imperial units are at the bottom of the table."),
 ],
 }
+
+IT["help_statistics"] = [
+("Dati", "Inserisci valori decimali (virgola o punto, anche notazione E) e frequenze intere non negative. Per dati singoli lascia 1; i duplicati si sommano. Calcola aggiorna i risultati. Fino a 200 righe, 10⁹ osservazioni per riga. I dati restano sul dispositivo."),
+("Esempio", "5 con frequenza 1, 6 con frequenza 2, 7 con frequenza 1: n = 4, media = 6, mediana = 6, moda = 6, varianza = 0,5. La media ponderata per frequenze coincide con la media dei dati ripetuti."),
+("Frequenze e grafici", "Frequenza relativa = nᵢ/n; percentuale = 100·nᵢ/n; cumulata = somma delle frequenze fino al valore. Diagramma a barre e circolare (fino a 12 valori distinti). Varianza della popolazione = Σnᵢ(xᵢ−media)²/n; deviazione standard = radice della varianza. Nessuna moda prevalente se tutti i valori distinti hanno uguale frequenza."),
+]
+EN["help_statistics"] = [
+("Data", "Enter decimal values (dot or comma, E notation also accepted) and non-negative integer frequencies. Leave 1 for individual data; duplicates are combined. Calculate updates results. Up to 200 rows, 10⁹ observations per row. Data stays on the device."),
+("Example", "5 with frequency 1, 6 with frequency 2, 7 with frequency 1: n = 4, mean = 6, median = 6, mode = 6, variance = 0.5. The frequency-weighted mean equals the mean of the repeated observations."),
+("Frequencies and charts", "Relative frequency = nᵢ/n; percentage = 100·nᵢ/n; cumulative = sum of frequencies up to the value. Bar and pie charts (up to 12 distinct values for pie). Population variance = Σnᵢ(xᵢ−mean)²/n; standard deviation = square root of variance. No prevailing mode if all distinct values have the same frequency."),
+]
 
 def esc(t):
     return t.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;').replace("'", "\\'").replace('"', '\\"')

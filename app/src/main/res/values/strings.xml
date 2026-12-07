@@ -149,8 +149,7 @@
     <string name="undefined_short">undef.</string>
     <string name="analysis_running">Calculating…</string>
     <string name="analysis_zeros">Zeros between a and b</string>
-    <string name="analysis_no_zeros">none</string>
-    <string name="analysis_approximate">≈ approximate value: the integral may not converge</string>
+    <string name="analysis_no_zeros">none found</string>
     <string name="not_differentiable">not differentiable</string>
     <string name="graph_description">Graph of f(x) for x from %1$s to %2$s</string>
     <string name="graph_empty">Write a function of X to see its graph</string>
@@ -174,7 +173,7 @@
     <string name="second_function_hint">Optional: a second function</string>
     <string name="second_function_cell_description">Second function g of x: %1$s</string>
     <string name="analysis_intersections">Intersections of f and g between a and b</string>
-    <string name="analysis_no_intersections">none</string>
+    <string name="analysis_no_intersections">none found</string>
 
     <!-- Frazioni su due livelli -->
     <string name="key_fraction">Fraction: numerator above, denominator below</string>
@@ -209,9 +208,9 @@
     <string name="study_intersections">Intersections with the axes</string>
     <string name="study_y_axis">y-axis: %1$s</string>
     <string name="study_x_axis">x-axis: %1$s</string>
-    <string name="study_none">none</string>
+    <string name="study_none_found">none found</string>
     <string name="study_always">always</string>
-    <string name="study_never">never</string>
+    <string name="study_not_found">no interval found</string>
     <string name="study_sign">Sign</string>
     <string name="study_positive">positive: %1$s</string>
     <string name="study_negative">negative: %1$s</string>
@@ -229,7 +228,7 @@
     <string name="study_horizontal">horizontal</string>
     <string name="study_oblique">oblique</string>
     <string name="study_risky">to be checked</string>
-    <string name="study_legend">No mark: values precise to 34 digits, searched by sampling the interval (800 points): points extremely close together may be missed. ≈ found numerically: precise, but not guaranteed. "To be checked": estimated with very large values of x; confirm it with limits.</string>
+    <string name="study_legend">≈: numerical search within the interval, not guaranteed or complete. No mark: structural domain check. To be checked: estimate at large x, confirm with limits.</string>
 
     <!-- Limiti -->
     <string name="limit_label">Limit</string>
@@ -384,4 +383,41 @@
     <string name="no_tangents">P is inside: no tangents</string>
     <string name="formula_ellipse" translatable="false">x²/a² + y²/b² = 1</string>
     <string name="formula_hyperbola" translatable="false">x²/a² − y²/b² = ±1</string>
+    <string name="equation_possible_identity">Possible identity: samples agree, but this is not a proof.</string>
+    <string name="equation_no_roots_found">No real solutions found</string>
+    <string name="statistics">Statistics</string>
+    <string name="stats_value">Value xᵢ</string>
+    <string name="stats_frequency">Frequency nᵢ</string>
+    <string name="stats_add">Add row</string>
+    <string name="stats_clear">Clear all</string>
+    <string name="stats_remove">−</string>
+    <string name="stats_calculate">Calculate</string>
+    <string name="stats_results">Results</string>
+    <string name="stats_frequencies">Frequencies</string>
+    <string name="stats_graph">Charts</string>
+    <string name="stats_invalid">Invalid data</string>
+    <string name="stats_invalid_frequency">Integer from 0 to 1000000000</string>
+    <string name="stats_empty">Enter at least one observation with positive frequency</string>
+    <string name="stats_ready">Results updated</string>
+    <string name="stats_count">Observations n</string>
+    <string name="stats_sum">Sum Σx</string>
+    <string name="stats_mean">Mean (weighted by frequencies)</string>
+    <string name="stats_median">Median</string>
+    <string name="stats_mode">Mode</string>
+    <string name="stats_no_mode">No prevailing value</string>
+    <string name="stats_min">Minimum</string>
+    <string name="stats_max">Maximum</string>
+    <string name="stats_range">Range</string>
+    <string name="stats_variance">Population variance σ²</string>
+    <string name="stats_deviation">Population standard deviation σ</string>
+    <string name="stats_frequency_line">%1$s: count %2$s; relative %3$s; %4$s%%; cumulative %5$s</string>
+    <string name="stats_bars">Absolute frequencies — bar chart</string>
+    <string name="stats_pie">Percentage frequencies — pie chart</string>
+    <string name="stats_pie_limit">Pie chart available for up to 12 distinct values; all frequencies remain available.</string>
+    <string name="equation_structural">Polynomial method (real roots)</string>
+    <string name="equation_check">%1$s: left %2$s; right %3$s; residual %4$s</string>
+    <string name="equation_check_undefined">%1$s: substitution undefined</string>
+    <string name="integral_uncertain">Convergence not established</string>
+    <string name="study_holes">Estimated removable holes: %1$s</string>
+    <string name="stats_remove_description">Remove row</string>
 </resources>

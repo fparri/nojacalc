@@ -17,6 +17,7 @@ enum class HelpSection(val title: Int, val texts: Int) {
     GEOMETRY(R.string.geometry, R.array.help_geometry),
     FUNCTIONS(R.string.functions, R.array.help_functions),
     UNITS(R.string.units, R.array.help_units),
+    STATISTICS(R.string.statistics, R.array.help_statistics),
 }
 
 /**

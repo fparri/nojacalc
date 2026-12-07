@@ -85,6 +85,7 @@
             android:exported="false"
             android:label="@string/units" />
 
+        <activity android:name=".StatisticsActivity" android:exported="false" android:label="@string/statistics" />
     </application>
 
 </manifest>

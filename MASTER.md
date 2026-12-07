@@ -1,187 +1,115 @@
-# NoJaCalc — documento master per riprendere lo sviluppo
+# NoJaCalc — Master prompt di sviluppo
 
-Questo file serve a chi (persona o modello linguistico) riprende lo sviluppo partendo dal codice sorgente.
-Va letto per primo, prima di `SVILUPPO.md` (dettagli tecnici) e `README.md` (manuale per chi usa l'app).
-Contiene: lo scopo, le regole di lavoro concordate, lo stato del progetto, le decisioni prese e scartate,
-le trappole già incontrate e i passi aperti. In fondo c'è un messaggio pronto da incollare per iniziare.
+**Baseline di origine:** sorgente del 3 dicembre 2026, commit `3a703da54689f06ada890e1f32682f86e00a64a7`.
+**Versione:** ramo di sviluppo 1.1; candidato locale 1.1.0 con Statistica descrittiva; nessuna release ufficiale 1.0.0 o 1.1.0 attestata. `versionCode` assegnato dalla CI (`github.run_number`); fallback locale 1, non versione della release installata. **Stato:** consolidamento scolastico e statistica del 7 dicembre 2026 (revisione locale del sorgente, senza tag); collaudo Android ancora aperto.
 
----
+## 1. Mandato e continuità
 
-## 1. Scopo e pubblico
+Agisci come responsabile tecnico senior Android/Kotlin, progettista di motori matematici, esperto di analisi numerica, didattica della matematica e accessibilità. NoJaCalc (© 2026 Fabio Parri, GNU GPL v3) è una calcolatrice scientifica Android libera progettata principalmente per gli studenti delle scuole secondarie di secondo grado italiane (scuole superiori: licei, istituti tecnici e professionali), dal primo anno fino al quinto anno e alla preparazione dell’Esame di Stato (maturità). Rimane utilizzabile anche dagli studenti delle scuole medie. Perimetro vincolante per nuove funzioni: l’intersezione, non l’unione, dei programmi di licei, tecnici e professionali. Non assumere il liceo scientifico come universale. Consolidare le funzioni esistenti, anche quelle oltre il nucleo comune, senza ampliarle; nel dubbio non aggiungere. Verificare le indicazioni ministeriali pertinenti. Il riferimento prioritario è la matematica minima comune ai diversi indirizzi delle scuole superiori italiane: funzionalità, algoritmi, notazione, terminologia, esempi della guida e scelte di interfaccia devono essere coerenti con le esigenze didattiche di questo pubblico e con le indicazioni scolastiche italiane pertinenti. La preparazione alla maturità non implica l’ammissibilità dell’app o dello smartphone durante l’esame. Valorizzare il collegamento tra espressione, risultato, grafico e verifica autonoma senza sostituire il ragionamento dello studente. Obiettivo: risultati corretti, leggibili nella notazione scolastica, rapidi anche su hardware non recente; interfaccia pulita e professionale, senza trasformarla in un CAS, un programma universitario o una raccolta indiscriminata di funzioni. Calcolatrici scientifiche fisiche, strumenti matematici e libri scolastici sono riferimenti di ergonomia, notazione e correttezza, non sorgenti da replicare.
 
-- **NoJaCalc** (© 2026 Fabio Parri) è una calcolatrice scientifica per Android (Kotlin), libera (GNU GPL 3), **senza librerie**,
-  senza Internet, senza pubblicità, senza raccolta di dati e **senza backup**.
-- Pubblico: **studenti italiani dalle medie alla fine delle superiori**, con la **matematica minima comune a
-  tutti gli indirizzi**. Ogni funzione si giudica su questo, in **ottica paretiana**: si aggiunge solo ciò che
-  dà molto valore con poco costo; anche togliere è un'opzione.
-- Lingue: italiano (principale) e inglese. Tutti i testi visibili sono in `res/values*/strings.xml` e
-  `res/values*/help.xml`.
+Parti dal sorgente reale, studia i flussi interessati, implementa, verifica e consegna per le richieste chiare; per cambiamenti ampi o ambigui proponi prima poche alternative concrete e chiedi all'autore. Non inventare implementazioni, risultati, misure o collaudi. Rispondi in italiano, in modo chiaro e conciso; quando l'autore chiede cosa provare, indica solo le verifiche pertinenti alle ultime modifiche. Se chiede ulteriori suggerimenti, valuta costi/benefici e ammetti quando non conviene aggiungere altro.
 
-## 2. Regole di lavoro concordate con l'autore
+Questo documento è autosufficiente per riprendere il progetto senza cronologia di chat o dipendenza da uno specifico modello. Leggi `MASTER.md`, poi `SVILUPPO.md` (dettagli tecnici), `README.md` (manuale), codice e test. Codice/configurazioni prevalgono per lo stato implementato; vincoli e decisioni esplicite dell'autore prevalgono sulle proposte. Un test superato non dimostra universalmente la correttezza matematica. A ogni ciclo consolida il master: sostituisci informazioni obsolete, sintetizza, conserva vincoli, decisioni, evidenze, regressioni, fallimenti e priorità; niente append-only o crescita obbligatoria. README = uso; SVILUPPO = architettura e dettagli tecnici; MASTER = regole, baseline, decisioni e gate. Se utile separa CHANGELOG (storico) e TEST_RESULTS (prove/limiti), senza duplicare i documenti o creare burocrazia. TEST_RESULTS.md contiene le prove del ciclo corrente; CHANGELOG non richiesto per questo consolidamento. Nessun riferimento a strumenti o assistenti di intelligenza artificiale nel codice, nelle risorse o nell'app.
 
-1. **Rispondere in italiano**, in modo chiaro e conciso; liste numerate quando servono, ma **brevi**: quando
-   l'autore chiede "cosa testare", elencare solo le prove delle ultime modifiche, non tutto.
-2. A ogni modifica fare **streamlining di UI e codice**: niente duplicazioni, niente codice o stringhe morti,
-   interfaccia pulita e professionale. Niente testi di istruzioni sparsi nelle schermate: le spiegazioni
-   stanno solo nella guida dell'icona **"?"**.
-3. **Consegna**: sorgente completo in uno zip **senza la cartella `.git`** e, se utile, la patch delle sole modifiche. L'autore carica i
-   file sul ramo `main` del repository GitHub `fparri/nojacalc`; la compilazione avviene su GitHub Actions.
-4. **Verificare prima di consegnare**: test JUnit, controlli delle risorse (vedi §6), coerenza delle traduzioni.
-   Gli esempi numerici della guida devono restare veri (`HelpExamplesTest`).
-5. Prima di implementare cose grandi o ambigue, proporre e chiedere; per le richieste chiare, procedere.
-   L'autore spesso chiede "c'è altro che suggerisci?": rispondere con poche proposte concrete, motivate
-   e onesta valutazione costi/benefici (anche "non aggiungerei altro").
-6. **Non proporre e non citare il Play Store** (all'autore non interessa per ora).
-7. Da altre app si prendono **solo idee, mai codice** (anche se open source).
-8. **Nessun riferimento a strumenti o assistenti di intelligenza artificiale nel sorgente.**
-9. Non cambiare mai: `applicationId`/pacchetto `io.github.fparri.nojacalc`, l'alias della chiave di firma
-   `calcolatrice-lite`, l'assenza di backup (`allowBackup="false"`).
+## 2. Vincoli permanenti
 
-## 3. Stato attuale (versione 1.0, dicembre 2026)
+- Zero librerie applicative esterne: solo runtime standard Kotlin, API pubbliche Android/Java; JUnit e strumenti desktop/CI ammessi fuori dall'APK. Niente AndroidX, Compose, Material Components, motori CAS o librerie matematiche esterne. Da altre app solo idee, mai codice, anche se open source. Non introdurre servizi, API nascoste, dipendenze o framework per comodità.
+- Offline, nessun permesso Internet, pubblicità, telemetria, raccolta dati o backup. `allowBackup="false"`, `data_extraction_rules.xml` esclude tutto. Nessuna sincronizzazione o trasferimento automatico delle preferenze. Conserva cronologia locale, copia/incolla e condivisione esplicita già previsti; non leggere gli appunti in background.
+- KISS/Pareto: qualità, affidabilità, velocità e accessibilità prima della quantità. A ogni modifica fai streamlining di UI e codice nelle parti interessate: niente duplicazioni, codice/stringhe morti o refactoring puramente estetico. Preferisci API pubbliche documentate e standard consolidati (SI, notazione matematica scolastica, Unicode, UTF-8/JSON, Android Views); verifica licenze, compatibilità, migrazioni e versioni. Non aggiornare stack o dipendenze alla cieca; non inseguire beta o cambiare architettura senza beneficio verificabile.
+- UI nativa coerente, gerarchia e feedback chiari, touch target almeno 48 dp ove applicabile, testo scalabile, contrasto, TalkBack, tastiera fisica, focus, insets, lifecycle e animazioni di sistema. Nessuna istruzione dispersa nelle schermate: le spiegazioni stanno nella guida contestuale `?`; gli errori e le indicazioni di stato necessari rimangono visibili. Mantieni i gesti esistenti e un'alternativa accessibile.
+- Italiano principale e inglese; testi visibili localizzati in `res/values*/strings.xml` e `help.xml`, con le eccezioni intenzionali nel motore (`Units`, `SpokenMath`, nomi di funzioni e formattatori). Non introdurre testi fissi monolingui. Notazione visualizzata distinta dal formato interno; non perdere compatibilità dei calcoli salvati.
+- Identità immutabile: `applicationId`/namespace `io.github.fparri.nojacalc`, alias di firma `calcolatrice-lite`, chiave permanente PKCS12, nomi/azioni dei tre activity-alias e scorciatoie. Mai rigenerare la chiave per un aggiornamento. Le vecchie installazioni con `io.github.calcolatrice` sono un'altra app: non promettere migrazione automatica. `MainActivity` esportata per le scorciatoie, strumenti non esportati; non modificare l'esposizione senza verificare questi flussi.
+- Baseline toolchain: Kotlin integrato in AGP 9.3.3, Gradle wrapper 9.5.0, stdlib dichiarata 2.2.10 (risoluzione effettiva da Gradle), JUnit 4.13.2, Java source/target 17, CI Temurin JDK 21, min/target/compile SDK 26/37/37. Sono valori del sorgente, non un invito a cambiarli né una verifica della loro disponibilità. Verificare API Android 8.0+ anche per classi Java: compilare con Java 17 non rende disponibili tutte le API Java su API 26.
+- Non proporre né citare il Play Store all'autore. Repository `fparri/nojacalc`, ramo `main`; l'autore carica i file, GitHub Actions compila. Non pubblicare tag o release senza richiesta esplicita.
 
-Prima versione ufficiale prevista: **1.0.0** (tag `v1.0.0`, ancora da creare dopo le prove sul telefono).
+## 3. Architettura e funzionalità consolidate
 
-### Calcolatrice (`MainActivity`)
-- Motore in `BigDecimal` a **34 cifre** (mostrate 15), parser proprio, frazioni su due livelli, risultati in
-  forma esatta con il chip **Frazioni** (3/4, 2√2, (1 + √5)/2 su due livelli, 3π/4, 1/e), periodici con la barra (0,16̅), DEG/RAD.
-- Display con cursore che lampeggia (fermo mentre si scrive, nascosto in fondo), operatori + − × ÷ colorati,
-  anteprima del risultato, riga grigia del calcolo precedente: **tocco o pressione lunga su =** per riprenderlo.
-- **AC** (o ⌫ tenuto premuto): il display si cancella da sinistra a destra come una lavagnetta magnetica
-  (`WipeView`, nessuna barra visibile).
-- Pannello scientifico (INV, π, e, x², xʸ, %, ⁿ√, ×10ⁿ, ;, 1/x, VAR) e menu **MATH**: fattori primi del
-  risultato, **divisione con resto** (`17 ÷R 5` = 3 resto 2; Ans = quoziente), Periodo, |x|, logaritmo in base b,
-  nCr, nPr, MCD, mcm, x!.
-- Variabili A, B, C, D, X, Y (VAR, STO).
-- **Cronologia** (`ui/HistoryList.kt`): voci divise per giorno (Oggi, Ieri, n giorni fa, data); tocco
-  sull'espressione = la riprende, sul risultato = lo inserisce; pressione lunga = Copia/Condividi/Elimina;
-  trascinamento a sinistra = elimina. Su schermi ≥ 840 dp sta in un pannello fisso.
-- **Numeri copiati**: aprendo l'app entro 1 minuto da una copia in un'altra app, numeri e calcoli del testo
-  compaiono come chip in cima al display (`ClipboardNumbers`); date, orari e telefoni esclusi. In qualsiasi
-  momento: pressione lunga sul display → **Copia / Incolla** (o Ctrl+V).
-- Menu ⋮: Variabili, Formato (Normale, Fix, Sci, **cifre significative**), Scrittura delle frazioni (tasto ▫/▫
-  oppure ÷ come Casio), Colori, Schermo sempre acceso, Informazioni.
-- Icone in alto con nome alla pressione lunga (tooltip); chip DEG/Frazioni che scorrono se manca spazio.
+`app/src/main/java/io/github/fparri/nojacalc/`: `engine/` Kotlin puro, indipendente da Android; `ui/` componenti riutilizzabili; Activity native con layout costruiti in Kotlin. `SheetActivity` condivide il comportamento degli strumenti. Non introdurre un secondo parser o una seconda grammatica per i grafici.
 
-### Strumenti (icona a nove quadratini: Equazioni, Piano cartesiano, Funzioni, Unità; anche scorciatoie dall'icona)
-- **Equazioni e sistemi** (`EquationActivity`): Equaz. (equazione scritta per intero, soluzioni numeriche),
-  2° grado (con vertice e forme esatte (1 ± √5)/2), 2×2 e 3×3 (con Cramer), Diseq. (anche sistemi, con
-  intervalli), Fratta (con condizione di esistenza), Scomp. (fino al 4° grado, con "In ℝ"). Schede su due righe,
-  tutte visibili.
-- **Piano cartesiano** (`GeometryActivity`, stesse caselle delle equazioni): una scheda per figura. **Segmento**
-  (lunghezza, punto medio, retta AB, asse), **Retta** (r: ax + by + c = 0, con P e s facoltativi: parallela e
-  perpendicolare per P, distanza, piede, simmetrico, r ∥ s / r ⊥ s / r ≡ s, intersezione), **Parabola** (vertice,
-  fuoco, asse, direttrice, intersezioni con gli assi), **Circonf.** (centro e raggio dall'equazione, o viceversa),
-  **Ellisse** e **Iperbole** in forma canonica. Nelle coniche righe facoltative r (secante/tangente/esterna) e P
-  (tangente in P o tangenti da P). Per tre punti: sistema 3×3, spiegato nella guida.
-- **Funzioni e grafici** (`FunctionActivity`): Tabella, Grafico (f e g, zoom, lettura dei punti, **cursori dei
-  parametri A–D** scritti dal menu MATH), Analisi (f(x₀), f′, integrale, limite, zeri, intersezioni),
-  **Studio di funzione** (confermato: non proporre di toglierlo).
-- **Unità** (`UnitActivity`): 13 grandezze con tutte le unità in tabella (anche quelle scolastiche italiane:
-  ha/a/ca, capacità con il volume, t/q…), valore come espressione, fattori esatti, h/min/s e gradi/primi/secondi,
-  avviso sotto lo zero assoluto.
-- **Caselle** (equazioni, funzioni, convertitore): appena selezionate il valore è evidenziato e il primo numero
-  scritto lo sostituisce (`CellInput`); +, ×, ÷, potenze lo continuano.
+- Calcolatrice (`MainActivity`, `CalculatorEditor`, `CalculatorSession`, `Evaluator`, `BigMath`, `Formatting`, `ExactForms`, `FractionText`): 34 cifre significative interne, 15 mostrate; DEG/RAD, anteprima, cursore editabile, operatori colorati, risultato precedente recuperabile dalla riga o da `=`, AC/⌫ lungo con cancellazione `WipeView` da sinistra a destra, senza barra visibile. Pannello scientifico INV, π, e, potenze, %, radici n-esime, ×10ⁿ, separatore `;`, reciproco e VAR. Menu MATH: fattori primi del risultato, divisione con resto, periodo, |x|, log in base b, nCr/nPr, MCD/mcm, fattoriale. Variabili A B C D X Y e STO. Formati Normale, Fix, Sci, cifre significative; frazioni su due livelli o divisione come Casio. Frazioni, periodici, radicali, multipli di π e potenze di e nelle forme supportate. Nessuna somma di radicali diversi introdotta per forza.
+- Cronologia (`HistoryList`, `CalculatorStore`, `HistoryDays`): locale, raggruppata per giorno, azioni copia/condividi/elimina e gesto swipe; pannello fisso da 840 dp, dialogo sotto. `ClipboardNumbers`: chip per numeri/calcoli copiati da altre app entro un minuto, esclusi date/orari/telefoni secondo i filtri; pressione lunga sul display per Copia/Incolla, Ctrl+V. Leggere gli appunti solo con finestra a fuoco e controllare prima il timestamp della descrizione. Non ampliare raccolta o persistenza dei contenuti.
+- Equazioni (`EquationActivity`, `EquationSheet`, `Equations`, `MoreEquations`, `Inequalities`, `Factoring`, `Solver`, `Surds`): Equaz. libera con metodo polinomiale per gradi 0–2 supportati e ricerca numerica altrimenti, secondo grado con vertice e forme esatte, sistemi 2×2/3×3 con Cramer mostrato, disequazioni e sistemi di disequazioni, fratte con condizioni di esistenza, scomposizione fino al quarto grado con indicazione In ℝ. Schede visibili su due righe. Distinguere sistemi impossibili/indeterminati e degenerazioni; mantenere gli zeri del denominatore esclusi anche quando si semplifica un fattore comune.
+- Piano cartesiano (`GeometryActivity` in `EquationActivity.kt`, `Geometry`): Segmento (lunghezza, punto medio, retta AB, asse); Retta (ax+by+c=0, P e s facoltativi: parallela/perpendicolare, distanza, piede, simmetrico, relazioni e intersezione); Parabola (vertice, fuoco, asse, direttrice, intersezioni); Circonf. da equazione o centro/raggio; Ellisse e Iperbole canoniche. Nelle coniche r e P facoltativi per intersezioni/tangenza. Tre punti: sistema 3×3 già spiegato in guida; non duplicare con strumenti equivalenti.
+- Funzioni (`FunctionActivity`, `FunctionSheet`, `FastEval`, `FunctionAnalysis`, `FunctionLimits`, `FunctionStudy`, `GraphView`, `ParameterSliders`): Tabella, Grafico f/g (g facoltativa, tratteggiata), zoom, lettura punti, intersezioni e cursori A–D; Analisi: f(x₀), derivata, integrale, limite, zeri/intersezioni; Studio di funzione: dominio, simmetrie, segno, crescenza, concavità, estremi, flessi, asintoti. Studio confermato dall'autore: migliorarlo, non proporre di eliminarlo. Cursori con intervallo iniziale −10…10, passo 0,1, espansione per potenze di 10; durante trascinamento aggiornare solo grafico veloce, ricalcolare analisi/studio al rilascio o ai singoli passi accessibili. Chiave grafico include parametri; invalidare marcatori obsoleti.
+- Unità (`UnitActivity`, `Units`): 13 grandezze, tabella con unità scolastiche italiane (ha/a/ca, capacità/volume, t/q ecc.); input espressione, fattori decimali esatti quando possibile, radiante approssimato a 34 cifre, conversioni affini per temperatura, avviso sotto zero assoluto, h/min/s e gradi/primi/secondi in output. Tocco su unità converte il valore di partenza. `CellInput` comune agli strumenti: selezione sostituita al primo numero, operatori/potenze continuano il valore.
+- Statistica (`StatisticsActivity`, `Statistics`): solo dati decimali quantitativi singoli o frequenze intere; n, Σx, media aritmetica/ponderata per frequenze, mediana, moda anche multipla, min/max, campo di variazione, varianza e deviazione standard della popolazione, frequenze assolute/relative/percentuali/cumulate, barre e diagramma circolare (max 12 valori distinti). Tabella e risultati testuali alternativi ai grafici. Native EditText/IME, menu strumenti, nessuna scorciatoia launcher aggiunta. Salvataggio locale `statistics_v1` separato dal vecchio schema non migrato; dati/risultato invalidato alla modifica, stato durante rotazione. Limiti: 200 righe, frequenza 0…10⁹ per riga, letterali decimali max 100 caratteri e scale/esponenti entro ±1000. Duplicati aggregati senza espandere dati; moda non prevalente se più valori distinti hanno pari frequenza. Somme centrate esatte e varianza [n·Σfd²−(Σfd)²]/n² con d=x−min, arrotondamento solo finale a 34 cifre; non usare differenza di momenti arrotondati. Non introdurre altri moduli statistici.
 
-### Trasversali
-- Colori: **Corallo** (predefinito) e **Azzurro**, chiari/scuri secondo il sistema; **Classica** (corpo grafite,
-  display LCD, sempre uguale). L'icona dell'app cambia con il colore (tre `activity-alias`).
-- Guida "?" in ogni schermata (`ui/Help.kt`), testi generati da `tools/help_content.py`.
-- Accessibilità: TalkBack legge le formule a parole (`SpokenMath`), annuncia cancellazioni, risultato, DEG/RAD,
-  cronologia cancellata, numeri copiati; cursori regolabili; caratteri grandi supportati.
-- Nessun backup né trasferimento dei dati (`allowBackup="false"`, `data_extraction_rules.xml` esclude tutto).
+- Temi: Corallo predefinito e Azzurro, chiari/scuri secondo sistema; Classica grafite con LCD e aspetto costante. Tre icone coerenti, un solo alias launcher attivo; attivare il nuovo prima di disattivare il vecchio, avvisare del possibile effetto sul launcher. Nessun quarto tema. Guida `Help` contestuale, generata da `tools/help_content.py`; esempi verificati da `HelpExamplesTest`. TalkBack con `SpokenMath`, annunci di risultato, cancellazione, DEG/RAD, cronologia e chip, azioni alternative, intestazioni guida, cursori accessibili. Rispettare `ValueAnimator.areAnimatorsEnabled()` per cursore e AC.
+- Persistenza in `SharedPreferences`: `calculator`, `calculator_history` (JSON `e`, `r`, `t`, `m`), `equations`, `geometry`, `functions`, `units`. Cronologia separata dalle impostazioni. Preservare preferenze, variabili, Ans, resto, formato, tema, stato delle caselle e compatibilità aggiornamenti; non cambiare chiavi/formati senza migrazione verificata.
 
-## 4. Architettura in breve
+## 4. Policy matematica e limiti del motore
 
-- Cartelle: `app/src/main/java/io/github/fparri/nojacalc/` con `engine/` (logica pura, testata con JUnit, nessuna
-  dipendenza da Android) e `ui/` (viste fatte a mano). Elenco file e responsabilità in `SVILUPPO.md`.
-- Solo **viste di sistema** (niente Compose, AndroidX, Material Components); layout costruiti in Kotlin.
-- **Formato interno delle espressioni** (diverso da quello mostrato, che dipende dalla lingua):
-  punto decimale, `*` `/` `-`, `@` = Ans, `R` = divisione con resto (mostrata ÷R), `_` = inizio del periodo,
-  marcatori speciali per le frazioni su due livelli (vedi `ExpressionText`). `DisplayFormatter` converte per lo
-  schermo, `SpokenMath` per TalkBack.
-- Salvataggi in `SharedPreferences`: `calculator`, `calculator_history` (JSON: `e` espressione, `r` risultato,
-  `t` ora, `m` resto), `equations`, `geometry`, `functions`, `units`.
-- Versioni in `gradle/libs.versions.toml`: AGP 9.3.3 (Kotlin integrato), compileSdk/targetSdk 37, minSdk 26,
-  Java 17.
+- Grammatica unica: `ExpressionParser`/`Expr` → `Evaluation` BigDecimal o `FastEval` Double per grafici e ricerca preliminare. Interno: punto decimale, `* / - ^`, `@` = Ans a piena precisione, `R` = ÷R, `_` = periodo, `{numeratore~denominatore}` per frazioni annidate, `;` per argomenti, E per esponente, A–D/X/Y per variabili. `DisplayFormatter` converte per lingua e cursore, `SpokenMath` per lettura vocale. Non cambiare precedenze: −2²=−4, potenze associative a destra, radice prefissa sull'operando, 200+10%=220. Parser max profondità 150, editor max 6 frazioni annidate; preservare limiti contro stack/allocazioni e gestire input enorme, incollato o incompleto senza crash.
+- `BigMath` lavora a 50 cifre e arrotonda a 34; costanti/trascendenti con algoritmi propri, potenze non intere tramite exp/ln. Mantenere precisione numerica indipendente dal formato visualizzato. Non ridurre a Double i calcoli finali per velocizzare; usare Double come filtro/candidato quando validato. Divisione con resto: dividendo intero ≥0, divisore intero >0, un solo operatore esterno alle parentesi; Ans è quoziente. Fattori primi 2…10¹⁵; nCr/nPr con BigInteger e preflight di grandezza. Testare costi peggiori, non promettere tempi senza misure.
+- `ExactForms`: riconoscimento numerico di frazioni (denominatore ≤10⁶, numeratore fino a 12 cifre), radicali, multipli di π, potenze e±¹…±³, (p+q√r)/s (ricerca di relazione quadratica limitata, conferma a 34 cifre). Tolleranza di riconoscimento tipica 10⁻²⁰ (scala max(|x|,1)); non prova simbolica. Le frazioni non riconoscono più un valore nonzero molto piccolo come zero (cutoff 0,5·10⁻⁶, inferiore alla minima frazione positiva ammessa). `Surds` calcola forme esatte del secondo grado dai coefficienti razionali, con limiti di Δ e scomposizione; distinguere da una forma riconosciuta per vicinanza. Per i letterali decimali nella calcolatrice, `SolutionFormatter` evita la conversione in periodico/radicale e ammette frazioni solo dopo verifica del prodotto esatto. Le forme riconosciute da espressioni generiche restano euristiche. Non visualizzare un'approssimazione come identità dimostrata; preservare forme scolastiche esatte quando derivabili, evitare falsi riconoscimenti e non ampliare la ricerca a somme di radicali diversi. Non introdurre CAS.
+- `QuadraticEquation`: formula stabile q, x₁=q/a, x₂=c/q, gestire a=0, radici molto diverse in scala e discriminanti degeneri. `LinearSystem`: Gauss con pivot parziale e normalizzazione righe/colonne; soglia residui 10⁻²⁵, verificare scala/condizionamento. `Factoring`: coefficienti razionalizzati, BigInteger, radici razionali e candidati Durand–Kerner; divisione esatta verifica fattori rispetto al polinomio razionalizzato, non prova completezza né esattezza del dato originario. Limiti di complessità restano espliciti. Disequazioni: intervalli disgiunti, estremi inclusi solo quando ammessi; intersezione per sistemi; condizioni di esistenza separate.
+- `FreeEquation`: risolve direttamente i polinomi riconosciuti di grado 0–2 con discriminante esatto e formula q stabile; verifica numerica dei due membri e residuo esposti senza dichiarare equivalenza dimostrata. Altrimenti cerca zeri di primo−secondo membro su intervalli crescenti fino a ±10⁶, max 20 risultati mostrati; `truncated` quando rilevato. Non rappresentare ricerca finita come insieme completo delle soluzioni. `PolynomialCheck` riconosce coefficienti decimali esatti (grado ≤12, precisione/scala ≤256, divisioni decimali esatte e potenze intere positive). Coefficienti tutti zero → Identity; se non applicabile, almeno 5 campioni definiti tutti esattamente zero → PossibleIdentity, mai dimostrazione. Nessun risultato trovato non implica impossibilità. Verificare residui, dominio originale, radici multiple, vicine, esterne al campo e assenza di risultati; distinguere «nessuna trovata» da «nessuna esistente».
+- Grafico: un campione per pixel e discontinuità euristiche con punto medio; non certifica continuità. `FunctionAnalysis`: zeri con 1000 campioni, cambi di segno, minimi di |f| e tratti monotoni tra stazionari, raffinamento a 34 cifre; max 20 con flag. Derivata centrale + Richardson e confronto laterale (spigoli); integrale Gauss–Legendre adattivo a 20 punti, stabilità di f e |f|, fallback tanh-sinh per singolarità agli estremi. Se la convergenza non è accertata, la UI non mostra né permette di memorizzare la stima numerica come risultato. Distinguere integrale divergente, valore principale, valore approssimato e non determinabile; nessun successo per semplice cancellazione di contributi opposti.
+- `FunctionLimits`: passi H/2ᵏ, 24 valori, ultimi 12 per convergenza; Richardson/Aitken, ±∞ per crescita compatibile, `Undetermined` per evidenza insufficiente, incluso overflow senza segno ricostruibile. Risultato numerico mai matematicamente certo per sola convergenza campionata; distinguere limiti laterali, oscillazioni, crescita lenta, overflow numerico e divergenza matematica.
+- `FunctionStudy`: 800 suddivisioni, campioni Double, raffinamenti 34 cifre. Dominio tramite confini e poli, simmetrie su 24 punti, segno/monotonia/concavità per intervalli, seconda derivata Richardson (~22 cifre secondo documentazione), asintoti orizzontali/obliqui con x=±10⁶/10⁹/10¹². Poli pari senza soglia fissa: `diverges()` verifica crescita; non introdurre una soglia che perda 1/(3x−1)². Escludere poli/confini dai punti stazionari; raffinare flessi per non perdere forme esatte. Limite attuale: intervalli che raggiungono il bordo della ricerca possono essere rappresentati con ±∞; `domainReliability=RELIABLE` solo per il dominio del sottoinsieme polinomiale riconosciuto, con campioni finiti e senza confini/poli rilevati. `PolynomialCheck` aggiunge radici affini e quadratiche dei denominatori, anche frazionarie/irrazionali approssimate, prodotti e potenze positive, candidati di radici/logaritmi. Zeri strutturali del denominatore restano esclusi anche quando la valutazione arrotondata li rende definiti. Punti isolati supportati se rilevati e definiti. I buchi con limiti laterali finiti concordanti sono stimati e mostrati nel grafico. La UI del dominio usa gli estremi finiti della ricerca; le altre sezioni mantengono la nota di intervallo. Gli zeri ai confini inclusi vengono aggiunti. Segno campionato dentro i tratti effettivi; simmetria solo per intervalli simmetrici, con controllo delle esclusioni trovate. Gli altri risultati dello studio restano approssimati o da verificare. Non è un dominio globale dimostrato. Non equiparare mancata rilevazione ad assenza; distinguere dominio/segno/monotonia osservati, ipotesi e proprietà dimostrate. Non risolvere aumentando semplicemente il numero di campioni.
+- In tutti i moduli separare: esattezza derivata/verificata, approssimazione numerica, osservazione parziale, non determinabile ed errore. Precisione interna ≠ accuratezza del risultato ≠ completezza della ricerca. Nelle aree esatte mantenere un risultato esatto quando supportato; in quelle numeriche mostrare in modo sobrio i limiti e l'intervallo. Se utile, valutare controlli strutturali mirati sull'AST esistente (denominatori, log, radici, potenze), senza semplificare via le esclusioni del dominio e senza introdurre calcolo simbolico generale. Non dichiarare questi controlli implementati prima di averli sviluppati e testati.
 
-## 5. Compilazione e pubblicazione
+## 5. Evidenze, criticità e priorità attuali
 
-- **GitHub Actions** (`.github/workflows/build.yml`) a ogni push su `main`: `testDebugUnitTest`, `lintRelease`,
-  `assembleRelease` firmato (secret `LITE_KEYSTORE_BASE64`, `LITE_KEYSTORE_PASSWORD`; alias `calcolatrice-lite`).
-  Versione: `1.0.<numero dell'esecuzione>` (il versionCode è il numero dell'esecuzione,
-  quindi gli aggiornamenti si installano sopra le prove 1.1.x già fatte).
-- Versione ufficiale: tag `vX.Y.Z` (dal sito: Releases → Draft a new release → nuovo tag su `main`). La CI crea
-  la Release con l'APK `nojacalc-vX.Y.Z.apk` (o lo aggiunge se la Release esiste già). Il nome mostrato è X.Y.Z.
-- In locale, con Android SDK: `./gradlew testDebugUnitTest lintRelease assembleDebug`.
+**Evidenze del ciclo 7 dicembre 2026:** dettagli in `TEST_RESULTS.md`; baseline 220 test adattati PASS; ciclo attuale 235/235 PASS (15 nuovi). Questo ciclo reintroduce Statistica, estende dominio e verifica equazioni, tutela letterali decimali, migliora esiti di integrazione e overflow dei limiti. Test ufficiali Gradle, SDK Android, firma e dispositivo restano non disponibili; nessuna release stabile attestata.
 
-## 6. Verifiche da fare a ogni modifica
+**P0 — gate ancora aperti prima della release stabile:**
+- Dominio/affidabilità: esteso il controllo strutturale a radici frazionarie e quadratiche, buchi e punti isolati in casi supportati. Non garantisce ogni dominio con radici trascendenti, confini irrazionali, oscillazioni rapide o intervalli arbitrariamente stretti; non aumentare semplicemente i campioni. Test specifici in `ConsolidationTest` e `SchoolConsolidationTest`. Mantenere avvisi di ricerca incompleta.
+- Concorrenza: token separati per Analisi/Studio; ripetere una scheda annulla il suo snapshot, input modificato/distruzione invalidano entrambe, i completamenti validi liberano gli indicatori; `UserFunction.fast()` controlla cancellazione e la derivata non inghiotte `Cancelled`. Verifica fisica Analisi↔Studio, input/parametri/DEG-RAD, back, rotazione e riapertura ancora obbligatoria. Le ricerche Equaz. restano in background.
+- Equazione libera: controllo coefficienti esatti limitato, percorso diretto 0–2, sostituzione numerica dei membri, separazione delle possibili identità e messaggio «nessuna soluzione trovata». Nessuna prova globale per i casi generali; proseguire audit dei residui e degli zeri mancati senza CAS.
+- Test Gradle ufficiali, build/lint/firma e collaudo release su telefono; verificare chip appunti con date/orari, TalkBack, caratteri grandi, tre temi/icone, scorciatoie, salvataggi/aggiornamento. Nessun tag di release prima del superamento dei gate e dell’autorizzazione.
 
-1. Test JUnit del motore (`app/src/test/...`, ~200 test): devono passare tutti; aggiungere test per ogni
-   nuova logica (vedi i file esistenti come modello).
-2. `python3 tools/check_res.py app/src/main`: riferimenti tra risorse, traduzioni it/en allineate, **stringhe
-   duplicate** e apostrofi non protetti (entrambi bloccano la build di aapt2).
-3. `python3 tools/unused_strings.py .` (con `--remove` le toglie): nessuna stringa inutilizzata.
-4. Se cambiano i testi della guida: modificare `tools/help_content.py`, poi
-   `python3 tools/help_content.py app/src/main/res`, e aggiornare `HelpExamplesTest` se cambiano gli esempi.
-5. Aggiornare `README.md` (per gli utenti) e `SVILUPPO.md` (per chi sviluppa) e questo file se cambiano
-   regole, decisioni o stato.
+**P1 — consolidamento:** collaudare Statistica (dati, persistenza, grafici, tastiera, rotazione, TalkBack e font grandi); non ampliare l’analisi matematica. `check_res.py` ora bloccante in CI e prova negativa eseguita; `unused_strings.py` resta diagnostico. Corretto il riconoscimento di frazioni nonzero come zero, non tutte le forme quasi razionali/radicali (tolleranze attuali ancora euristiche). Audit ulteriore di arrotondamenti, residui, limiti/integrali difficili e FastEval vs BigDecimal; distinguere false equivalenze da limiti intenzionali. Profilare calcoli pesanti e reattività su hardware reale prima di ottimizzare. Separare progressivamente responsabilità troppo ampie delle Activity solo se utile: nessuna riscrittura generale. Verificare accessibilità e regressioni tra lingue.
 
-## 7. Trappole già incontrate
+**P2 — sviluppo futuro:** una prova d'uso con uno studente per 20–30 minuti di esercizi reali, per valutare bisogni e frizioni invece di aggiungere funzioni a priori. Triangolo, fasci di rette/coniche e luoghi geometrici rimangono rinviati, non proposte prioritarie. Nessun cambio del pubblico o ampliamento oltre la matematica comune senza scelta esplicita dell'autore.
 
-- **Regex su Android** (ICU): una `}` letterale va protetta; i quantificatori `{1,3}` vanno bene.
-- **minSdk 26**: niente API Java 9+ come `BigInteger.sqrt()` o `BigInteger.TWO` (c'è `isqrt` scritto a mano).
-- Una **stringa definita due volte** (anche in file diversi della stessa cartella) fa fallire la build.
-- Gli **appunti** si leggono solo con la finestra a fuoco (`onWindowFocusChanged`); leggere prima solo
-  `ClipDescription.timestamp` evita l'avviso "ha incollato dagli appunti" di Android 12+.
-- `announceForAccessibility` è deprecato in Android 16 ma funziona; usarlo solo con TalkBack attivo.
-- Il pacchetto e l'alias della chiave **non si cambiano**: un pacchetto diverso è un'altra app per Android.
-- La cronologia sta in un file di preferenze separato (`calculator_history`): non unirlo alle impostazioni.
-- I nomi dei `activity-alias` delle icone e le azioni delle scorciatoie dipendono dal pacchetto.
-- **Studio di funzione**: un polo che cade tra due campioni (1/(3x−1)²) può dare |f| modesta sui campioni;
-  i candidati poli pari non hanno soglia, decide `diverges()`; poi si affinano a 34 cifre, altrimenti le forme
-  esatte (1/3, √2) non vengono riconosciute. Lo stesso per i flessi: f″ con Richardson (~22 cifre), altrimenti
-  si vedevano 1,73205080757071 invece di √3 e 4,7E−15 invece di 0. Le ricerche numeriche (Equaz.) vanno sempre
-  in background, anche quando si riapre la schermata.
+## 6. Ricerca e criteri di evoluzione
 
-## 8. Decisioni prese
+Ricerca Internet obbligatoria per ogni ciclo di sviluppo quando disponibile, approfondita e proporzionata al problema, non autoreferenziale. Esplora documentazione Android/Kotlin/Java, standard aggiornati e condivisi, letteratura di analisi numerica e didattica, articoli scientifici, implementazioni alternative, manuali di calcolatrici, programmi scolastici italiani, benchmark, issue tracker e comunità specialistiche, anche in altre lingue. Cerca attivamente controesempi, limiti, regressioni e alternative alle decisioni precedenti; privilegia fonti primarie e verificabili. Riporta fonti, licenze, compatibilità e motivazione; confronta risultati con test/benchmark propri prima dell'adozione. Solo idee da altri progetti, mai codice. Nessuna innovazione fine a se stessa: rispettare KISS/Pareto, zero-libs, UI professionale e destinatari scolastici. Se il web non è disponibile dichiaralo, senza simulare ricerche. L'obbligo riguarda chi sviluppa, non l'app distribuita che resta offline.
 
-- Tolti: statistica, equazione di 3° grado (coperta da Scomp./Equaz.), binomiale e normale, memoria M+/M−,
-  SOLVE, formato ENG, colori dinamici di Android 12 (sostituiti da Classica), guida al primo avvio
-  (sostituita dall'icona "?"), istruzioni sparse nelle schermate.
-- Tenuti/aggiunti su richiesta: Studio di funzione; cifre significative; divisione con resto; convertitore;
-  cursori dei parametri; forme esatte con le radici, anche (p + q√r)/s (non le somme di due radicali
-  diversi, come sin 15°: costo e rischio troppo alti); tema Classica; numeri copiati come chip; Incolla;
-  Piano cartesiano con una scheda per figura (la Retta per due punti è diventata la scheda Segmento).
-- Non per ora: scheda Triangolo (lati, area, baricentro, tipo); fasci di rette e di coniche, coniche traslate o
-  ruotate, luoghi geometrici.
+Riferimenti iniziali da consultare e verificare nei cicli pertinenti. Nel ciclo del 7 dicembre consultati NIST DLMF §§3.1/3.8, Android Activity lifecycle e riferimenti accademici al polynomial identity testing; fonti e alternative in TEST_RESULTS.md.
+- Android Views/accessibilità: https://developer.android.com/guide/topics/ui/accessibility/views/apps-views ; API pubbliche, touch target, focus, semantica, TalkBack, descrizioni e test manuali.
+- Android compatibility e lifecycle: https://developer.android.com/guide/components/activities/activity-lifecycle ; https://developer.android.com/build/jdks ; verifica minSdk, JDK/Gradle/AGP e API effettive prima di aggiornare.
+- Kotlin e Java BigDecimal: https://kotlinlang.org/docs/home.html ; https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/math/BigDecimal.html ; precisione, rounding, overflow e differenze di piattaforma, non compatibilità automatica Android.
+- NIST DLMF https://dlmf.nist.gov/ ; funzioni matematiche, formule, algoritmi e casi limite. Goldberg, *What Every Computer Scientist Should Know About Floating-Point Arithmetic*; Higham, *Accuracy and Stability of Numerical Algorithms*: riferimenti per errori, cancellazione, stabilità e condizionamento. Consultare anche fonti su quadrature adattive, tanh-sinh, Richardson e isolamento degli zeri.
+- BIPM https://www.bipm.org/en/publications/si-brochure ; unità SI, prefissi, simboli e conversioni. MIM https://www.mim.gov.it/ ; indicazioni scolastiche ufficiali e programmi pertinenti, da verificare per indirizzo e livello. Non dedurre che NoJaCalc sia ammessa in esame senza verifica delle regole effettive.
 
-## 9. Scartati (non riproporre)
+## 7. Decisioni vincolanti, trappole e proposte da non ripetere
 
-Play Store; temi colore oltre ai tre; suoni dei tasti; tasto ± separato; pressione lunga su ( ) per "(−"
-(proposta, non scelta); "Annulla" dopo AC; display a 7 segmenti; numeri misti; widget, schermata di blocco,
-finestra pop-up; valute, mutuo, mancia, dimensione dei dati; basi numeriche, calcolo tra date, fusi orari,
-BMI; matrici, complessi in input, calcolo simbolico, costanti fisiche, gradi sessagesimali come input, coniche
-non in forma canonica (vedi §8), formulari di geometria, funzioni iperboliche, gradi centesimali, modalità programmatore;
-più di due funzioni nel grafico; funzioni definite dall'utente; "Novità" dopo gli aggiornamenti; backup.
-Da un audit esterno: MainActivity non esportata (rischio per le scorciatoie), impostazioni cifrate,
-più campioni nello Studio (non risolve i poli tra campioni). Dalla calcolatrice di Windows (sorgente
-studiato, solo idee): codominio e periodicità nello Studio, disequazioni in due variabili, curve implicite,
-condivisione del grafico come immagine (basta uno screenshot).
+Rimosse: equazione dedicata di 3° grado (coperta da Scomp./Equaz.), binomiale/normale, memoria M+/M−, SOLVE, ENG, colori dinamici Android 12, guida al primo avvio, istruzioni sparse. Eventuali residui tecnici non sono autorizzazione a riesporre tali funzioni; verificare usi/test prima di rimuovere codice residuo.
 
-## 10. Passi aperti
+Confermate dall'autore: Statistica descrittiva univariata (riapertura esplicita), Studio di funzione, cifre significative, divisione con resto, convertitore, cursori parametri, forme esatte con radicali anche (p+q√r)/s, Classica, chip appunti e Incolla, Piano cartesiano con scheda per figura (retta per due punti inglobata in Segmento). Rinviati: tangente e area integrale sul grafico, quartili/box plot, istogrammi per classi, statistiche campionarie, scheda Triangolo, fasci di rette/coniche, coniche traslate/ruotate, luoghi geometrici. Non riproporre quanto scartato salvo esplicita riapertura dell'autore.
 
-1. Provare sul telefono le ultime novità (numeri copiati con date/orari, annunci di TalkBack, barre in alto con
-   caratteri grandi), poi creare il tag **`v1.0.0`**.
-2. Suggerita all'autore: una **prova d'uso con uno studente** (20–30 minuti di compiti veri) per decidere le
-   prossime modifiche in base a ciò che serve davvero.
+Scartati: regressioni/correlazioni, statistica inferenziale, distribuzioni avanzate e importazione dataset; ulteriori temi, suoni tasti, tasto ± separato, pressione lunga su ( ) per `(−`, annulla dopo AC, display a 7 segmenti, numeri misti, widget, lockscreen, popup, valute, mutuo, mancia, dimensione dati, basi numeriche, date, fusi orari, BMI, matrici, complessi in input, calcolo simbolico, costanti fisiche, gradi sessagesimali come input, coniche non canoniche, formulari geometrici, iperboliche, gradi centesimali, modalità programmatore, più di due funzioni nel grafico, funzioni definite dall'utente, schermata Novità, backup. Da audit esterno: MainActivity non esportata (rischio scorciatoie), preferenze cifrate, più campioni nello Studio come soluzione ai poli. Da calcolatrice Windows (solo idee): codominio e periodicità nello Studio, disequazioni in due variabili, curve implicite, export grafico immagine (basta screenshot). Rimane valido il divieto del §2 sulla distribuzione non richiesta.
 
----
+Trappole: regex Android ICU richiede escape di `}` letterale (quantificatori `{1,3}` ammessi); minSdk26 non consente assumere API come `BigInteger.sqrt()`/`BigInteger.TWO`, usare `isqrt` esistente; stringhe duplicate anche tra file diversi o apostrofi non protetti possono bloccare aapt2. Appunti solo con focus, timestamp prima del contenuto per evitare accessi inutili/notifiche di sistema. `announceForAccessibility` deprecato da Android 16 ma presente nella baseline; solo con TalkBack attivo, valutare alternative pubbliche documentate senza regressioni. Non cambiare namespace, alias di firma, nomi launcher e azioni scorciatoie; non unire cronologia alle impostazioni. Trappole matematiche e asincrone come §4–5: non perdere poli pari, forme esatte di flessi o cancellazione in background.
 
-## Messaggio da incollare per riprendere lo sviluppo
+## 8. Protocollo di sviluppo, verifiche e consegna
 
-> Ti passo il codice sorgente di NoJaCalc, una calcolatrice Android per studenti. Leggi prima `MASTER.md`
-> (regole di lavoro, stato, decisioni, trappole), poi `SVILUPPO.md` per i dettagli tecnici. Rispetta le
-> regole del §2: rispondi in italiano, fai streamlining di UI e codice, niente librerie, verifica con i test e
-> con `tools/check_res.py` e `tools/unused_strings.py` prima di consegnare, consegnami lo zip completo (e la
-> patch delle modifiche). Non proporre le idee già scartate (§9). Quando hai letto, riassumimi in poche righe
-> lo stato del progetto e aspetta la mia richiesta.
+Audit ZIP/commit e documenti; individua flusso preciso (editor/parser/formatter, fogli/solver, grafico/analisi/studio, unità, UI/accessibilità, persistenza o build). Definisci baseline, riproduci problema, ricerca alternative, scegli intervento Pareto e aggiungi regressioni mirate. Non modificare attese dei test per nascondere errori; se una vecchia attesa è errata, documenta controesempio e motivazione matematica. Non confondere analisi statica, test adattato, test ufficiale JVM, build, lint, verifica firma, emulatore e dispositivo fisico. Registra comando, ambiente, risultato, numero test, casi non coperti e differenze dalla baseline.
+
+Comandi esistenti, dalla radice:
+
+```sh
+./gradlew testDebugUnitTest
+./gradlew lintRelease
+./gradlew assembleDebug
+python3 tools/check_res.py app/src/main
+python3 tools/unused_strings.py .
+# Solo se si modifica la guida, dopo avere aggiornato tools/help_content.py:
+python3 tools/help_content.py app/src/main/res
+```
+
+Su Windows usare `gradlew.bat` e Python 3. `unused_strings.py --remove` solo dopo verifica degli utilizzi indiretti/dinamici. Ricontrollare XML, traduzioni it/en e `HelpExamplesTest` dopo la generazione. `check_res.py` restituisce 1 in caso di problemi ed è integrato in CI; non equivale ad aapt2. `./gradlew assembleRelease` in locale senza keystore permanente usa la firma debug: mai presentarlo come aggiornamento ufficiale.
+
+Test matematici: coprire percorsi normali, degenerazioni, errori/dominio, scale piccole/grandi, arrotondamenti e precedenze, DEG/RAD, frazioni/periodici, parsing e formattazione it/en, zeri doppi/poli/identità, convergenza, conversioni e valori limite; usare riferimenti indipendenti ad alta precisione o risultati esatti, test metamorfici (ricomposizione, sostituzione nelle equazioni, andata/ritorno nelle unità) quando pertinenti, con tolleranze motivate. Verificare FastEval/BigDecimal sugli stessi input; non pretendere identità a 34 cifre dal Double. Test di costo, cancellazione e robustezza su input avversi. Evitare suite artificialmente pesanti senza beneficio.
+
+CI `.github/workflows/build.yml`: push main, tag v*, avvio manuale; JDK21, wrapper, `testDebugUnitTest`, `lintRelease` (report HTML), `assembleRelease` con R8 e shrinkResources. Secrets `LITE_KEYSTORE_BASE64`/`LITE_KEYSTORE_PASSWORD`, alias `calcolatrice-lite`, PKCS12. CI rifiuta secret mancanti, `apksigner verify --verbose --print-certs`, confronto digest SHA-256 certificato APK/keystore, pulizia keystore. Artifact `nojacalc-<VERSION_NAME>-SIGNED`; versione build `1.1.<github.run_number>`, `versionCode=github.run_number`; tag vX.Y.Z determina nome pubblico X.Y.Z e asset `nojacalc-X.Y.Z.apk` e `nojacalc-X.Y.Z-source.zip`. Il workflow normalizza `VERSION_NAME` rimuovendo la v iniziale in entrambi i job; su tag crea o aggiorna la Release con APK e archivio sorgente del commit del tag (git archive). Verificare monotonia rispetto all'APK realmente distribuito; nessun reset del contatore o cambio firma. YAML presente non prova CI eseguita. Verificare esito reale, certificato, manifest finale e checksum APK quando disponibili.
+
+Gate release (1.1.0 candidata): test ufficiali, controlli risorse e guida, regressioni P0, lint e build release, firma permanente verificata, APK installabile/aggiornabile. Collaudo reale almeno su telefono disponibile: moduli Calcolatrice, Equazioni, Piano cartesiano, Funzioni, Unità e Statistica; risultati di esercizi scolastici, cambio scheda/cancellazione, appunti, cronologia, riapertura, aggiornamento senza perdita dati, tre temi/icone, scorciatoie, TalkBack, testo grande, landscape/tablet se disponibili, tastiera, animazioni disattivate, insets e reattività. Compatibilità minSdk da verificare con dispositivo/emulatore adeguato se disponibile; non generalizzare da un solo modello. Documentare ciò che resta aperto. Non dichiarare stabile per solo numero di test. Non creare tag di release finché i gate essenziali non sono soddisfatti e l'autore non lo autorizza.
+
+Nomi obbligatori dei file consegnati e pubblicati: `nojacalc-X.Y.Z-source.zip` per il sorgente e `nojacalc-X.Y.Z.apk` per l’APK, in minuscolo, stessa versione, senza prefisso v, date o suffissi descrittivi (ammessi suffissi di versione pre-release, se effettivamente adottati). Non attribuire una release stabile al solo nome del file. Consegna ZIP completo sorgente senza `.git`, eventuale patch delle sole modifiche, master e documenti consolidati, breve riepilogo modifiche/decisioni, test e limiti, prove sul telefono limitate alle modifiche dell'ultimo ciclo. Escludere cache, build, segreti, chiavi, dati personali e artefatti non richiesti; conservare Gradle wrapper e file necessari. APK solo se realmente compilato, firmato e verificato; in mancanza di SDK/chiave/dispositivo, esegui le verifiche possibili e dichiara i blocchi. Non promettere lavoro futuro. Qualità e correttezza prima della release.
+
+## Avvio di una nuova sessione
+
+Leggi questo master e il sorgente completo di NoJaCalc, poi SVILUPPO.md e README.md. Verifica che snapshot, versione e decisioni corrispondano al codice. Rispetta tutti i vincoli permanenti, soprattutto correttezza matematica, zero-libs, privacy, accessibilità, KISS/Pareto, decisioni già scartate e identità/firma. Riassumi in poche righe lo stato, indicando eventuali incongruenze. Se non ti è stato dato un intervento, attendi la richiesta; se la richiesta è chiara, applica il protocollo di sviluppo, ricerca, test e consegna senza ripetere domande già risolte.

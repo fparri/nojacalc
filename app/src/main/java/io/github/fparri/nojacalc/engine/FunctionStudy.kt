@@ -7,7 +7,7 @@ import kotlin.math.abs
 
 /**
  * Quanto ci si può fidare di un risultato dello studio di funzione:
- * - [RELIABLE]: calcolato a 34 cifre con un metodo che non sbaglia per le funzioni di scuola (zeri, segno…);
+ * - [RELIABLE]: risultato supportato da un controllo strutturale limitato;
  * - [APPROXIMATE]: trovato numericamente, preciso ma non garantito (confini del dominio, flessi, asintoti verticali);
  * - [RISKY]: stimato con valori molto grandi di x, da controllare con i limiti (asintoti orizzontali e obliqui).
  */
@@ -50,6 +50,7 @@ data class FunctionStudyResult(
     val inflections: List<StudyPoint>,
     val vertical: List<BigDecimal>,
     val lines: List<Asymptote.Line>,
+    val holes: List<StudyPoint> = emptyList(),
 )
 
 /**
@@ -93,31 +94,50 @@ object FunctionStudy {
                 evenPole(f, fast, xs[i - 1], xs[i + 1])?.let { p -> if (poles.none { near(it, p, step) }) poles += p }
             }
         }
-        val domainPieces = domain(f, low, high, ys, boundaries, poles)
-        val domainReliability = if (boundaries.isEmpty() && poles.isEmpty()) Reliability.RELIABLE else Reliability.APPROXIMATE
+        // Condizioni di esistenza affini: anche un buco o un intervallo stretto tra campioni.
+        for (candidate in PolynomialCheck.domainCandidates(f.root, f.variables)) {
+            val x = candidate.x
+            if (x < low || x > high) continue
+            val defined = !candidate.excluded && f.atOrNull(x) != null
+            val h = x.abs().max(BigDecimal.ONE).multiply(BigDecimal("1E-12"))
+            // Una radice di una potenza ordinaria non è necessariamente una frontiera.
+            if (defined && f.atOrNull(x.subtract(h)) != null && f.atOrNull(x.add(h)) != null) continue
+            boundaries.removeAll { it.first.subtract(x).abs() <= x.abs().max(BigDecimal.ONE).multiply(BigDecimal("1E-22")) }
+            boundaries += x to defined
+        }
+        val domainPieces = domain(f, low, high, boundaries, poles)
+        val domainReliability = if (boundaries.isEmpty() && poles.isEmpty() &&
+            PolynomialCheck.coefficients(f.root, f.variables) != null && ys.all { it.isFinite() })
+            Reliability.RELIABLE else Reliability.APPROXIMATE
         // Poli e confini del dominio: lì segno, crescenza e concavità possono cambiare senza uno zero.
         val barriers = poles + boundaries.map { it.first }
 
         // ---------------------------------------------------------------- simmetrie e intersezioni
-        val parity = parity(f, low, high)
+        val parity = if (low.compareTo(high.negate()) == 0 && barriers.any { x ->
+            fun excludedAt(t: BigDecimal) = boundaries.any { !it.second && it.first.compareTo(t) == 0 } || f.atOrNull(t) == null
+            excludedAt(x) != excludedAt(x.negate())
+        }) Parity.NONE else parity(f, low, high)
         val zero = BigDecimal.ZERO
         val yIntercept = if (zero in low..high) f.atOrNull(zero) else null
         val zeroSearch = FunctionAnalysis.findZeros(f, low, high)
-        val zeros = zeroSearch.zeros.filter { z -> poles.none { near(it, z, step) } }
+        val boundaryZeros = boundaries.filter { it.second && f.atOrNull(it.first)?.signum() == 0 }.map { it.first }
+        val allZeros = (zeroSearch.zeros + boundaryZeros).filter { z -> poles.none { near(it, z, step) } && boundaries.none { !it.second && it.first.compareTo(z) == 0 } }
+            .distinctBy { it.stripTrailingZeros() }.sorted()
+        val zeros = allZeros.take(20)
 
         // ---------------------------------------------------------------- segno
         val breaks = (zeros + barriers).sorted()
-        val sign = signs(domainPieces, breaks) { x -> f.atOrNull(x)?.signum() }
+        val sign = signs(domainPieces, breaks, low, high) { x -> f.atOrNull(x)?.signum() }
 
         // ---------------------------------------------------------------- derivata prima
-        val d1: (BigDecimal) -> BigDecimal? = { x -> runCatching { FunctionAnalysis.derivative(f, x) }.getOrNull() }
+        val d1: (BigDecimal) -> BigDecimal? = { x -> try { FunctionAnalysis.derivative(f, x) } catch (_: CalcException) { null } catch (_: ArithmeticException) { null } }
         val fastD1: (Double) -> Double = { x ->
             val h = 1e-6 * maxOf(1.0, abs(x))
             (fast(x + h) - fast(x - h)) / (2 * h)
         }
         val stationary = changes(xs, fastD1, d1, barriers, step)
         val d1Breaks = (stationary + barriers).sorted()
-        val growth = signs(domainPieces, d1Breaks) { x -> d1(x)?.signum() }
+        val growth = signs(domainPieces, d1Breaks, low, high) { x -> d1(x)?.signum() }
         val maxima = ArrayList<StudyPoint>()
         val minima = ArrayList<StudyPoint>()
         for (x in stationary) {
@@ -136,13 +156,21 @@ object FunctionStudy {
         }
         val flexes = changes(xs, fastD2, d2, barriers, step).filter { x -> f.atOrNull(x) != null }
         val d2Breaks = (flexes + barriers).sorted()
-        val curvature = signs(domainPieces, d2Breaks) { x -> d2(x)?.signum() }
+        val curvature = signs(domainPieces, d2Breaks, low, high) { x -> d2(x)?.signum() }
         val inflections = flexes.mapNotNull { x -> f.atOrNull(x)?.let { StudyPoint(x, tidy(it)) } }
 
         // ---------------------------------------------------------------- asintoti
         val vertical = (poles + boundaries.filter { !it.second }.map { it.first }.filter { diverges(f, it) })
             .sorted()
             .fold(ArrayList<BigDecimal>()) { list, x -> if (list.none { near(it, x, step) }) list += x; list }
+        // Pallino vuoto soltanto quando entrambi i limiti numerici finiti concordano.
+        val holes = boundaries.filter { !it.second && vertical.none { v -> near(v, it.first, step) } }.mapNotNull { (x, _) ->
+            val l = FunctionLimits.limit(f, x, LimitSide.LEFT) as? LimitResult.Value ?: return@mapNotNull null
+            val r = FunctionLimits.limit(f, x, LimitSide.RIGHT) as? LimitResult.Value ?: return@mapNotNull null
+            if (l.reliability == Reliability.RISKY || r.reliability == Reliability.RISKY ||
+                l.value.subtract(r.value).abs() > l.value.abs().max(r.value.abs()).max(BigDecimal.ONE).multiply(BigDecimal("1E-12"))) null
+            else StudyPoint(x, l.value.add(r.value, WORK).divide(TWO, MC))
+        }
         val lines = ArrayList<Asymptote.Line>()
         // Verso +∞ e −∞, solo se il dominio arriva fino all'estremo dell'intervallo studiato.
         val right = if (domainPieces.lastOrNull()?.high == null) lineAt(f, 1) else null
@@ -161,7 +189,7 @@ object FunctionStudy {
             parity = parity,
             yIntercept = yIntercept?.let(::tidy),
             zeros = zeros,
-            zerosTruncated = zeroSearch.truncated,
+            zerosTruncated = zeroSearch.truncated || allZeros.size > 20,
             positive = sign.first,
             negative = sign.second,
             increasing = growth.first,
@@ -173,6 +201,7 @@ object FunctionStudy {
             inflections = inflections,
             vertical = vertical,
             lines = lines,
+            holes = holes,
         )
     }
 
@@ -271,12 +300,11 @@ object FunctionStudy {
         f: UserFunction,
         low: BigDecimal,
         high: BigDecimal,
-        ys: List<Double>,
         boundaries: List<Pair<BigDecimal, Boolean>>,
         poles: List<BigDecimal>,
     ): List<Interval> {
         val points = (boundaries.map { it.first } + poles).sorted()
-        val cuts = listOf(low) + points + listOf(high)
+        val cuts = (listOf(low) + points + listOf(high)).distinctBy { it.stripTrailingZeros() }.sorted()
         val pieces = ArrayList<Interval>()
         for (i in 0 until cuts.size - 1) {
             val a = cuts[i]
@@ -285,11 +313,11 @@ object FunctionStudy {
             val mid = a.add(b, WORK).divide(TWO, WORK)
             if (f.atOrNull(mid) == null) continue
             fun bound(x: BigDecimal, isEdge: Boolean): Bound? {
-                if (isEdge) return null
+                if (isEdge && boundaries.none { it.first.compareTo(x) == 0 && !it.second } && f.atOrNull(x) != null) return null
                 val closed = boundaries.firstOrNull { it.first.compareTo(x) == 0 }?.second == true && poles.none { it.compareTo(x) == 0 }
                 return Bound(x, closed)
             }
-            pieces += Interval(bound(a, i == 0), bound(b, i + 1 == cuts.size - 1))
+            pieces += Interval(bound(a, a.compareTo(low) == 0), bound(b, b.compareTo(high) == 0))
         }
         // Tratti consecutivi separati da un punto del dominio si uniscono.
         val merged = ArrayList<Interval>()
@@ -303,12 +331,20 @@ object FunctionStudy {
                 merged += piece
             }
         }
-        return merged
+        // Un dominio può contenere punti isolati, ad esempio √(−x²).
+        for ((x, closed) in boundaries) {
+            if (closed && merged.none { i ->
+                (i.low == null || x > i.low.value || (x.compareTo(i.low.value) == 0 && i.low.closed)) &&
+                    (i.high == null || x < i.high.value || (x.compareTo(i.high.value) == 0 && i.high.closed))
+            }) merged += Interval(Bound(x, true), Bound(x, true))
+        }
+        return merged.sortedBy { it.low?.value ?: low }
     }
 
     // -------------------------------------------------------------------- simmetrie
 
     private fun parity(f: UserFunction, low: BigDecimal, high: BigDecimal): Parity? {
+        if (low.compareTo(high.negate()) != 0) return null
         val reach = high.min(low.negate())
         if (reach.signum() <= 0) return null
         var even = true
@@ -341,24 +377,19 @@ object FunctionStudy {
      * Insiemi dove [sign] è positivo e negativo, dentro i tratti del dominio, spezzati nei punti [breaks].
      * Il segno di ogni tratto si legge nel suo punto medio a 34 cifre.
      */
-    private fun signs(pieces: List<Interval>, breaks: List<BigDecimal>, sign: (BigDecimal) -> Int?): Pair<SolutionSet, SolutionSet> {
+    private fun signs(pieces: List<Interval>, breaks: List<BigDecimal>, low: BigDecimal, high: BigDecimal, sign: (BigDecimal) -> Int?): Pair<SolutionSet, SolutionSet> {
         val plus = ArrayList<Interval>()
         val minus = ArrayList<Interval>()
         for (piece in pieces) {
             val inner = breaks.filter { x ->
-                (piece.low == null || x > piece.low.value) && (piece.high == null || x < piece.high.value)
+                x > (piece.low?.value ?: low) && x < (piece.high?.value ?: high)
             }.distinct()
             val lows = listOf(piece.low) + inner.map { Bound(it, false) }
             val highs = inner.map { Bound(it, false) } + listOf(piece.high)
             for (i in lows.indices) {
                 val a = lows[i]
                 val b = highs[i]
-                val test = when {
-                    a == null && b == null -> BigDecimal.ZERO
-                    a == null -> b!!.value.subtract(b.value.abs().max(BigDecimal.ONE).divide(BigDecimal(1000), WORK), WORK)
-                    b == null -> a.value.add(a.value.abs().max(BigDecimal.ONE).divide(BigDecimal(1000), WORK), WORK)
-                    else -> a.value.add(b.value, WORK).divide(TWO, WORK)
-                }
+                val test = (a?.value ?: low).add(b?.value ?: high, WORK).divide(TWO, WORK)
                 val s = sign(test) ?: continue
                 if (s == 0) continue
                 // Gli estremi interni sono zeri o punti esclusi: aperti. Un estremo chiuso del dominio resta

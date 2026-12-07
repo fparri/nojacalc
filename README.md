@@ -4,16 +4,16 @@ Software libero con licenza [GNU GPL versione 3](LICENSE): puoi usarlo, studiarl
 Nessuna libreria esterna: solo i componenti di sistema di Android.
 
 Una calcolatrice scientifica per Android, leggera e senza pubblicità, pensata per la matematica di scuola,
-dalle medie alla maturità: frazioni e numeri periodici, fattori primi, equazioni, disequazioni e sistemi,
+principalmente per le scuole superiori italiane, dal primo anno alla maturità (utilizzabile anche alle medie): frazioni e numeri periodici, fattori primi, equazioni, disequazioni e sistemi,
 polinomi, piano cartesiano (segmento, retta, parabola, circonferenza, ellisse, iperbole), funzioni e grafici, limiti, derivate
-e integrali.
+e integrali, oltre alla statistica descrittiva e alle conversioni di unità.
 Non chiede nessun permesso e non si collega a Internet: i tuoi calcoli restano sul telefono.
 
 Funziona su **Android 8.0 o successivo**, su telefoni, tablet e Chromebook.
 
 ## Installazione
 
-1. Apri la pagina **Releases** di questo repository e scarica il file `calcolatrice-….apk`
+1. Apri la pagina **Releases** di questo repository e scarica il file `nojacalc-X.Y.Z.apk`
    dell'ultima versione.
 2. Apri il file sul telefono. Se Android lo chiede, consenti l'installazione di app da questa fonte.
 3. Per aggiornare, scarica la nuova versione e installala sopra quella vecchia: cronologia, variabili
@@ -26,9 +26,9 @@ Funziona su **Android 8.0 o successivo**, su telefoni, tablet e Chromebook.
 - **Menu MATH:** valore assoluto, radice n-esima, logaritmo in qualunque base, combinazioni e disposizioni,
   MCD e mcm, **scomposizione in fattori primi** (360 = 2³ × 3² × 5), **numeri periodici** (0,16̅…) e
   **divisione con resto** (17 ÷R 5 = 3 resto 2).
-- **Precisione a 34 cifre** nei calcoli, funzioni scientifiche comprese: anche dopo molti passaggi
-  il risultato mostrato è esatto (per esempio (√2)² fa proprio 2). Derivate, integrali, limiti e studio di
+- **Precisione a 34 cifre** nei calcoli, funzioni scientifiche comprese: la precisione interna riduce gli errori di arrotondamento, ma non garantisce esattezza matematica dopo ogni passaggio. Derivate, integrali, limiti e studio di
   funzione sono calcoli numerici e lo dicono (vedi [Precisione](#precisione)).
+- **Statistica descrittiva:** dati singoli o frequenze, media, mediana, moda, campo di variazione, varianza e deviazione standard della popolazione, tabelle e diagrammi.
 - **Variabili** A, B, C, D, X e Y, per riusare i risultati nei problemi a più passaggi.
 - **Notazione scientifica** con il tasto **×10ⁿ**: 6,02×10²³ si scrive `6,02` **×10ⁿ** `23`.
 - **Risultati in forma esatta o in decimale:** frazioni, radici, multipli di π e potenze di e (√8 = `2√2`, sin 60° = `√3/2`),
@@ -93,7 +93,7 @@ Funziona su **Android 8.0 o successivo**, su telefoni, tablet e Chromebook.
 | Cambiare i colori | Tocca **⋮ → Colori**: corallo, azzurro o Classica. Cambia anche l'icona dell'app: su alcuni telefoni sparisce dalla Home e va riaggiunta dall'elenco delle app. |
 | Correggere l'ultimo calcolo | Tocca la riga grigia sopra il risultato, oppure tieni premuto **=**: l'espressione torna modificabile. |
 | Riusare un calcolo precedente | Tocca l'icona della cronologia in alto a destra. Tocca l'**espressione** per modificarla, il **risultato** per inserirlo nel calcolo. Tieni premuto per **Copia**, **Condividi** o **Elimina**; trascina una voce verso sinistra per eliminarla. |
-| Aprire equazioni, funzioni e unità | Tocca l'icona degli **strumenti** (i nove quadratini) in alto a destra. Oppure tieni premuta l'icona dell'app sulla schermata Home. |
+| Aprire equazioni, funzioni, statistica e unità | Tocca l'icona degli **strumenti** (i nove quadratini) in alto a destra. Per gli altri strumenti già dotati di scorciatoia, puoi anche tenere premuta l'icona dell'app sulla schermata Home. |
 | Cambiare le impostazioni (variabili, formato, frazioni, colori) | Tocca **⋮** in alto a destra. |
 | Tenere lo schermo acceso | **⋮ → Schermo sempre acceso** (spento all'inizio): utile durante una verifica o un compito lungo. |
 | Copiare il risultato | Tieni premuto sul display → **Copia**. |
@@ -150,7 +150,7 @@ antiperiodo e periodo) stanno in 15; altrimenti il numero resta decimale (1 ÷ 1
 Con **Frazioni** attivo i risultati compaiono, quando è possibile, in forma esatta: frazioni (`11/12`),
 radici (`2√2`, `√6/3`), un intero più una radice (`1/(√3 − 1)` = `(1 + √3)/2`, tan 15° = `2 − √3`, scritti
 su due livelli), multipli di π (`3π/4`) e potenze di e (`1/e`, `2/e²`, utili nello studio di funzione).
-La forma esatta si riconosce dal valore calcolato con 34 cifre: per questo funziona anche dopo calcoli lunghi.
+Le forme riconosciute dal valore a 34 cifre sono compatibili entro tolleranze numeriche, non una dimostrazione di equivalenza. Per un decimale digitato direttamente, si propone una frazione solo se verificata esattamente; non si forza un periodico o radicale.
 Restano decimali le somme di radici diverse (√2 + √3, sin 15° = (√6 − √2)/4) e, nella tabella delle funzioni,
 le forme con un intero più una radice (troppo larghe per le colonne).
 
@@ -283,9 +283,9 @@ secondo (vuoto vale 0). Premi **=**. Non serve portare l'equazione in forma norm
 | 2ˣ = 8 | x = 3 |
 | 2(x + 1) = 2x + 2 | identità: vera per ogni x |
 
-- Le soluzioni si cercano **numericamente** tra −1 000 000 e 1 000 000 e si raffinano a 34 cifre; quelle "belle"
+- Per i polinomi riconosciuti di grado al massimo 2 si usa il metodo diretto; altrimenti le soluzioni si cercano **numericamente** tra −1 000 000 e 1 000 000 e si raffinano a 34 cifre; quelle "belle"
   escono in forma esatta (`x = √2`, `x = 3/4`). È un modo per **controllare** il risultato, non i passaggi.
-- Le soluzioni non accettabili (dove un membro non è definito) vengono scartate da sole.
+- La ricerca può non trovare tutte le soluzioni; «nessuna soluzione reale trovata» non dimostra che non esistano. Le identità polinomiali supportate sono controllate sui coefficienti; negli altri casi i campioni concordi indicano solo una possibile identità. Le soluzioni fuori dal dominio devono essere escluse.
 - Al massimo 20 soluzioni: con le equazioni goniometriche (sin x = 1/2) si vedono le più vicine a 0. Gli angoli
   sono in gradi.
 - Per seno, coseno, logaritmi e le altre funzioni usa **MATH**.
@@ -419,6 +419,7 @@ nella casella `g(x) =` (è facoltativa). Sotto scegli una delle tre viste:
 - Con g puoi risolvere graficamente equazioni e disequazioni: per x² = x + 2 scrivi f = x², g = x + 2
   e leggi le intersezioni (−1; 1) e (2; 4).
 - **◀** e **▶** passano da una casella all'altra; **AC** cancella la casella, tenendolo premuto ricominci da capo.
+- L’integrale viene mostrato solo quando il criterio numerico di convergenza è soddisfatto; in caso contrario compare «Convergenza non accertata». La convergenza numerica non è una dimostrazione matematica.
 - La derivata è calcolata numericamente: dove la funzione ha uno spigolo (come |x| in 0) compare "non derivabile".
 - Gli integrali funzionano anche con estremi difficili, come ∫₀¹ 1/√x dx = 2. Se l'integrale non esiste
   (come ∫₀¹ 1/x dx) il valore compare con **≈** e un avviso.
@@ -458,8 +459,8 @@ Lo studio è numerico, quindi ogni parte dice quanto è affidabile:
 
 | Segno | Significa | Parti |
 |---|---|---|
-| nessuno | calcolato con certezza, a 34 cifre | simmetrie, intersezioni, segno, crescenza, massimi e minimi |
-| **≈** | trovato numericamente: preciso, ma non garantito | dominio (quando ha dei confini), concavità e flessi, asintoti verticali |
+| nessuno | controllo strutturale limitato | dominio dei polinomi riconosciuti |
+| **≈** | ricerca numerica, non garantita né completa | altri domini, simmetrie, intersezioni, segno, crescenza, estremi, concavità, flessi, asintoti verticali |
 | **da verificare** (in rosso) | stimato con valori di x molto grandi: confermalo con i limiti | asintoti orizzontali e obliqui |
 
 - Lo studio guarda solo l'intervallo scelto: −∞ e +∞ nei risultati indicano i suoi estremi.
@@ -485,6 +486,13 @@ Tocca l'icona degli **strumenti** in alto → **Unità**, oppure tieni premuta l
 - Le unità anglosassoni (miglio, iarda, piede, pollice, libbra, oncia, °F) sono in fondo alla tabella.
 - I fattori di conversione sono esatti; i numeri molto grandi o molto piccoli si scrivono con ×10ⁿ.
 - Una temperatura sotto lo zero assoluto (−273,15 °C) non esiste: al posto dei numeri compare un avviso.
+
+## Statistica descrittiva
+
+Apri **Strumenti → Statistica**. Inserisci un valore per riga, con frequenza 1 per ogni dato singolo oppure la frequenza assoluta (intera, non negativa). Premi **Calcola**. Sono disponibili risultati, frequenze e grafici; **Copia** esporta il riepilogo testuale negli appunti solo su richiesta. Esempio: 5 (1), 6 (2), 7 (1) → n=4, somma=24, media=6, mediana=6, moda=6, varianza=0,5 e deviazione standard≈0,70710678. La media ponderata per frequenze è quella dei dati ripetuti.
+
+La varianza usa il divisore n (popolazione), non n−1. I duplicati vengono aggregati; se più valori distinti hanno tutti la stessa frequenza non è indicata una moda prevalente. Frequenza relativa = nᵢ/n, cumulata = somma progressiva delle frequenze in ordine dei valori. Diagramma a barre delle frequenze assolute e circolare delle percentuali (fino a 12 valori distinti). Limiti: 200 righe, frequenza max 10⁹ per riga, valori letterali con punto o virgola o E scientifica; nessuna formula nei campi Statistica. Dati locali, niente distribuzioni o regressioni. I calcoli sono arrotondati a 34 cifre e visualizzati secondo il formato scelto.
+
 
 ## Tastiera fisica
 

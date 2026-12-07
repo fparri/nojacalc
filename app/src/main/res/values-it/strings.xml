@@ -133,8 +133,7 @@
     <string name="undefined_short">non def.</string>
     <string name="analysis_running">Calcolo in corso…</string>
     <string name="analysis_zeros">Zeri tra a e b</string>
-    <string name="analysis_no_zeros">nessuno</string>
-    <string name="analysis_approximate">≈ valore approssimato: l\'integrale potrebbe non convergere</string>
+    <string name="analysis_no_zeros">nessuno trovato</string>
     <string name="not_differentiable">non derivabile</string>
     <string name="graph_description">Grafico di f(x) per x da %1$s a %2$s</string>
     <string name="graph_empty">Scrivi una funzione di X per vederne il grafico</string>
@@ -193,9 +192,9 @@
     <string name="study_intersections">Intersezioni con gli assi</string>
     <string name="study_y_axis">asse y: %1$s</string>
     <string name="study_x_axis">asse x: %1$s</string>
-    <string name="study_none">nessuno</string>
+    <string name="study_none_found">nessuno trovato</string>
     <string name="study_always">sempre</string>
-    <string name="study_never">mai</string>
+    <string name="study_not_found">nessun tratto trovato</string>
     <string name="study_sign">Segno</string>
     <string name="study_positive">positiva: %1$s</string>
     <string name="study_negative">negativa: %1$s</string>
@@ -213,7 +212,7 @@
     <string name="study_horizontal">orizzontale</string>
     <string name="study_oblique">obliquo</string>
     <string name="study_risky">da verificare</string>
-    <string name="study_legend">Senza segno: valori precisi a 34 cifre, cercati campionando l\'intervallo (800 punti): punti vicinissimi tra loro possono sfuggire. ≈ trovato numericamente: preciso, ma non garantito. «Da verificare»: stimato con valori di x molto grandi; confermalo con i limiti.</string>
+    <string name="study_legend">≈: ricerca numerica nell’intervallo, non garantita né completa. Senza segno: controllo strutturale del dominio. «Da verificare»: stima per grandi x, da confermare con i limiti.</string>
 
     <!-- Limiti -->
     <string name="limit_label">Limite</string>
@@ -361,4 +360,41 @@
     <string name="tangent_at_p">tangente in P: %1$s</string>
     <string name="tangents_note">t₁, t₂: tangenti da P; T₁, T₂: punti di tangenza</string>
     <string name="no_tangents">P è interno: nessuna tangente</string>
+    <string name="equation_possible_identity">Possibile identità: i campioni coincidono, ma non è una dimostrazione.</string>
+    <string name="equation_no_roots_found">Nessuna soluzione reale trovata</string>
+    <string name="statistics">Statistica</string>
+    <string name="stats_value">Valore xᵢ</string>
+    <string name="stats_frequency">Frequenza nᵢ</string>
+    <string name="stats_add">Aggiungi dato</string>
+    <string name="stats_clear">Azzera</string>
+    <string name="stats_remove">−</string>
+    <string name="stats_calculate">Calcola</string>
+    <string name="stats_results">Risultati</string>
+    <string name="stats_frequencies">Frequenze</string>
+    <string name="stats_graph">Grafici</string>
+    <string name="stats_invalid">Dati non validi</string>
+    <string name="stats_invalid_frequency">Intero da 0 a 1000000000</string>
+    <string name="stats_empty">Inserisci almeno un dato con frequenza positiva</string>
+    <string name="stats_ready">Risultati aggiornati</string>
+    <string name="stats_count">Osservazioni n</string>
+    <string name="stats_sum">Somma Σx</string>
+    <string name="stats_mean">Media (ponderata per frequenze)</string>
+    <string name="stats_median">Mediana</string>
+    <string name="stats_mode">Moda</string>
+    <string name="stats_no_mode">Nessun valore prevalente</string>
+    <string name="stats_min">Minimo</string>
+    <string name="stats_max">Massimo</string>
+    <string name="stats_range">Campo di variazione</string>
+    <string name="stats_variance">Varianza della popolazione σ²</string>
+    <string name="stats_deviation">Deviazione standard della popolazione σ</string>
+    <string name="stats_frequency_line">%1$s: assoluta %2$s; relativa %3$s; %4$s%%; cumulata %5$s</string>
+    <string name="stats_bars">Frequenze assolute — diagramma a barre</string>
+    <string name="stats_pie">Frequenze percentuali — diagramma circolare</string>
+    <string name="stats_pie_limit">Diagramma circolare fino a 12 valori distinti; tutte le frequenze restano disponibili.</string>
+    <string name="equation_structural">Metodo polinomiale (radici reali)</string>
+    <string name="equation_check">%1$s: primo %2$s; secondo %3$s; residuo %4$s</string>
+    <string name="equation_check_undefined">%1$s: sostituzione non definita</string>
+    <string name="integral_uncertain">Convergenza non accertata</string>
+    <string name="study_holes">Buchi eliminabili stimati: %1$s</string>
+    <string name="stats_remove_description">Elimina riga</string>
 </resources>

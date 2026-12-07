@@ -46,6 +46,7 @@ class GraphView(context: Context, private val palette: Palette) : View(context) 
         val verticals: List<Double>,
         /** Rette y = mx + q, con il lato (−1, +1 o 0 per entrambi). */
         val lines: List<Triple<Double, Double, Int>>,
+        val holes: List<Pair<Double, Double>> = emptyList(),
     )
 
     var marks: StudyMarks? = null
@@ -414,6 +415,12 @@ class GraphView(context: Context, private val palette: Palette) : View(context) 
         m.inflections.forEach { (x, y) ->
             canvas.drawCircle(toScreenX(x), toScreenY(y), dp(5f), intersectionFill)
             canvas.drawCircle(toScreenX(x), toScreenY(y), dp(5f), intersectionPaint)
+        }
+        m.holes.forEach { (x, y) ->
+            if (x.isFinite() && y.isFinite()) {
+                canvas.drawCircle(toScreenX(x), toScreenY(y), dp(6f), intersectionFill)
+                canvas.drawCircle(toScreenX(x), toScreenY(y), dp(6f), intersectionPaint)
+            }
         }
         m.extrema.forEach { (x, y) -> canvas.drawCircle(toScreenX(x), toScreenY(y), dp(5.5f), markFill) }
     }

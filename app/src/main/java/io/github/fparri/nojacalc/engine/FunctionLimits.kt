@@ -105,9 +105,9 @@ object FunctionLimits {
         val samples = values(start)
         // Gli ultimi valori decidono: vicino a x₀ la funzione deve essere definita.
         val tail = samples.takeLast(12)
-        if (tail.all { it.overflow }) return infiniteSign(samples) ?: LimitResult.Infinite(1, Reliability.RISKY)
+        if (tail.all { it.overflow }) return infiniteSign(samples) ?: LimitResult.Undetermined
         if (tail.any { it.value == null && !it.overflow }) return LimitResult.Undefined
-        if (tail.any { it.overflow }) return infiniteSign(samples) ?: LimitResult.Oscillating(Reliability.RISKY)
+        if (tail.any { it.overflow }) return infiniteSign(samples) ?: LimitResult.Undetermined
         val v = tail.map { it.value!! }
 
         // Differenze successive: per una successione che converge si riducono (circa a metà o meno a ogni passo).

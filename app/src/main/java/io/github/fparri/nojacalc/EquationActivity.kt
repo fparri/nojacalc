@@ -425,15 +425,20 @@ open class EquationActivity : SheetActivity() {
     /** Soluzioni dell'equazione scritta per intero, con quanto è ampia la ricerca. */
     private fun describeFree(solution: FreeSolution): Description = when (solution) {
         FreeSolution.Identity -> Description(getString(R.string.equation_identity), emptyList())
+        FreeSolution.PossibleIdentity -> Description(getString(R.string.equation_possible_identity), emptyList())
         is FreeSolution.Roots -> {
-            val range = getString(R.string.equation_range, value(FreeEquation.LIMIT))
+            val range = if (solution.structural) getString(R.string.equation_structural) else getString(R.string.equation_range, value(FreeEquation.LIMIT))
             when {
-                solution.roots.isEmpty() -> Description(getString(R.string.no_real_solution), emptyList(), range)
+                solution.roots.isEmpty() -> Description(getString(R.string.equation_no_roots_found), emptyList(), range)
                 else -> {
                     val names = if (solution.roots.size == 1) listOf("x") else solution.roots.indices.map { "x" + subscript(it + 1) }
                     val note = listOfNotNull(
                         if (solution.truncated) getString(R.string.equation_truncated, FreeEquation.MAX_ROOTS) else null,
                         range,
+                        solution.checks.mapIndexed { i, (l, r) ->
+                            if (l == null || r == null) getString(R.string.equation_check_undefined, names[i])
+                            else getString(R.string.equation_check, names[i], decimal(l), decimal(r), decimal(l.subtract(r)))
+                        }.joinToString("\n").ifEmpty { null },
                     ).joinToString("\n")
                     named(names.zip(solution.roots), null, note)
                 }

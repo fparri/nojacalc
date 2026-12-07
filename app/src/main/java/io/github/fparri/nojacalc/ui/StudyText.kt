@@ -9,6 +9,8 @@ import android.text.style.RelativeSizeSpan
 import android.text.style.StyleSpan
 import io.github.fparri.nojacalc.R
 import io.github.fparri.nojacalc.engine.Asymptote
+import io.github.fparri.nojacalc.engine.Bound
+import io.github.fparri.nojacalc.engine.Interval
 import io.github.fparri.nojacalc.engine.FunctionStudyResult
 import io.github.fparri.nojacalc.engine.InequalityText
 import io.github.fparri.nojacalc.engine.Parity
@@ -20,7 +22,7 @@ import java.math.BigDecimal
 /**
  * Testo dello studio di funzione, nell'ordine del quaderno: dominio, simmetrie, intersezioni, segno,
  * crescenza, massimi e minimi, concavità e flessi, asintoti. Ogni sezione dice quanto è affidabile:
- * niente segno se è calcolata con certezza, "≈" se è trovata numericamente, "da verificare" (nel colore
+ * niente segno per il controllo strutturale del dominio, "≈" per la ricerca numerica, "da verificare" (nel colore
  * degli errori) se è una stima ai grandi x. In fondo la legenda.
  */
 class StudyText(
@@ -37,9 +39,13 @@ class StudyText(
         line(s(R.string.study_interval, value(r.from), value(r.to)), palette.onBackgroundVariant, small = true)
 
         heading(R.string.study_domain, r.domainReliability)
-        line(set(r.domain, always = s(R.string.study_all_interval)))
+        line(if (r.domain.isAll) s(R.string.study_all_interval) else set(SolutionSet(r.domain.intervals.map {
+            Interval(it.low ?: Bound(r.from, true), it.high ?: Bound(r.to, true))
+        })))
 
-        heading(R.string.study_parity, Reliability.RELIABLE)
+        if (r.holes.isNotEmpty()) line(s(R.string.study_holes, points(r.holes)))
+
+        heading(R.string.study_parity, Reliability.APPROXIMATE)
         line(
             when (r.parity) {
                 Parity.EVEN -> s(R.string.study_even)
@@ -49,21 +55,21 @@ class StudyText(
             },
         )
 
-        heading(R.string.study_intersections, Reliability.RELIABLE)
-        line(s(R.string.study_y_axis, r.yIntercept?.let { "(0; ${value(it)})" } ?: s(R.string.study_none)))
+        heading(R.string.study_intersections, Reliability.APPROXIMATE)
+        line(s(R.string.study_y_axis, r.yIntercept?.let { "(0; ${value(it)})" } ?: s(R.string.study_none_found)))
         line(
             s(
                 R.string.study_x_axis,
-                if (r.zeros.isEmpty()) s(R.string.study_none) else r.zeros.joinToString("; ") { "x = ${value(it)}" },
+                if (r.zeros.isEmpty()) s(R.string.study_none_found) else r.zeros.joinToString("; ") { "x = ${value(it)}" },
             ),
         )
         if (r.zerosTruncated) line(s(R.string.zeros_truncated, r.zeros.size), palette.onBackgroundVariant, small = true)
 
-        heading(R.string.study_sign, Reliability.RELIABLE)
+        heading(R.string.study_sign, Reliability.APPROXIMATE)
         line(s(R.string.study_positive, set(r.positive)))
         line(s(R.string.study_negative, set(r.negative)))
 
-        heading(R.string.study_monotonic, Reliability.RELIABLE)
+        heading(R.string.study_monotonic, Reliability.APPROXIMATE)
         line(s(R.string.study_increasing, set(r.increasing)))
         line(s(R.string.study_decreasing, set(r.decreasing)))
         line(s(R.string.study_maxima, points(r.maxima)))
@@ -75,10 +81,10 @@ class StudyText(
         line(s(R.string.study_inflections, points(r.inflections)))
 
         heading(R.string.study_vertical, Reliability.APPROXIMATE)
-        line(if (r.vertical.isEmpty()) s(R.string.study_none) else r.vertical.joinToString("; ") { "x = ${value(it)}" })
+        line(if (r.vertical.isEmpty()) s(R.string.study_none_found) else r.vertical.joinToString("; ") { "x = ${value(it)}" })
 
         heading(R.string.study_lines, Reliability.RISKY)
-        if (r.lines.isEmpty()) line(s(R.string.study_none))
+        if (r.lines.isEmpty()) line(s(R.string.study_none_found))
         r.lines.forEach { line(asymptote(it)) }
 
         out.append('\n')
@@ -87,13 +93,13 @@ class StudyText(
     }
 
     private fun set(set: SolutionSet, always: String = s(R.string.study_always)): String = when {
-        set.isEmpty -> s(R.string.study_never)
+        set.isEmpty -> s(R.string.study_not_found)
         set.isAll -> always
         else -> sets.algebraic(set) ?: always
     }
 
     private fun points(list: List<StudyPoint>): String =
-        if (list.isEmpty()) s(R.string.study_none) else list.joinToString("; ") { "(${value(it.x)}; ${value(it.y)})" }
+        if (list.isEmpty()) s(R.string.study_none_found) else list.joinToString("; ") { "(${value(it.x)}; ${value(it.y)})" }
 
     private fun asymptote(line: Asymptote.Line): String {
         val equation = when {

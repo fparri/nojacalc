@@ -103,7 +103,8 @@ class FunctionActivity : SheetActivity() {
     private var studyFor: Pair<String, AngleUnit>? = null
 
     /** Cresce a ogni modifica: un calcolo in background ormai superato non viene mostrato. */
-    private var generation = 0
+    private var analysisGeneration = 0
+    private var studyGeneration = 0
 
     /** Fogli dei calcoli in background in corso: [cancelBackground] li interrompe davvero. */
     private var runningAnalysis: FunctionSheet? = null
@@ -140,7 +141,8 @@ class FunctionActivity : SheetActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
-        generation++ // un calcolo ancora in corso non aggiornerà più lo schermo
+        analysisGeneration++ // un calcolo ancora in corso non aggiornerà più lo schermo
+        studyGeneration++
         cancelBackground()
     }
 
@@ -205,12 +207,13 @@ class FunctionActivity : SheetActivity() {
         study = null
         studyRunning = false
         studyFor = null
-        generation++
+        analysisGeneration++
+        studyGeneration++
     }
 
     /** Studio di funzione: qualche secondo di calcolo, in background come l'analisi. */
     private fun runStudy() {
-        val current = ++generation
+        val current = ++studyGeneration
         studyRunning = true
         val snapshot = FunctionSheet(sheet.cells(), FunctionTab.STUDY, sheet.angleUnit)
         runningStudy?.cancelled = true
@@ -226,10 +229,11 @@ class FunctionActivity : SheetActivity() {
                 Result.failure(CalcException(CalcError.OVERFLOW))
             }
             runOnUiThread {
-                if (current == generation && !isFinishing) {
+                if (current == studyGeneration && !isFinishing && !isDestroyed) {
                     study = result
                     studyFor = key
                     studyRunning = false
+                    runningStudy = null
                     graphKey = null // il grafico segna i punti trovati
                     render()
                 }
@@ -239,7 +243,7 @@ class FunctionActivity : SheetActivity() {
 
     /** Derivate, integrali e zeri possono richiedere qualche decimo di secondo: si calcolano in background. */
     private fun runAnalysis() {
-        val current = ++generation
+        val current = ++analysisGeneration
         analysisRunning = true
         val snapshot = FunctionSheet(sheet.cells(), FunctionTab.ANALYSIS, sheet.angleUnit, sheet.limitSide)
         runningAnalysis?.cancelled = true
@@ -255,9 +259,10 @@ class FunctionActivity : SheetActivity() {
                 Result.failure(CalcException(CalcError.OVERFLOW))
             }
             runOnUiThread {
-                if (current == generation && !isFinishing) {
+                if (current == analysisGeneration && !isFinishing && !isDestroyed) {
                     analysis = result
                     analysisRunning = false
+                    runningAnalysis = null
                     render()
                 }
             }
@@ -424,6 +429,7 @@ class FunctionActivity : SheetActivity() {
                 zeros = r.zeros.map { it.toDouble() },
                 verticals = r.vertical.map { it.toDouble() },
                 lines = r.lines.map { Triple(it.m.toDouble(), it.q.toDouble(), it.side) },
+                holes = r.holes.map { it.x.toDouble() to it.y.toDouble() },
             )
         }
     }
@@ -557,7 +563,9 @@ class FunctionActivity : SheetActivity() {
         add("f(x₀)", r.value)
         val derivativeUndefined = if (r.value is AnalysisItem.Value) getString(R.string.not_differentiable) else null
         add("f′(x₀)", r.derivative, derivativeUndefined)
-        add("∫ₐᵇ f(x) dx", r.integral)
+        if ((r.integral as? AnalysisItem.Value)?.approximate == true) {
+            lines += "∫ₐᵇ f(x) dx: " + getString(R.string.integral_uncertain)
+        } else add("∫ₐᵇ f(x) dx", r.integral)
         // Il limite subito dopo i valori: zeri e intersezioni possono essere lunghi e lo spingerebbero fuori vista.
         lines += limitLines(r.limit)
         when (val zeros = r.zeros) {
@@ -593,10 +601,6 @@ class FunctionActivity : SheetActivity() {
             is AnalysisItem.Error ->
                 lines += getString(R.string.analysis_intersections) + ": " + getString(errorMessage(crossings.error))
             else -> Unit
-        }
-        if ((r.integral as? AnalysisItem.Value)?.approximate == true) {
-            lines += ""
-            lines += getString(R.string.analysis_approximate)
         }
         val text = lines.joinToString("\n")
         analysisView.text = highlightRisky(stacked(text))

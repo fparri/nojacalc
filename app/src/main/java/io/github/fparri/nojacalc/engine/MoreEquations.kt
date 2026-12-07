@@ -6,10 +6,14 @@ import java.math.BigInteger
 /** Risultato di un'equazione scritta per intero, come sul quaderno. */
 sealed interface FreeSolution {
     /** Soluzioni reali trovate, dalla più piccola; [truncated] se ce n'erano più di quelle mostrate. */
-    data class Roots(val roots: List<BigDecimal>, val truncated: Boolean) : FreeSolution
+    data class Roots(val roots: List<BigDecimal>, val truncated: Boolean, val structural: Boolean = false,
+                     val checks: List<Pair<BigDecimal?, BigDecimal?>> = emptyList()) : FreeSolution
 
     /** I due membri sono uguali per ogni x in cui sono definiti. */
     data object Identity : FreeSolution
+
+    /** I campioni coincidono, ma non costituiscono una dimostrazione. */
+    data object PossibleIdentity : FreeSolution
 }
 
 /**
@@ -38,7 +42,14 @@ object FreeEquation {
         val l = left.ifEmpty { "0" }
         val r = right.ifEmpty { "0" }
         val h = UserFunction("($l)-($r)", angleUnit, variables, isCancelled)
-        if (isIdentity(h)) return FreeSolution.Identity
+        val polynomial = PolynomialCheck.coefficients(h.root, variables)
+        if (polynomial != null && polynomial.all { it.signum() == 0 }) return FreeSolution.Identity
+        val lhs = UserFunction(l, angleUnit, variables, isCancelled)
+        val rhs = UserFunction(r, angleUnit, variables, isCancelled)
+        fun checked(roots: List<BigDecimal>, truncated: Boolean, structural: Boolean) = FreeSolution.Roots(
+            roots, truncated, structural, roots.map { lhs.atOrNull(it) to rhs.atOrNull(it) })
+        if (polynomial != null) PolynomialCheck.realRoots(polynomial)?.let { return checked(it, false, true) }
+        if (polynomial == null && isPossibleIdentity(h)) return FreeSolution.PossibleIdentity
         val pieces = buildList {
             add(EDGES[1].negate() to EDGES[1])
             for (k in 1 until EDGES.size - 1) {
@@ -64,14 +75,14 @@ object FreeEquation {
         }
         // Se sono troppe (sin x = 1/2) si tengono le più vicine a 0, poi in ordine.
         val shown = found.sortedBy { it.abs() }.take(MAX_ROOTS).sortedWith(Comparator { x, y -> x.compareTo(y) })
-        return FreeSolution.Roots(shown, truncated || found.size > MAX_ROOTS)
+        return checked(shown, truncated || found.size > MAX_ROOTS, false)
     }
 
-    /** Vale 0 in tutti i punti di prova in cui è definita (almeno 5): un'identità, come 2(x+1) = 2x + 2. */
-    private fun isIdentity(h: UserFunction): Boolean {
+    /** Coincidenza nei punti di prova: solo indizio, mai identità dimostrata. */
+    private fun isPossibleIdentity(h: UserFunction): Boolean {
         val probes = listOf("-7.31", "-2.17", "-0.613", "0.389", "1.7", "3.14159", "5.83", "12.9", "47.3").map(::BigDecimal)
         val values = probes.mapNotNull { h.atOrNull(it) }
-        return values.size >= 5 && values.all { it.abs() < BigDecimal("1E-25") }
+        return values.size >= 5 && values.all { it.signum() == 0 }
     }
 }
 

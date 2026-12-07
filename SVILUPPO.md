@@ -250,7 +250,7 @@ non è mai "certo".
 
 - **dominio**: confini dove f smette di essere definita (bisezione su "definita/non definita") e poli, cioè
   cambi di segno senza zero (bisezione sul segno) o massimi altissimi di |f| (poli di ordine pari), confermati
-  se |f| cresce avvicinandosi (`diverges`, che conta anche l'overflow: e^(1/x));
+  se |f| cresce avvicinandosi (`diverges`, che conta anche l'overflow: e^(1/x)). `PolynomialCheck` aggiunge candidati affini e quadratici (denominatori, radici, logaritmi, potenze), con esclusioni strutturali per i denominatori anche se la radice arrotondata rende finita la valutazione, anche per buchi senza asintoto e domini stretti;
 - **simmetrie**: f(−x) = ±f(x) su 24 punti a 34 cifre;
 - **zeri e segno**: `FunctionAnalysis.zeros`, poi il segno in un punto interno di ogni tratto;
 - **crescenza**: cambi di segno della derivata stimata in double, confermati con `FunctionAnalysis.derivative`
@@ -263,7 +263,7 @@ non è mai "certo".
 
 Gli insiemi usano −∞ e +∞ per i tratti che arrivano agli estremi dell'intervallo. `StudyText` scrive il
 risultato con i segni di affidabilità; il grafico disegna i punti (`GraphView.StudyMarks`) finché non cambiano
-la funzione o i parametri.
+la funzione o i parametri. Il controllo strutturale limitato dei polinomi distingue il dominio dagli altri risultati, che restano numerici. Il segno è campionato all’interno dei tratti effettivi. Analisi e Studio hanno generazioni indipendenti; l’invalidazione cancella entrambi e anche FastEval controlla la cancellazione.
 
 ### Display su una riga
 
@@ -310,8 +310,7 @@ frazione (`FractionText.outside`). Cronologia, appunti e TalkBack usano il testo
   cifre quando b² ≫ 4ac: per questo le radici non vengono mai azzerate perché piccole rispetto all'altra
   (x² − 10²⁶x + 1 ha radici 10²⁶ e 10⁻²⁶). Con `a = 0` si risolve l'equazione di primo grado.
 - **Frazioni** (`Fractions`): il risultato decimale viene riconosciuto con le frazioni continue, con
-  denominatore fino a 1 000 000 e numeratore fino a 12 cifre; altrimenti resta decimale. Non ci sono
-  forme esatte con radicali (`(1+√5)/2`): servirebbe un motore simbolico.
+  denominatore fino a 1 000 000 e numeratore fino a 12 cifre; altrimenti resta decimale. Un nonzero non può essere riconosciuto come frazione zero. `ExactForms` riconosce anche le forme con radicali supportate; `Surds` deriva le radici del secondo grado dai coefficienti razionalizzati. Il riconoscimento numerico non è una dimostrazione di esattezza.
 - **Scomposizione** (`Factoring`): i coefficienti diventano frazioni (`Fractions.toFraction`; con √2 o π si
   segnala la cella), poi tutto si fa con `BigInteger`: mcm dei denominatori e MCD dei numeratori (costante
   davanti, primo coefficiente positivo), potenze di x, radici razionali s/t con s | termine noto e t | primo
@@ -324,8 +323,7 @@ frazione (`FractionText.outside`). Cronologia, appunti e TalkBack usano il testo
 - **Equazioni scritte per intero** (`FreeEquation`, modalità `EQUATION`): si cercano gli zeri di
   `(primo membro)-(secondo membro)` con `FunctionAnalysis.findZeros` su tratti che si allargano da 0
   ([−10, 10], poi ±[10, 100], … fino a ±10⁶) e ci si ferma appena le soluzioni sono più di 20 (sin x = 1/2):
-  si mostrano le 20 più vicine a 0. Prima si prova se è un'identità (zero in almeno 5 dei 9 punti di prova in
-  cui è definita). Gli zeri di sin x = 1/2 costano meno di 0,2 s; la ricerca gira comunque in un thread su
+  si mostrano le 20 più vicine a 0. `PolynomialCheck` controlla i coefficienti con aritmetica decimale esatta, grado massimo 12 e limite di 256 cifre/scala. Per il grado 0–2 supportato calcola direttamente le radici reali con discriminante esatto e formula stabile; la UI mostra il valore dei membri e del residuo di sostituzione. Se il controllo non è applicabile, almeno 5 campioni definiti tutti esattamente zero indicano solo `PossibleIdentity`. Nessuna soluzione trovata non è prova di impossibilità. Gli zeri di sin x = 1/2 costano meno di 0,2 s; la ricerca gira comunque in un thread su
   una copia del foglio, interrotta (`EquationSheet.cancelled`, `Cancelled`) se si tocca un altro tasto. Una
   cella scritta male viene segnalata prima di risolvere (`ExpressionParser.parse` su ogni membro).
 - **Piano cartesiano** (`GeometryActivity`, sottoclasse di `EquationActivity` con `group = GEOMETRY`, file
@@ -505,12 +503,12 @@ Oppure apri la cartella in Android Studio (File → Open).
 Il workflow **Build APK** parte:
 
 - a ogni push sul branch `main`;
-- a ogni tag che inizia con `v` (per esempio `v1.2.0`): in questo caso crea anche una Release con l'APK allegato;
+- a ogni tag che inizia con `v` (per esempio `v1.2.0`): in questo caso crea anche una Release con l'APK e lo ZIP sorgente allegati;
 - a mano, da Actions → Build APK → **Run workflow**.
 
-Esegue i test e Android Lint (il report HTML resta tra gli artifact; gli errori fermano la build),
-compila l'APK di release, verifica che sia firmato con il certificato atteso e lo carica come artifact (`calcolatrice-lite-<versione>-SIGNED`). Il `versionCode` è il numero dell'esecuzione;
-il `versionName` è il nome del tag, oppure `1.0.<numero esecuzione>`.
+Esegue il controllo bloccante di risorse/traduzioni, i test e Android Lint (il report HTML resta tra gli artifact; gli errori fermano la build),
+compila l'APK di release, verifica che sia firmato con il certificato atteso e lo carica come artifact (`nojacalc-<versione>-SIGNED`). Il `versionCode` è il numero dell'esecuzione;
+il `versionName` è il nome del tag senza la v iniziale, oppure `1.0.<numero esecuzione>`.
 
 La firma usa **solo la chiave permanente**: se i Secrets non sono configurati, il workflow si ferma
 con un errore invece di produrre un APK firmato con una chiave diversa.
@@ -544,18 +542,17 @@ Non caricare mai il keystore o `keystore.txt` nel repository: il `.gitignore` es
 
 ### Pubblicare una versione
 
-Le compilazioni normali hanno la versione `1.0.<numero dell'esecuzione>`. Per una versione ufficiale si crea un
-tag che comincia con `v`: la compilazione usa il numero del tag (senza la v) e pubblica una Release con l'APK.
+Le compilazioni normali hanno la versione `1.1.<numero dell'esecuzione>`. Per una versione ufficiale si crea un
+tag che comincia con `v`: la compilazione usa il numero del tag (senza la v) e pubblica una Release con `nojacalc-X.Y.Z.apk` e `nojacalc-X.Y.Z-source.zip` (sorgente del commit del tag).
 
 ```bash
-git tag v1.0.0
-git push origin v1.0.0
+git tag v1.1.0
+git push origin v1.1.0
 ```
 
-Dal sito: **Releases → Draft a new release → Choose a tag**, scrivi `v1.0.0`, scegli **Create new tag on publish**
-con target `main`, poi **Publish release**. Dopo qualche minuto l'APK firmato compare tra i file della Release.
-La prima versione di NoJaCalc è la 1.0.0; quando aumenti il numero a mano (1.1.0…) cambia anche il `1.0` delle
-compilazioni normali in `.github/workflows/build.yml`.
+Dal sito: **Releases → Draft a new release → Choose a tag**, scrivi `v1.1.0`, scegli **Create new tag on publish**
+con target `main`, poi **Publish release**. Dopo qualche minuto l'APK firmato `nojacalc-1.1.0.apk` e lo ZIP `nojacalc-1.1.0-source.zip` compaiono tra i file della Release.
+La 1.1.0 è candidata locale, non una release stabile attestata. Eseguire i comandi di pubblicazione soltanto dopo i gate del MASTER e l’autorizzazione dell’autore. Per le versioni successive, allineare la versione locale in Gradle e la serie delle compilazioni normali in `.github/workflows/build.yml`.
 
 ## Personalizzare
 
@@ -563,3 +560,9 @@ compilazioni normali in `.github/workflows/build.yml`.
 - **Nome dell'app:** `app/src/main/res/values-it/strings.xml` (italiano) e `values/strings.xml` (inglese).
 - **Colori:** le tavolozze corallo e azzurra sono in `ui/Theme.kt` (`Schemes`), i colori delle finestre e dei
   dialoghi in `res/values*/colors.xml` (le cartelle `-v31` contengono i colori dinamici di Android 12+).
+
+## Statistica scolastica
+
+`Statistics.kt`: aggregazione ordinata per valore numerico; conteggi `Long`, max 200 righe e 10⁹ frequenze per riga, input decimale limitato. Media/varianza: somme centrate BigDecimal esatte, con d=x−min, S=Σfd, Q=Σfd², varianza=(nQ−S²)/n²; divisioni finali MC34, radice tramite MathSupport. Questa scelta evita cancellazione di somme già arrotondate; i limiti prevengono allocazioni eccessive. Mediana tramite ranghi cumulati senza espansione. Frequenze e testi localizzati. `StatisticsActivity` usa SheetActivity, native EditText e Canvas per grafici (barre + torta fino a 12 valori), alternative testuali e stato locale `statistics_v1`. Vecchio schema non migrato; rimossa cancellazione automatica delle vecchie preferenze dalla MainActivity. Tastiera Android e gestione IME/insets API30+; collaudo su dispositivo aperto.
+
+Consolidamento: `FunctionStudy` registra `holes` quando due limiti finiti concordano; grafico disegna pallini vuoti e testo indica stime. Domini con estremi finiti in UI, altri insiemi ancora riferiti al campo studiato. `SolutionFormatter.value(literal=...)` tutela decimali letterali nella calcolatrice; gli altri riconoscitori rimangono euristici. Integrale non convergente al criterio numerico: stima interna mantenuta per diagnostica/test, in UI non esposta né memorizzabile. Limiti con overflow senza segno: Undetermined.
