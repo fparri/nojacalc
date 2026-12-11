@@ -73,9 +73,9 @@
         <item>Parametri</item>
         <item>Scrivi A, B, C o D dal menu MATH, per esempio f = A·x² + B: sotto il grafico compare un cursore per ognuno. Trascinalo per vedere come cambia la curva; tocca il valore per scriverne uno preciso.</item>
         <item>Analisi</item>
-        <item>Scrivi x₀, a e b e premi =: f(x₀), la derivata f′(x₀), l\'integrale da a a b, gli zeri tra a e b, le intersezioni con g e il limite. Il chip Limite sceglie il verso: x₀, da sinistra, da destra, +∞ o −∞.</item>
+        <item>Imposta il punto x₀ e l’intervallo a, b. Apri il menu Limite e scegli il verso; premi Calcola: valore, derivata, integrale, zeri, intersezioni con g e limite vengono calcolati insieme. Tocca Tastiera per liberare spazio ai risultati; tocca una casella per riaprire i tasti.</item>
         <item>Studio</item>
-        <item>Scegli l\'intervallo e premi =: dominio, simmetrie, intersezioni, segno, crescenza, massimi e minimi, concavità, flessi e asintoti, segnati anche nel grafico. ≈ indica una ricerca numerica, che può essere incompleta; «da verificare» una stima da confermare con i limiti.</item>
+        <item>Scegli l\'intervallo e premi Calcola: dominio, simmetrie, intersezioni, segno, crescenza, massimi e minimi, concavità, flessi e asintoti, segnati anche nel grafico. ≈ indica una ricerca numerica, che può essere incompleta; «da verificare» una stima da confermare con i limiti.</item>
         <item>RAD/DEG e Frazioni</item>
         <item>RAD/DEG sceglie l\'unità degli angoli; Frazioni mostra i risultati in forma esatta.</item>
     </string-array>

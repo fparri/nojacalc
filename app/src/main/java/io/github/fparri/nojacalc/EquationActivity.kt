@@ -803,21 +803,21 @@ open class EquationActivity : SheetActivity() {
 
     private fun buildContent(): View {
         val editor = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        titleView = titleView()
+        titleView = titleView(formula(sheet.mode))
         fractionChip = fractionChip()
-        editor.addView(topBar(titleView, fractionChip), LinearLayout.LayoutParams(MATCH_PARENT, dp(56)))
+        editor.addView(topBar(titleView, fractionChip), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         // Le schede tutte visibili: fino a quattro in una riga, altrimenti su due righe (4 + 3, 3 + 3),
         // larghe uguali anche nell'ultima riga.
         val buttons = ArrayList<KeyButton>()
         val modes = keys.equationModes(sheet.mode, group)
         val perRow = if (modes.size <= MAX_MODES_PER_ROW) modes.size else (modes.size + 1) / 2
-        modes.chunked(perRow).forEachIndexed { index, chunk ->
+        modes.chunked(perRow).forEach { chunk ->
             val (modeRow, rowButtons) = pad.row(chunk, dp(6), 14f, uniformText = true)
             repeat(perRow - chunk.size) {
                 modeRow.addView(View(this), LinearLayout.LayoutParams(0, MATCH_PARENT, 1f).apply { marginStart = dp(6) })
             }
             buttons += rowButtons
-            editor.addView(modeRow, LinearLayout.LayoutParams(MATCH_PARENT, dp(windowLayout.toolRowHeight)).apply { topMargin = dp(if (index == 0) 4 else 6) })
+            editor.addView(modeRow, LinearLayout.LayoutParams(MATCH_PARENT, dp(48)).apply { topMargin = dp(8) })
         }
         modeButtons = buttons
         // Tabella e risultati scorrono insieme: con le righe facoltative delle coniche non sempre ci stanno.
@@ -831,7 +831,7 @@ open class EquationActivity : SheetActivity() {
         }
         editor.addView(scroll, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f).apply { topMargin = dp(8) })
         keypadHolder = FrameLayout(this)
-        return scaffold(editor, keypadHolder, EDITOR_WEIGHT)
+        return scaffold(editor, keypadHolder)
     }
 
     /** Il tastierino cambia solo passando dalle equazioni scritte per intero (con la x) ai coefficienti. */
@@ -846,6 +846,7 @@ open class EquationActivity : SheetActivity() {
         } else {
             keypad(listOf(keys.equationTools()), keys.equationMain(decimalSeparator))
         }
+        keypadHolder.minimumHeight = view.minimumHeight
         keypadHolder.addView(view, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
     }
 
@@ -936,7 +937,7 @@ open class EquationActivity : SheetActivity() {
      */
     private fun buildGrid(mode: EquationMode) {
         gridView.removeAllViews()
-        val spacing = dp(6)
+        val spacing = dp(8)
         val inequality = mode == EquationMode.INEQUALITY || mode == EquationMode.RATIONAL
         val free = mode == EquationMode.EQUATION
         val rowLabels = rowLabels(mode)
@@ -968,7 +969,7 @@ open class EquationActivity : SheetActivity() {
             gridView.addView(line, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { if (row > 0) topMargin = spacing })
         }
 
-        val cellHeight = dp(if (landscape) 38 else if (free) 52 else 44)
+        val cellHeight = dp(if (free) 52 else 48)
         val cells = ArrayList<TextView>(mode.cellCount)
         val relations = ArrayList<TextView>()
         for (r in 0 until mode.equations) {
@@ -989,7 +990,7 @@ open class EquationActivity : SheetActivity() {
                     gravity = Gravity.CENTER
                     maxLines = 1
                     setPadding(dp(6), 0, dp(6), 0)
-                    setAutoSizeTextTypeUniformWithConfiguration(10, if (free) 22 else 20, 1, TypedValue.COMPLEX_UNIT_SP)
+                    setAutoSizeTextTypeUniformWithConfiguration(12, 18, 1, TypedValue.COMPLEX_UNIT_SP)
                     isClickable = true
                     isFocusable = true
                     setOnClickListener {
@@ -1080,7 +1081,6 @@ open class EquationActivity : SheetActivity() {
         const val UNUSED_ALPHA = 0.4f
 
         /** In verticale la parte con tabella e risultati è un po' più alta della tastiera. */
-        const val EDITOR_WEIGHT = 1.15f
     }
 }
 

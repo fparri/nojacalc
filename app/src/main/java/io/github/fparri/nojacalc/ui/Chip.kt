@@ -13,7 +13,7 @@ import io.github.fparri.nojacalc.R
 import io.github.fparri.nojacalc.engine.AngleUnit
 
 /**
- * Chip di Material 3: etichetta in un rettangolo con angoli di 8 dp, alto 32 dp. Spento ha un bordo
+ * Chip di Material 3: etichetta in un rettangolo con angoli di 8 dp, alto almeno 48 dp. Spento ha un bordo
  * sottile; acceso è pieno, con il segno di spunta se è un interruttore (filter chip).
  * Per TalkBack è un interruttore se [checkable], altrimenti un pulsante.
  */
@@ -30,7 +30,7 @@ class Chip(context: Context, private val palette: Palette, private val checkable
         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         gravity = Gravity.CENTER
         maxLines = 1
-        minHeight = context.dp(32)
+        minHeight = context.dp(UiMetrics.CONTROL)
         isClickable = true
         isFocusable = true
         compoundDrawablePadding = context.dp(4)
@@ -53,7 +53,7 @@ class Chip(context: Context, private val palette: Palette, private val checkable
         val icon = if (checked && checkable) check?.apply { setTint(content) } else null
         setCompoundDrawablesRelativeWithIntrinsicBounds(icon, null, null, null)
         val start = context.dp(if (icon != null) 8 else 12)
-        setPaddingRelative(start, 0, context.dp(12), 0)
+        setPaddingRelative(start, context.dp(6), context.dp(12), context.dp(6))
         isSelected = checked
     }
 

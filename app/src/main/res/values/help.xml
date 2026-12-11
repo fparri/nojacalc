@@ -73,9 +73,9 @@
         <item>Parameters</item>
         <item>Write A, B, C or D from the MATH menu, for example f = A·x² + B: a slider for each appears below the graph. Drag it to see how the curve changes; tap the value to type an exact one.</item>
         <item>Analysis</item>
-        <item>Write x₀, a and b and press =: f(x₀), the derivative f′(x₀), the integral from a to b, the zeros between a and b, the intersections with g and the limit. The Limit chip chooses the direction: x₀, from the left, from the right, +∞ or −∞.</item>
+        <item>Set point x₀ and interval a, b. Open the Limit menu and choose the direction; press Calculate: value, derivative, integral, zeros, intersections with g and limit are calculated together. Tap Keyboard to free space for results; tap a field to reopen the keys.</item>
         <item>Study</item>
-        <item>Choose the interval and press =: domain, symmetry, intercepts, sign, increasing and decreasing, maxima and minima, concavity, inflection points and asymptotes, also marked on the graph. ≈ marks a numerical search that may be incomplete; «to be checked» marks an estimate to confirm with limits.</item>
+        <item>Choose the interval and press Calculate: domain, symmetry, intercepts, sign, increasing and decreasing, maxima and minima, concavity, inflection points and asymptotes, also marked on the graph. ≈ marks a numerical search that may be incomplete; «to be checked» marks an estimate to confirm with limits.</item>
         <item>RAD/DEG and Fractions</item>
         <item>RAD/DEG chooses the angle unit; Fractions shows recognised forms.</item>
     </string-array>

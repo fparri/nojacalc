@@ -31,6 +31,11 @@ import io.github.fparri.nojacalc.ui.KeyStyle
 import io.github.fparri.nojacalc.ui.cellBackground
 import io.github.fparri.nojacalc.ui.PadAction
 import io.github.fparri.nojacalc.ui.dp
+import io.github.fparri.nojacalc.ui.UiMetrics
+import io.github.fparri.nojacalc.ui.roundedDrawable
+import io.github.fparri.nojacalc.ui.rippleColor
+import android.graphics.drawable.RippleDrawable
+import android.graphics.drawable.StateListDrawable
 import io.github.fparri.nojacalc.ui.systemBarInsets
 import java.math.BigDecimal
 import org.json.JSONArray
@@ -68,27 +73,27 @@ class StatisticsActivity : SheetActivity() {
             view.setPadding(bars[0]+dp(16), bars[1]+dp(8), bars[2]+dp(16), bars[3]+dp(8))
             insets
         }
-        root.addView(topBar(titleView(getString(R.string.statistics))), LinearLayout.LayoutParams(MATCH_PARENT, dp(56)))
+        root.addView(topBar(titleView(getString(R.string.statistics))), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         val content = column()
         root.addView(ScrollView(this).apply { isFillViewport = true; addView(content) }, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
         val headings = line()
         headings.addView(label(getString(R.string.stats_value)), weight())
-        headings.addView(label(getString(R.string.stats_frequency)), weight())
-        headings.addView(View(this), LinearLayout.LayoutParams(dp(48), 1))
+        headings.addView(label(getString(R.string.stats_frequency)), weight(gap = true))
+        headings.addView(View(this), LinearLayout.LayoutParams(dp(48), 1).apply { marginStart = dp(UiMetrics.GAP) })
         content.addView(headings)
         inputs = column(); content.addView(inputs)
         add = button(R.string.stats_add) { append("", "1") }
         val controls = line(); controls.addView(add, weight())
-        controls.addView(button(R.string.stats_clear) { rows.clear(); inputs.removeAllViews(); append("", "1"); invalidateResult() }, weight())
-        content.addView(controls)
-        content.addView(button(R.string.stats_calculate) { calculate() })
-        status = label("").apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
-        content.addView(status)
-        val (tabBar, buttons) = pad.row(tabIds.indices.map(::tabKey), dp(4), 16f, uniformText = true)
+        controls.addView(button(R.string.stats_clear) { rows.clear(); inputs.removeAllViews(); append("", "1"); invalidateResult() }, weight(gap = true))
+        content.addView(controls, sectionParams())
+        content.addView(button(R.string.stats_calculate) { calculate(dismissKeyboard = true) }, sectionParams(UiMetrics.GAP))
+        status = label("").apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE; visibility = View.GONE }
+        content.addView(status, sectionParams(UiMetrics.GAP))
+        val (tabBar, buttons) = pad.row(tabIds.indices.map(::tabKey), dp(UiMetrics.GAP), 16f, uniformText = true)
         tabs = buttons
-        content.addView(tabBar, LinearLayout.LayoutParams(MATCH_PARENT, dp(48)))
-        output = column(); content.addView(output)
-        copy = button(R.string.copy) { copyResults() }; content.addView(copy)
+        content.addView(tabBar, LinearLayout.LayoutParams(MATCH_PARENT, dp(48)).apply { topMargin = dp(UiMetrics.GAP) })
+        output = column(); content.addView(output, sectionParams())
+        copy = button(R.string.copy) { copyResults() }; content.addView(copy, sectionParams().apply { bottomMargin = dp(UiMetrics.SECTION) })
         setContentView(root)
         val saved = try { JSONArray(savedInstanceState?.getString("rows") ?: prefs.getString("rows", "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
         for (i in 0 until minOf(saved.length(), Statistics.MAX_ROWS)) {
@@ -125,19 +130,28 @@ class StatisticsActivity : SheetActivity() {
     }
     private fun column() = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
     private fun line() = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-    private fun weight() = LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)
+    private fun weight(gap: Boolean = false) = LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { if (gap) marginStart = dp(UiMetrics.GAP) }
+    private fun sectionParams(gap: Int = UiMetrics.SECTION) = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(gap) }
     private fun label(s: CharSequence) = TextView(this).apply { text = s; textSize = 16f; setTextColor(palette.onBackground); setPadding(dp(4), dp(8), dp(4), dp(8)) }
     private fun button(id: Int, action: () -> Unit) = Button(this).apply {
         setText(id); isAllCaps = false; minHeight = dp(48); textSize = 16f
         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         val primary = id == R.string.stats_calculate
         val states = arrayOf(intArrayOf(-android.R.attr.state_enabled), intArrayOf())
-        backgroundTintList = ColorStateList(states, intArrayOf(palette.panel, if (primary) palette.accent else palette.container))
+        val colors = StateListDrawable().apply {
+            addState(states[0], roundedDrawable(palette.panel, dp(16).toFloat()))
+            addState(states[1], roundedDrawable(if (primary) palette.accent else palette.container, dp(16).toFloat()))
+        }
+        backgroundTintList = null
+        background = RippleDrawable(ColorStateList.valueOf(rippleColor(palette.onBackground)), colors, null)
+        stateListAnimator = null
+        minimumWidth = 0; minWidth = 0
+        setPadding(dp(8), dp(8), dp(8), dp(8))
         setTextColor(ColorStateList(states, intArrayOf(palette.onBackgroundVariant, if (primary) palette.onAccent else palette.onBackground)))
         setOnClickListener { action() }
     }
     private fun field(value: String, frequency: Boolean) = EditText(this).apply {
-        setSingleLine(true); textSize = 17f; minHeight = dp(48)
+        setSingleLine(true); textSize = UiMetrics.FIELD_SP; minHeight = dp(UiMetrics.CONTROL)
         setTextColor(palette.onBackground)
         background = cellBackground(palette, false, false)
         setOnFocusChangeListener { _, focused -> background = cellBackground(palette, focused, error != null) }
@@ -156,22 +170,22 @@ class StatisticsActivity : SheetActivity() {
         if (rows.size >= Statistics.MAX_ROWS) return
         val row = line(); val value = field(x, false); val frequency = field(f, true)
         val entry = Row(value, frequency)
-        row.addView(value, weight()); row.addView(frequency, weight())
+        row.addView(value, weight()); row.addView(frequency, weight(gap = true))
         row.addView(button(R.string.stats_remove) {
             rows.remove(entry); inputs.removeView(row)
             if (rows.isEmpty()) append("", "1")
             add.isEnabled = rows.size < Statistics.MAX_ROWS; invalidateResult()
-        }.apply { contentDescription = getString(R.string.stats_remove_description) }, LinearLayout.LayoutParams(dp(48), WRAP_CONTENT))
-        rows += entry; inputs.addView(row); add.isEnabled = rows.size < Statistics.MAX_ROWS
+        }.apply { contentDescription = getString(R.string.stats_remove_description) }, LinearLayout.LayoutParams(dp(48), WRAP_CONTENT).apply { marginStart = dp(UiMetrics.GAP) })
+        rows += entry; inputs.addView(row, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(UiMetrics.GAP) }); add.isEnabled = rows.size < Statistics.MAX_ROWS
         invalidateResult()
     }
     private fun invalidateResult() {
         val hadResult = result != null
         result = null
         if (hadResult && ::output.isInitialized) render()
-        if (::status.isInitialized) status.text = ""
+        if (::status.isInitialized) { status.text = ""; status.visibility = View.GONE }
     }
-    private fun calculate() {
+    private fun calculate(dismissKeyboard: Boolean = false) {
         invalidateResult()
         val values = ArrayList<Statistics.Observation>()
         for (r in rows) {
@@ -182,13 +196,19 @@ class StatisticsActivity : SheetActivity() {
             if (x == null || f == null) {
                 if (x == null) r.value.error = getString(R.string.stats_invalid)
                 if (f == null) r.frequency.error = getString(R.string.stats_invalid_frequency)
-                status.setText(R.string.stats_invalid); return
+                status.visibility = View.VISIBLE; status.setText(R.string.stats_invalid); return
             }
             values += Statistics.Observation(x, f)
         }
         result = try { Statistics.calculate(values) } catch (_: IllegalArgumentException) { null }
+        status.visibility = View.VISIBLE
         if (result == null) { status.setText(R.string.stats_empty); return }
         status.setText(R.string.stats_ready); render()
+        if (dismissKeyboard) {
+            currentFocus?.windowToken?.let { token ->
+                getSystemService(android.view.inputmethod.InputMethodManager::class.java)?.hideSoftInputFromWindow(token, 0)
+            }
+        }
     }
     private fun number(x: BigDecimal) = display.format(ResultFormatter.format(x, settings.numberFormat))
     private fun dataValue(x: BigDecimal) = display.format(x.stripTrailingZeros().toString())
@@ -217,8 +237,8 @@ class StatisticsActivity : SheetActivity() {
             values.forEachIndexed { i, value ->
                 tr.addView(label(value).apply {
                     gravity = Gravity.END or Gravity.CENTER_VERTICAL
-                    minWidth = dp(72)
-                    setPadding(dp(8), dp(10), dp(8), dp(10))
+                    minWidth = dp(48)
+                    setPadding(dp(6), dp(10), dp(6), dp(10))
                     if (heading) typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                     contentDescription = if (heading) getString(headers[i]) else "${getString(headers[i])}: $value"
                     if (heading && android.os.Build.VERSION.SDK_INT >= 28) isAccessibilityHeading = true
@@ -232,6 +252,8 @@ class StatisticsActivity : SheetActivity() {
         row(listOf(getString(R.string.stats_total), r.count.toString(), "1", "100", r.count.toString()))
         return HorizontalScrollView(this).apply {
             isFillViewport = true
+            isHorizontalScrollBarEnabled = true
+            isScrollbarFadingEnabled = false
             addView(table, android.widget.FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
         }
     }
@@ -258,7 +280,7 @@ class StatisticsActivity : SheetActivity() {
                         override fun onDraw(canvas: Canvas) { canvas.drawRect(0f, 0f, width * (f.count.toDouble()/max).toFloat(), height.toFloat(), paint) }
                     }.apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }, LinearLayout.LayoutParams(MATCH_PARENT, dp(12)))
                 }
-                output.addView(label(getString(R.string.stats_pie)))
+                output.addView(label(getString(R.string.stats_pie)), sectionParams())
                 if (r.frequencies.size > 12) { output.addView(label(getString(R.string.stats_pie_limit))); return }
                 val colors = intArrayOf(0xff0072b2.toInt(),0xffe69f00.toInt(),0xff009e73.toInt(),0xffcc79a7.toInt(),0xffd55e00.toInt(),0xff56b4e9.toInt(),0xff8a6bb8.toInt(),0xff827717.toInt(),0xff616161.toInt(),0xffa6366b.toInt(),0xff29796b.toInt(),0xffa05d32.toInt())
                 output.addView(object : View(this) {
@@ -276,7 +298,7 @@ class StatisticsActivity : SheetActivity() {
                 }.apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }, LinearLayout.LayoutParams(MATCH_PARENT, dp(220)))
                 r.frequencies.forEachIndexed { i, f ->
                     val legend = line(); legend.addView(View(this).apply { setBackgroundColor(colors[i]); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }, LinearLayout.LayoutParams(dp(18), dp(18)))
-                    legend.addView(label("${dataValue(f.value)}: ${number(f.percent)} %"), weight()); output.addView(legend)
+                    legend.addView(label("${dataValue(f.value)}: ${number(f.percent)} %"), weight(gap = true)); output.addView(legend)
                 }
             }
         }

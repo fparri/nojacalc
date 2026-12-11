@@ -138,7 +138,7 @@
     <string name="tab_graph_description">Graph of the function</string>
     <string name="tab_analysis_description">Derivative, integral and zeros</string>
     <string name="function_label" translatable="false">f(x) =</string>
-    <string name="function_hint">Write a function of X</string>
+    <string name="function_hint">Enter a function</string>
     <string name="function_cell_description">Function f of x: %1$s</string>
     <string name="table_from">from</string>
     <string name="table_step">step</string>
@@ -170,7 +170,7 @@
 
     <!-- Seconda funzione -->
     <string name="second_function_label" translatable="false">g(x) =</string>
-    <string name="second_function_hint">Optional: a second function</string>
+    <string name="second_function_hint">Optional</string>
     <string name="second_function_cell_description">Second function g of x: %1$s</string>
     <string name="analysis_intersections">Intersections of f and g between a and b</string>
     <string name="analysis_no_intersections">none found</string>
@@ -232,7 +232,7 @@
 
     <!-- Limiti -->
     <string name="limit_label">Limit</string>
-    <string name="limit_side_description">Limit for %1$s. Tap to change: both sides, from the left, from the right, plus or minus infinity</string>
+    <string name="limit_side_description">Limit for %1$s. Open direction menu</string>
     <string name="limit_oscillates">does not exist, the function oscillates</string>
     <string name="limit_undefined">f is not defined near x₀ on this side</string>
     <string name="limit_different">left and right limits differ: the limit does not exist</string>
@@ -425,4 +425,17 @@
     <string name="stats_percent">Percentage frequency</string>
     <string name="stats_cumulative">Cumulative frequency</string>
     <string name="stats_total">Total</string>
+    <string name="calculate_action">Calculate</string>
+    <string name="calculation_pending">No calculated result</string>
+    <string name="analysis_point_group">Point · value, derivative and limit</string>
+    <string name="analysis_interval_group">Interval · integral, zeros and intersections</string>
+    <string name="study_interval_group">Study interval</string>
+    <string name="limit_both_choice">%1$s · Both sides</string>
+    <string name="limit_left_choice">%1$s · From the left</string>
+    <string name="limit_right_choice">%1$s · From the right</string>
+    <string name="limit_positive_choice">%1$s · Positive infinity</string>
+    <string name="limit_negative_choice">%1$s · Negative infinity</string>
+    <string name="function_keyboard">Keyboard</string>
+    <string name="hide_function_keyboard">Hide keyboard</string>
+    <string name="show_function_keyboard">Show keyboard</string>
 </resources>

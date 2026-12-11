@@ -476,10 +476,8 @@ cambiare icona, un dialogo avvisa.
   I testi sono array di risorse (titolo, testo, …) generati da `tools/help_content.py`: si modificano lì.
   Gli esempi numerici della guida (sconti, proporzioni, equivalenze) sono controllati da `HelpExamplesTest`:
   se cambi un esempio, aggiorna anche il test.
-- **Barre in alto**: il titolo delle schermate con caselle si rimpicciolisce da 22 a 12 sp (autosize di
-  `TextView`) quando chip e "?" lasciano poco spazio; nella calcolatrice i chip DEG/RAD e Frazioni stanno in
-  uno `HorizontalScrollView`, così su un telefono stretto o con i caratteri grandi scorrono invece di
-  spingere fuori le icone. I tasti con la sola icona hanno il `tooltipText`: la pressione lunga ne mostra il nome.
+- **Barre in alto**: `naturalWidth()` misura i chip con testo, spunta e padding; `LayoutPolicy.toolbarFits` confronta il budget con le icone da 48 dp e i margini. Se insufficiente, le azioni e i chip occupano due righe; scorrimento orizzontale come fallback per finestre o font estremi. I titoli usano 22 sp e possono andare su due righe, senza autosize a 12 sp. I tasti con la sola icona mantengono `tooltipText`.
+- **Spazi e campi**: `UiMetrics` (8 dp, 16 dp, 48 dp, 18/16 sp). `SheetActivity.scaffold` assegna alla tastiera fino al 53% dell’altezza misurata, con preferenza per righe numeriche da 48 dp; l’editor usa lo spazio residuo. In orizzontale `sheetSideBySide` considera lo spazio dei fogli indipendentemente dalla cronologia. In Funzioni, `attachBody` sposta i campi condivisi solo al cambio scheda; Analisi/Studio scorrono, Tabella/Grafico conservano pannelli a peso. Chip Tastiera, Calcola al posto di = in Analisi/Studio e pulsante equivalente solo quando il tastierino è nascosto; `PopupMenu` nativo per i cinque versi, `FunctionSheet.limitSide` non più ciclico. `revealResult` porta in vista l’inizio dei risultati, `revealSelected` il campo scelto. Statistica: separazione righe/colonne, azioni arrotondate, frequenze più compatte e IME chiuso dopo calcolo esplicito riuscito. Non è stato collaudato il rendering Android.
 - **Caselle** (`CellInput`): la casella appena selezionata (tocco, ◀ ▶, dopo =) è "nuova" e il suo testo è
   evidenziato come una selezione (`replaceableText`). Il primo tasto che inizia un valore (cifra, virgola, −,
   funzione, costante, parentesi, variabile) lo sostituisce; +, ×, ÷, potenze, %, ! lo continuano; ⌫ toglie
@@ -542,17 +540,17 @@ Non caricare mai il keystore o `keystore.txt` nel repository: il `.gitignore` es
 
 ### Pubblicare una versione
 
-Le compilazioni normali hanno la versione `1.4.<numero dell'esecuzione>`. Per una versione ufficiale si crea un
+Le compilazioni normali hanno la versione `1.5.<numero dell'esecuzione>`. Per una versione ufficiale si crea un
 tag che comincia con `v`: la compilazione usa il numero del tag (senza la v) e pubblica una Release con `nojacalc-X.Y.Z.apk` e `nojacalc-X.Y.Z-source.zip` (sorgente del commit del tag).
 
 ```bash
-git tag v1.4.0
-git push origin v1.4.0
+git tag v1.5.0
+git push origin v1.5.0
 ```
 
-Dal sito: **Releases → Draft a new release → Choose a tag**, scrivi `v1.4.0`, scegli **Create new tag on publish**
-con target `main`, poi **Publish release**. Dopo qualche minuto l'APK firmato `nojacalc-1.4.0.apk` e lo ZIP `nojacalc-1.4.0-source.zip` compaiono tra i file della Release.
-La 1.4.0 è candidata locale (aggiornamento cumulativo), non una release stabile attestata. Eseguire i comandi di pubblicazione soltanto dopo i gate del MASTER e l’autorizzazione dell’autore. Per le versioni successive, allineare la versione locale in Gradle e la serie delle compilazioni normali in `.github/workflows/build.yml`.
+Dal sito: **Releases → Draft a new release → Choose a tag**, scrivi `v1.5.0`, scegli **Create new tag on publish**
+con target `main`, poi **Publish release**. Dopo qualche minuto l'APK firmato `nojacalc-1.5.0.apk` e lo ZIP `nojacalc-1.5.0-source.zip` compaiono tra i file della Release.
+La 1.5.0 è candidata locale (revisione UI), non una release stabile attestata. Eseguire i comandi di pubblicazione soltanto dopo i gate del MASTER e l’autorizzazione dell’autore. Per le versioni successive, allineare la versione locale in Gradle e la serie delle compilazioni normali in `.github/workflows/build.yml`.
 
 ## Personalizzare
 
@@ -567,7 +565,7 @@ La 1.4.0 è candidata locale (aggiornamento cumulativo), non una release stabile
 
 Consolidamento: `FunctionStudy` registra `holes` quando due limiti finiti concordano; grafico disegna pallini vuoti e testo indica stime. Intervalli di dominio e altre sezioni dello Studio delimitati dal campo studiato; nessuna deduzione automatica del comportamento a infinito dai bordi finiti. `SolutionFormatter.value(literal=...)` tutela decimali letterali nella calcolatrice; gli altri riconoscitori rimangono euristici. Integrale non convergente al criterio numerico: stima interna mantenuta per diagnostica/test, in UI non esposta né memorizzabile. Limiti con overflow senza segno: Undetermined.
 
-### Editor, UI e misure (serie 1.4)
+### Editor, UI e misure (serie 1.4–1.5)
 
 `EditorHints` riconosce le coppie di parentesi anche con contesti di frazione; gli intervalli del parser sono opzionali e non vengono inventati per errori generali. La mappa del display traduce gli indici quando applicabile; le espressioni con Ans espanso o frazioni complesse possono non mostrare l’evidenziazione. Cache delle due varianti del cursore: evita ripetere parte della formattazione, non elimina ogni ridisegno. `LayoutPolicy` centralizza le dimensioni in dp e le soglie; `KeyButton` può recuperare dimensioni del testo dopo resize; `SheetActivity` condivide il pannello scientifico; Statistica usa schede orizzontali. `UnitActivity` riutilizza la valutazione dell’input. I limiti costanti piccoli sono preservati; non è una prova generale di convergenza. Per misurare l’avvio e i frame su un dispositivo, vedere `python3 tools/benchmark_android.py --help`. Nessuna misurazione reale senza adb/dispositivo.
 
@@ -577,6 +575,6 @@ Navigazione Indietro: su API 33+ il callback nativo viene registrato solo all’
 
 `UserFunction` conserva il polinomio riconosciuto quando disponibile (grado massimo 12, precisione dei coefficienti 256, scala fino a ±1024). Derivata diretta per polinomi, confronto Richardson laterale relativo per altri casi; zeri affini/quadratici diretti. Analisi/Studio verificano fino a 64 campioni Double sospetti con BigDecimal, non i pixel del grafico. Poli, parità, coordinate y e asintoti usano criteri relativi; restano limiti di campionamento, underflow e pulizia di alcune coordinate x. Vedere `ReliabilityAuditTest` e TEST_RESULTS.
 
-`LayoutPolicy` sottrae margini (32 dp), cronologia (340 dp) e gap (24 dp) prima di scegliere tastiera affiancata; precedenza all’area di calcolo. Parentesi evidenziate anche in grassetto nella calcolatrice; chip verso limite e voci variabili ampliati a 48 dp. Statistica: `TableLayout` in `HorizontalScrollView`, simboli e intestazioni accessibili, totale e pulsanti nativi uniformati; IME tramite inset su API 30+, fallback resize precedente. Validazione fisica ancora aperta.
+`LayoutPolicy` sottrae margini (32 dp), cronologia (340 dp) e gap (24 dp) prima di scegliere tastiera affiancata; precedenza all’area di calcolo. Parentesi evidenziate anche in grassetto nella calcolatrice; menu esplicito del limite e voci variabili con target preferenziale di 48 dp. Statistica: `TableLayout` in `HorizontalScrollView`, simboli e intestazioni accessibili, totale e pulsanti nativi uniformati; IME tramite inset su API 30+, fallback resize precedente. Validazione fisica ancora aperta.
 
 CI: test e lint prima della chiave, report diagnostici anche in caso di errore, gate `check_release.py` sul classpath runtime e manifest decodificato tramite apkanalyzer; fixture positive/negative `python3 -m unittest discover -s tools -p 'test_*.py'`. APK e sorgente dello stesso commit con SHA256SUMS.txt e BUILD_INFO.txt; verifica checksum prima di pubblicare. Nessuna modifica alla firma. Benchmark: `python3 tools/benchmark_android.py --runs 7 --json avvio.json --scenario "stesse condizioni"` e `--frames --json frame.json`. JSON locale, modello/OS/font/risoluzione e misure; nessuna telemetria. Non confondere avvio dopo force-stop con cache fredda del sistema. Confronti reali ancora da eseguire.

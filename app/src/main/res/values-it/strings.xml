@@ -125,7 +125,7 @@
     <string name="tab_table_description">Tabella dei valori</string>
     <string name="tab_graph_description">Grafico della funzione</string>
     <string name="tab_analysis_description">Derivata, integrale e zeri</string>
-    <string name="function_hint">Scrivi una funzione di X</string>
+    <string name="function_hint">Scrivi una funzione</string>
     <string name="function_cell_description">Funzione f di x: %1$s</string>
     <string name="table_from">da</string>
     <string name="table_step">passo</string>
@@ -155,7 +155,7 @@
     <string name="key_exponent">Per dieci alla (notazione scientifica)</string>
 
     <!-- Seconda funzione -->
-    <string name="second_function_hint">Facoltativa: una seconda funzione</string>
+    <string name="second_function_hint">Facoltativa</string>
     <string name="second_function_cell_description">Seconda funzione g di x: %1$s</string>
     <string name="analysis_intersections">Intersezioni di f e g tra a e b</string>
     <string name="analysis_no_intersections">nessuna</string>
@@ -216,7 +216,7 @@
 
     <!-- Limiti -->
     <string name="limit_label">Limite</string>
-    <string name="limit_side_description">Limite per %1$s. Tocca per cambiare: da entrambi i lati, da sinistra, da destra, più o meno infinito</string>
+    <string name="limit_side_description">Limite per %1$s. Apri il menu del verso</string>
     <string name="limit_oscillates">non esiste, la funzione oscilla</string>
     <string name="limit_undefined">f non è definita vicino a x₀ da questo lato</string>
     <string name="limit_different">limite sinistro e destro diversi: il limite non esiste</string>
@@ -402,4 +402,17 @@
     <string name="stats_percent">Frequenza percentuale</string>
     <string name="stats_cumulative">Frequenza cumulata</string>
     <string name="stats_total">Totale</string>
+    <string name="calculate_action">Calcola</string>
+    <string name="calculation_pending">Nessun risultato calcolato</string>
+    <string name="analysis_point_group">Punto · valore, derivata e limite</string>
+    <string name="analysis_interval_group">Intervallo · integrale, zeri e intersezioni</string>
+    <string name="study_interval_group">Intervallo di studio</string>
+    <string name="limit_both_choice">%1$s · Bilaterale</string>
+    <string name="limit_left_choice">%1$s · Da sinistra</string>
+    <string name="limit_right_choice">%1$s · Da destra</string>
+    <string name="limit_positive_choice">%1$s · Infinito positivo</string>
+    <string name="limit_negative_choice">%1$s · Infinito negativo</string>
+    <string name="function_keyboard">Tastiera</string>
+    <string name="hide_function_keyboard">Nascondi tastiera</string>
+    <string name="show_function_keyboard">Mostra tastiera</string>
 </resources>

@@ -11,6 +11,10 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.PopupMenu
+import android.view.ViewGroup
+import io.github.fparri.nojacalc.ui.UiMetrics
+import io.github.fparri.nojacalc.ui.markAsHeading
 import io.github.fparri.nojacalc.engine.AnalysisItem
 import io.github.fparri.nojacalc.engine.AngleUnit
 import io.github.fparri.nojacalc.engine.CalcError
@@ -76,6 +80,15 @@ class FunctionActivity : SheetActivity() {
     private val functionViews = LinkedHashMap<FunctionCell, FitTextView>()
     private val parameterViews = HashMap<FunctionCell, TextView>()
 
+    private lateinit var bodyHost: FrameLayout
+    private lateinit var fields: LinearLayout
+    private var attachedTab: FunctionTab? = null
+    private lateinit var confirmKey: KeyButton
+    private lateinit var equalsKey: io.github.fparri.nojacalc.ui.PadKey
+    private lateinit var functionKeypad: View
+    private lateinit var keyboardChip: Chip
+    private lateinit var hiddenCalculate: KeyButton
+    private var keyboardVisible = true
     private lateinit var tableBox: View
     private lateinit var tableMessage: TextView
     private lateinit var tableScroll: ScrollView
@@ -131,6 +144,7 @@ class FunctionActivity : SheetActivity() {
             ?.let { name -> FunctionCell.entries.firstOrNull { it.name == name } }
             ?.let { sheet.select(it) }
 
+        keyboardVisible = savedInstanceState?.getBoolean("keyboardVisible", true) ?: true
         setContentView(buildContent())
         render()
     }
@@ -150,6 +164,7 @@ class FunctionActivity : SheetActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putString(KEY_SELECTED, sheet.selected.name)
+        outState.putBoolean("keyboardVisible", keyboardVisible)
     }
 
     // ---------------------------------------------------------------- azioni
@@ -192,6 +207,34 @@ class FunctionActivity : SheetActivity() {
             else -> Unit
         }
         render()
+        if (action is PadAction.Sheet && action.command != SheetCommand.CLEAR_CELLS) revealSelected()
+    }
+
+    private fun setKeyboardVisible(visible: Boolean) {
+        keyboardVisible = visible
+        functionKeypad.visibility = if (visible) View.VISIBLE else View.GONE
+        keyboardChip.update(getString(R.string.function_keyboard), visible)
+        keyboardChip.contentDescription = getString(if (visible) R.string.hide_function_keyboard else R.string.show_function_keyboard)
+        updateHiddenCalculate()
+    }
+
+    private fun updateHiddenCalculate() {
+        hiddenCalculate.visibility = if (!keyboardVisible && (sheet.tab == FunctionTab.ANALYSIS || sheet.tab == FunctionTab.STUDY)) View.VISIBLE else View.GONE
+    }
+
+    private fun revealSelected() {
+        val view: View = functionViews[sheet.selected] ?: parameterViews[sheet.selected] ?: return
+        view.post { if (view.isShown) view.requestRectangleOnScreen(android.graphics.Rect(0, 0, view.width, view.height), false) }
+    }
+
+    private fun revealResult(view: View, tab: FunctionTab) {
+        if (sheet.tab != tab) return
+        view.post {
+            if (sheet.tab == tab && view.isShown) {
+                // Porta in vista l'inizio dei risultati, non l'ultima riga di un elenco lungo.
+                view.requestRectangleOnScreen(android.graphics.Rect(0, 0, view.width, minOf(view.height, dp(80))), false)
+            }
+        }
     }
 
     /** Nella schermata funzioni il menu MATH contiene anche le funzioni che qui non hanno un tasto. */
@@ -237,6 +280,7 @@ class FunctionActivity : SheetActivity() {
                     runningStudy = null
                     graphKey = null // il grafico segna i punti trovati
                     render()
+                    revealResult(studyView, FunctionTab.STUDY)
                 }
             }
         }.start()
@@ -265,6 +309,7 @@ class FunctionActivity : SheetActivity() {
                     analysisRunning = false
                     runningAnalysis = null
                     render()
+                    revealResult(analysisView, FunctionTab.ANALYSIS)
                 }
             }
         }.start()
@@ -284,8 +329,8 @@ class FunctionActivity : SheetActivity() {
     }
 
     override fun resultsText(): CharSequence? = when (sheet.tab) {
-        FunctionTab.ANALYSIS -> analysisView.text
-        FunctionTab.STUDY -> studyView.text
+        FunctionTab.ANALYSIS -> analysis?.takeIf { it.isSuccess && !analysisRunning }?.let { analysisView.text }
+        FunctionTab.STUDY -> study?.takeIf { it.isSuccess && !studyRunning }?.let { studyView.text }
         FunctionTab.TABLE -> tableRows.filter { (x, _, _) -> x.visibility == View.VISIBLE }
             .joinToString("\n") { (x, y, g) -> listOfNotNull(x.text, y.text, g.text.takeIf { g.visibility == View.VISIBLE }).joinToString("\t") }
         FunctionTab.GRAPH -> null
@@ -333,10 +378,12 @@ class FunctionActivity : SheetActivity() {
             view.contentDescription = getString(R.string.parameter_description, parameterName(cell), view.text)
         }
 
-        tableBox.visibility = if (tab == FunctionTab.TABLE) View.VISIBLE else View.GONE
-        graphBox.visibility = if (tab == FunctionTab.GRAPH) View.VISIBLE else View.GONE
-        analysisBox.visibility = if (tab == FunctionTab.ANALYSIS) View.VISIBLE else View.GONE
-        studyBox.visibility = if (tab == FunctionTab.STUDY) View.VISIBLE else View.GONE
+        attachBody(tab)
+        val confirm = equalsKey.let {
+            if (tab == FunctionTab.ANALYSIS || tab == FunctionTab.STUDY) it.copy(label = getString(R.string.calculate_action), description = getString(R.string.calculate_action)) else it
+        }
+        if (confirmKey.key != confirm) confirmKey.bind(confirm, palette)
+        updateHiddenCalculate()
         when (tab) {
             FunctionTab.TABLE -> renderTable()
             FunctionTab.GRAPH -> renderGraph()
@@ -486,10 +533,11 @@ class FunctionActivity : SheetActivity() {
     }
 
     private fun renderAnalysis() {
-        limitChip.update(limitArrow(sheet.limitSide), checked = false)
+        limitChip.update(limitArrow(sheet.limitSide) + " ▾", checked = false)
         limitChip.contentDescription = getString(R.string.limit_side_description, limitArrow(sheet.limitSide))
         val result = analysis
         storable = emptyList()
+        analysisView.contentDescription = null
         analysisView.setTextColor(palette.onBackground)
         // Le istruzioni e i messaggi si leggono da sinistra; i risultati restano allineati a destra.
         analysisView.gravity = if (result?.isSuccess == true && !analysisRunning) Gravity.END else Gravity.START
@@ -498,7 +546,7 @@ class FunctionActivity : SheetActivity() {
                 analysisView.text = getString(R.string.analysis_running)
                 analysisView.setTextColor(palette.onBackgroundVariant)
             }
-            result == null -> analysisView.text = "" // le istruzioni sono nella guida (icona "?")
+            result == null -> { analysisView.setText(R.string.calculation_pending); analysisView.setTextColor(palette.onBackgroundVariant) }
             result.isFailure -> {
                 analysisView.text = failureText(result.exceptionOrNull())
                 analysisView.setTextColor(palette.error)
@@ -525,13 +573,14 @@ class FunctionActivity : SheetActivity() {
 
     private fun renderStudy() {
         val result = study
+        studyView.contentDescription = null
         studyView.setTextColor(palette.onBackground)
         when {
             studyRunning -> {
                 studyView.text = getString(R.string.study_running)
                 studyView.setTextColor(palette.onBackgroundVariant)
             }
-            result == null -> studyView.text = "" // le istruzioni sono nella guida (icona "?")
+            result == null -> { studyView.setText(R.string.calculation_pending); studyView.setTextColor(palette.onBackgroundVariant) }
             result.isFailure -> {
                 studyView.text = failureText(result.exceptionOrNull())
                 studyView.setTextColor(palette.error)
@@ -542,8 +591,7 @@ class FunctionActivity : SheetActivity() {
                 studyView.contentDescription = spoken(text)
             }
         }
-        // Senza risultato la scheda resta nascosta.
-        (studyView.parent as View).visibility = if (studyView.text.isEmpty()) View.INVISIBLE else View.VISIBLE
+
     }
 
     private fun showAnalysis(r: FunctionAnalysisResult) {
@@ -614,38 +662,60 @@ class FunctionActivity : SheetActivity() {
 
     private fun buildContent(): View {
         val editor = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        angleChip = angleChip(this, palette) { onAction(PadAction.ToggleAngle) }
+        angleChip = angleChip(this, palette) { onAction(PadAction.ToggleAngle) }.apply { showAngle(sheet.angleUnit) }
         fractionChip = fractionChip()
+        keyboardChip = Chip(this, palette, checkable = true).apply {
+            update(getString(R.string.function_keyboard), checked = true)
+            setOnClickListener { setKeyboardVisible(!keyboardVisible) }
+        }
         editor.addView(
-            topBar(titleView(getString(R.string.functions_short)), fractionChip, angleChip),
-            LinearLayout.LayoutParams(MATCH_PARENT, dp(56)),
+            topBar(titleView(getString(R.string.functions_short)), fractionChip, angleChip, keyboardChip),
+            LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT),
         )
         val (tabRow, buttons) = pad.row(keys.functionTabs(sheet.tab), dp(6), 15f, uniformText = true)
         tabButtons = buttons
-        editor.addView(tabRow, LinearLayout.LayoutParams(MATCH_PARENT, dp(windowLayout.toolRowHeight)).apply { topMargin = dp(4) })
-        val rowHeight = dp(if (landscape) 40 else 44)
-        editor.addView(
-            buildExpressionRow(FunctionCell.EXPRESSION, getString(R.string.function_label)),
-            LinearLayout.LayoutParams(MATCH_PARENT, rowHeight).apply { topMargin = dp(8) },
-        )
-        editor.addView(
-            buildExpressionRow(FunctionCell.SECOND, getString(R.string.second_function_label)),
-            LinearLayout.LayoutParams(MATCH_PARENT, rowHeight).apply { topMargin = dp(6) },
-        )
-
-        val content = FrameLayout(this)
+        editor.addView(tabRow, LinearLayout.LayoutParams(MATCH_PARENT, dp(48)).apply { topMargin = dp(8) })
+        fields = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        fields.addView(buildExpressionRow(FunctionCell.EXPRESSION, getString(R.string.function_label)),
+            LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+        fields.addView(buildExpressionRow(FunctionCell.SECOND, getString(R.string.second_function_label)),
+            LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(UiMetrics.GAP) })
         tableBox = buildTable()
         graphBox = buildGraph()
         analysisBox = buildAnalysis()
         studyBox = buildStudy()
-        content.addView(tableBox, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-        content.addView(graphBox, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-        content.addView(analysisBox, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-        content.addView(studyBox, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-        editor.addView(content, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f).apply { topMargin = dp(8) })
+        bodyHost = FrameLayout(this)
+        editor.addView(bodyHost, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f).apply { topMargin = dp(UiMetrics.GAP) })
+        functionKeypad = keypad(listOf(keys.functionTools(), keys.functionTools2()), keys.functionMain(decimalSeparator), 24f) {
+            confirmKey = it.last().last()
+            equalsKey = requireNotNull(confirmKey.key)
+        }
+        hiddenCalculate = pad.button(equalsKey.copy(label = getString(R.string.calculate_action), description = getString(R.string.calculate_action)), UiMetrics.FIELD_SP)
+        editor.addView(hiddenCalculate, LinearLayout.LayoutParams(MATCH_PARENT, dp(UiMetrics.CONTROL)).apply { topMargin = dp(UiMetrics.GAP) })
+        setKeyboardVisible(keyboardVisible)
+        return scaffold(editor, functionKeypad)
+    }
 
-        val keypad = keypad(listOf(keys.functionTools(), keys.functionTools2()), keys.functionMain(decimalSeparator), 24f)
-        return scaffold(editor, keypad, EDITOR_WEIGHT)
+    /** Solo al cambio scheda: gli stessi campi, nessuna duplicazione dello stato o del grafico. */
+    private fun attachBody(tab: FunctionTab) {
+        if (attachedTab == tab) return
+        attachedTab = tab
+        (fields.parent as? ViewGroup)?.removeView(fields)
+        val pane = when (tab) {
+            FunctionTab.TABLE -> tableBox
+            FunctionTab.GRAPH -> graphBox
+            FunctionTab.ANALYSIS -> analysisBox
+            FunctionTab.STUDY -> studyBox
+        }
+        (pane.parent as? ViewGroup)?.removeView(pane)
+        bodyHost.removeAllViews()
+        val scrollable = tab == FunctionTab.ANALYSIS || tab == FunctionTab.STUDY
+        val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        column.addView(fields, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+        column.addView(pane, LinearLayout.LayoutParams(MATCH_PARENT, if (scrollable) WRAP_CONTENT else 0, if (scrollable) 0f else 1f).apply { topMargin = dp(UiMetrics.SECTION) })
+        if (scrollable) {
+            bodyHost.addView(ScrollView(this).apply { isFillViewport = true; addView(column); isScrollbarFadingEnabled = false }, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        } else bodyHost.addView(column, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
     }
 
     private fun label(text: String) = TextView(this).apply {
@@ -663,28 +733,32 @@ class FunctionActivity : SheetActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        row.addView(label(name).apply { textSize = 18f }, LinearLayout.LayoutParams(WRAP_CONTENT, MATCH_PARENT))
+        row.addView(label(name), LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
         val view = FitTextView(this).apply {
-            setSizeRange(24f, 14f)
+            setSizeRange(UiMetrics.FIELD_SP, 14f)
+            minimumHeight = dp(UiMetrics.CONTROL)
             gravity = Gravity.CENTER_VERTICAL or Gravity.START
-            setPadding(dp(12), 0, dp(12), 0)
+            setPadding(dp(12), dp(8), dp(12), dp(8))
             ellipsize = TextUtils.TruncateAt.START
             isClickable = true
             isFocusable = true
             setOnClickListener {
                 sheet.select(cell)
+                setKeyboardVisible(true)
                 render()
+                revealSelected()
             }
         }
         functionViews[cell] = view
-        row.addView(view, LinearLayout.LayoutParams(0, MATCH_PARENT, 1f).apply { marginStart = dp(8) })
+        row.addView(view, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginStart = dp(8) })
         return row
     }
 
     private fun parameterCell(cell: FunctionCell): TextView = TextView(this).apply {
         gravity = Gravity.CENTER
         maxLines = 1
-        textSize = 17f
+        textSize = UiMetrics.FIELD_SP
+        minHeight = dp(UiMetrics.CONTROL)
         setTextColor(palette.onBackground)
         ellipsize = TextUtils.TruncateAt.END
         setPadding(dp(4), 0, dp(4), 0)
@@ -692,7 +766,9 @@ class FunctionActivity : SheetActivity() {
         isFocusable = true
         setOnClickListener {
             sheet.select(cell)
+            setKeyboardVisible(true)
             render()
+            revealSelected()
         }
         parameterViews[cell] = this
     }
@@ -704,8 +780,8 @@ class FunctionActivity : SheetActivity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         cells.forEachIndexed { index, (cell, name) ->
-            row.addView(label(name), LinearLayout.LayoutParams(WRAP_CONTENT, MATCH_PARENT).apply { if (index > 0) marginStart = dp(10) })
-            row.addView(parameterCell(cell), LinearLayout.LayoutParams(0, MATCH_PARENT, 1f).apply { marginStart = dp(6) })
+            row.addView(label(name), LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { if (index > 0) marginStart = dp(10) })
+            row.addView(parameterCell(cell), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginStart = dp(6) })
         }
         return row
     }
@@ -719,7 +795,7 @@ class FunctionActivity : SheetActivity() {
                     FunctionCell.TABLE_STEP to getString(R.string.table_step),
                 ),
             ),
-            LinearLayout.LayoutParams(MATCH_PARENT, dp(40)),
+            LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT),
         )
         val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         header.addView(label("x"), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
@@ -813,35 +889,54 @@ class FunctionActivity : SheetActivity() {
         return box
     }
 
+    private fun sectionLabel(id: Int) = TextView(this).apply {
+        setText(id); textSize = UiMetrics.LABEL_SP
+        setTextColor(palette.onBackgroundVariant)
+        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        markAsHeading()
+    }
+
     private fun buildAnalysis(): View {
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        box.addView(
-            parameterRow(
-                listOf(
-                    FunctionCell.POINT to getString(R.string.analysis_point),
-                    FunctionCell.FROM to getString(R.string.analysis_from),
-                    FunctionCell.TO to getString(R.string.analysis_to),
-                ),
-            ),
-            LinearLayout.LayoutParams(MATCH_PARENT, dp(40)),
-        )
-        // Verso del limite: un tocco passa al successivo (x → x₀, x₀⁻, x₀⁺, +∞, −∞).
-        val limitRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        limitRow.addView(label(getString(R.string.limit_label)), LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
+        box.addView(sectionLabel(R.string.analysis_point_group))
+        val pointRow = parameterRow(listOf(FunctionCell.POINT to getString(R.string.analysis_point)))
         limitChip = Chip(this, palette, checkable = false).apply {
-            setOnClickListener {
-                sheet.cycleLimitSide()
-                invalidateAnalysis()
-                render()
+            maxLines = 2
+            ellipsize = TextUtils.TruncateAt.END
+            setOnClickListener { anchor ->
+                PopupMenu(this@FunctionActivity, anchor).apply {
+                    LimitSide.entries.forEachIndexed { index, side ->
+                        val title = when (side) {
+                            LimitSide.BOTH -> R.string.limit_both_choice
+                            LimitSide.LEFT -> R.string.limit_left_choice
+                            LimitSide.RIGHT -> R.string.limit_right_choice
+                            LimitSide.PLUS_INFINITY -> R.string.limit_positive_choice
+                            LimitSide.MINUS_INFINITY -> R.string.limit_negative_choice
+                        }
+                        menu.add(1, index, index, getString(title, limitArrow(side)))
+                    }
+                    menu.setGroupCheckable(1, true, true)
+                    menu.findItem(sheet.limitSide.ordinal)?.isChecked = true
+                    setOnMenuItemClickListener { item ->
+                        val selected = LimitSide.entries[item.itemId]
+                        if (selected != sheet.limitSide) { sheet.limitSide = selected; invalidateAnalysis(); render() }
+                        true
+                    }
+                    show()
+                }
             }
         }
-        limitRow.addView(limitChip, LinearLayout.LayoutParams(WRAP_CONTENT, dp(48)).apply { marginStart = dp(8) })
-        box.addView(limitRow, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(6) })
+        // Riga distinta: anche con font grandi la scelta del limite non comprime x₀.
+        box.addView(pointRow, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(UiMetrics.GAP) })
+        val limitRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        limitRow.addView(label(getString(R.string.limit_label)), LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
+        limitRow.addView(limitChip, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginStart = dp(UiMetrics.GAP) })
+        box.addView(limitRow, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(UiMetrics.GAP) })
+        box.addView(sectionLabel(R.string.analysis_interval_group), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(UiMetrics.SECTION) })
+        box.addView(parameterRow(listOf(FunctionCell.FROM to getString(R.string.analysis_from), FunctionCell.TO to getString(R.string.analysis_to))),
+            LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(UiMetrics.GAP) })
         analysisView = TextView(this).apply {
-            textSize = if (landscape) 17f else 19f
+            textSize = UiMetrics.FIELD_SP
             gravity = Gravity.END
             setLineSpacing(dp(4).toFloat(), 1f)
             setPadding(dp(8), dp(8), dp(8), dp(8))
@@ -853,12 +948,13 @@ class FunctionActivity : SheetActivity() {
                 true
             }
         }
-        box.addView(ScrollView(this).apply { addView(analysisView) }, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f).apply { topMargin = dp(4) })
+        box.addView(analysisView, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(UiMetrics.SECTION) })
         return box
     }
 
     private fun buildStudy(): View {
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        box.addView(sectionLabel(R.string.study_interval_group), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(UiMetrics.GAP) })
         box.addView(
             parameterRow(
                 listOf(
@@ -866,7 +962,7 @@ class FunctionActivity : SheetActivity() {
                     FunctionCell.STUDY_TO to getString(R.string.analysis_to),
                 ),
             ),
-            LinearLayout.LayoutParams(MATCH_PARENT, dp(40)),
+            LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT),
         )
         studyView = TextView(this).apply {
             textSize = if (landscape) 15f else 16f
@@ -878,12 +974,8 @@ class FunctionActivity : SheetActivity() {
                 true
             }
         }
-        val scroll = ScrollView(this).apply {
-            addView(studyView)
-            background = roundedDrawable(palette.panel, dp(28).toFloat())
-            clipToOutline = true
-        }
-        box.addView(scroll, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f).apply { topMargin = dp(6) })
+        studyView.background = roundedDrawable(palette.panel, dp(24).toFloat())
+        box.addView(studyView, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(UiMetrics.SECTION) })
         return box
     }
 
@@ -917,7 +1009,5 @@ class FunctionActivity : SheetActivity() {
         const val KEY_SELECTED = "selected"
         const val PREF_FRACTION = "fractions"
 
-        /** In verticale tabella e grafico hanno più spazio della tastiera, che qui ha due righe di strumenti. */
-        const val EDITOR_WEIGHT = 1.45f
     }
 }

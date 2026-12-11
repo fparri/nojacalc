@@ -39,8 +39,8 @@ IT = {
 ("Tabella", "I valori di f (e di g) a partire da «da», con il passo scelto."),
 ("Grafico", "Trascina per spostarti, avvicina due dita per ingrandire, doppio tocco per ricentrare, tocca un punto per leggerne le coordinate. g è tratteggiata e i punti d'incontro sono cerchiati."),
 ("Parametri", "Scrivi A, B, C o D dal menu MATH, per esempio f = A·x² + B: sotto il grafico compare un cursore per ognuno. Trascinalo per vedere come cambia la curva; tocca il valore per scriverne uno preciso."),
-("Analisi", "Scrivi x₀, a e b e premi =: f(x₀), la derivata f′(x₀), l'integrale da a a b, gli zeri tra a e b, le intersezioni con g e il limite. Il chip Limite sceglie il verso: x₀, da sinistra, da destra, +∞ o −∞."),
-("Studio", "Scegli l'intervallo e premi =: dominio, simmetrie, intersezioni, segno, crescenza, massimi e minimi, concavità, flessi e asintoti, segnati anche nel grafico. ≈ indica una ricerca numerica, che può essere incompleta; «da verificare» una stima da confermare con i limiti."),
+("Analisi", "Imposta il punto x₀ e l’intervallo a, b. Apri il menu Limite e scegli il verso; premi Calcola: valore, derivata, integrale, zeri, intersezioni con g e limite vengono calcolati insieme. Tocca Tastiera per liberare spazio ai risultati; tocca una casella per riaprire i tasti."),
+("Studio", "Scegli l'intervallo e premi Calcola: dominio, simmetrie, intersezioni, segno, crescenza, massimi e minimi, concavità, flessi e asintoti, segnati anche nel grafico. ≈ indica una ricerca numerica, che può essere incompleta; «da verificare» una stima da confermare con i limiti."),
 ("RAD/DEG e Frazioni", "RAD/DEG sceglie l'unità degli angoli; Frazioni mostra i risultati in forma esatta."),
 ],
 "help_units": [
@@ -89,8 +89,8 @@ EN = {
 ("Table", "The values of f (and g) starting from «from», with the chosen step."),
 ("Graph", "Drag to move, pinch to zoom, double tap to recentre, tap a point to read its coordinates. g is dashed and the crossing points are circled."),
 ("Parameters", "Write A, B, C or D from the MATH menu, for example f = A·x² + B: a slider for each appears below the graph. Drag it to see how the curve changes; tap the value to type an exact one."),
-("Analysis", "Write x₀, a and b and press =: f(x₀), the derivative f′(x₀), the integral from a to b, the zeros between a and b, the intersections with g and the limit. The Limit chip chooses the direction: x₀, from the left, from the right, +∞ or −∞."),
-("Study", "Choose the interval and press =: domain, symmetry, intercepts, sign, increasing and decreasing, maxima and minima, concavity, inflection points and asymptotes, also marked on the graph. ≈ marks a numerical search that may be incomplete; «to be checked» marks an estimate to confirm with limits."),
+("Analysis", "Set point x₀ and interval a, b. Open the Limit menu and choose the direction; press Calculate: value, derivative, integral, zeros, intersections with g and limit are calculated together. Tap Keyboard to free space for results; tap a field to reopen the keys."),
+("Study", "Choose the interval and press Calculate: domain, symmetry, intercepts, sign, increasing and decreasing, maxima and minima, concavity, inflection points and asymptotes, also marked on the graph. ≈ marks a numerical search that may be incomplete; «to be checked» marks an estimate to confirm with limits."),
 ("RAD/DEG and Fractions", "RAD/DEG chooses the angle unit; Fractions shows recognised forms."),
 ],
 "help_units": [

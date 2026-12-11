@@ -216,7 +216,7 @@ class UnitActivity : SheetActivity() {
 
     private fun buildContent(): View {
         val editor = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        editor.addView(topBar(titleView(getString(R.string.units))), LinearLayout.LayoutParams(MATCH_PARENT, dp(56)))
+        editor.addView(topBar(titleView(getString(R.string.units))), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
 
         val chipRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -240,20 +240,21 @@ class UnitActivity : SheetActivity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         valueView = TextView(this).apply {
-            textSize = 26f
+            textSize = 18f
             gravity = Gravity.END or Gravity.CENTER_VERTICAL
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.START
-            setPadding(dp(16), dp(4), dp(16), dp(4))
+            minHeight = dp(48)
+            setPadding(dp(16), dp(8), dp(16), dp(8))
         }
         unitView = TextView(this).apply {
-            textSize = 20f
+            textSize = 18f
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             setTextColor(palette.accent)
             setPadding(dp(12), 0, dp(4), 0)
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }
-        valueRow.addView(valueView, LinearLayout.LayoutParams(0, dp(56), 1f))
+        valueRow.addView(valueView, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
         valueRow.addView(unitView, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
         editor.addView(valueRow, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(10) })
         noteView = TextView(this).apply {
@@ -277,7 +278,7 @@ class UnitActivity : SheetActivity() {
         editor.addView(scroll, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f).apply { topMargin = dp(10) })
 
         val keypad = keypad(listOf(keys.unitTools()), keys.unitMain(decimalSeparator), 24f)
-        return scaffold(editor, keypad, EDITOR_WEIGHT)
+        return scaffold(editor, keypad)
     }
 
     private fun chooseQuantity(q: Quantity) {
@@ -324,7 +325,7 @@ class UnitActivity : SheetActivity() {
                 gravity = Gravity.CENTER_VERTICAL
             }
             val valueText = TextView(this).apply {
-                textSize = 20f
+                textSize = 18f
                 maxLines = 2
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             }
@@ -361,6 +362,5 @@ class UnitActivity : SheetActivity() {
         const val PREF_QUANTITY = "quantity"
         const val PREF_VALUE = "value"
         const val PREF_FROM = "from_"
-        const val EDITOR_WEIGHT = 1.6f // la tabella ha bisogno di spazio: si vedono 6–7 unità
     }
 }

@@ -402,29 +402,31 @@ Altre cose utili:
 Tocca l'icona degli **strumenti** in alto → **Funzioni e grafici**, oppure tieni premuta l'icona dell'app e
 scegli **Funzioni**.
 
-In alto scrivi la funzione `f(x) =` usando il tasto **X**. Se vuoi confrontarla con un'altra, scrivila
-nella casella `g(x) =` (è facoltativa). Sotto scegli una delle tre viste:
+In alto scrivi la funzione `f(x) =` usando il tasto **x**. Se vuoi confrontarla con un'altra, scrivila
+nella casella `g(x) =` (è facoltativa). Sotto scegli una delle quattro viste:
 
 | Vista | Cosa ottieni |
 |---|---|
 | **Tabella** | I valori di f(x) (e di g(x)) a partire da x = **da**, con il **passo** scelto (per esempio da −5 con passo 0,5). Dove la funzione non è definita compare "non def.". |
 | **Grafico** | Il grafico di f, e quello di g tratteggiato, con i punti d'incontro cerchiati. **Trascina** per spostarti, **avvicina due dita** per ingrandire, **doppio tocco** per tornare alla vista iniziale, **tocca** un punto per leggerne le coordinate. |
-| **Analisi** | Scrivi x₀, a e b, poi premi **=**: ottieni f(x₀), la derivata f′(x₀), l'integrale da a a b, il limite, gli zeri di f tra a e b e, se c'è g, i punti d'intersezione dei due grafici tra a e b. |
+| **Analisi** | Imposta il punto x₀ e l’intervallo a, b, scegli il verso del limite, poi premi **Calcola**: ottieni f(x₀), la derivata f′(x₀), l'integrale da a a b, il limite, gli zeri di f tra a e b e, se c'è g, i punti d'intersezione dei due grafici tra a e b. |
+| **Studio** | Scegli l’intervallo di studio e premi **Calcola** per dominio, segno, crescenza, concavità, estremi e asintoti. |
 
 - **Cursori dei parametri:** nel **Grafico**, se f o g contengono A, B, C o D (si scrivono da **MATH**, in cima al
   menu; per esempio f = Ax² + B),
   sotto compare un cursore per ognuno, da −10 a 10 a passi di 0,1. Trascinalo e il grafico cambia subito;
   tocca il valore per scriverne uno preciso (anche fuori da −10…10). Il valore resta salvato nella variabile;
   analisi e studio si ricalcolano quando lasci il cursore. Con TalkBack si regola scorrendo su e giù.
+- **Tastiera** in alto nasconde o mostra i tasti per lasciare spazio a grafici e risultati. Tocca una casella per riaprire i tasti; in Analisi e Studio Calcola rimane disponibile anche con la tastiera nascosta. Le impostazioni possono disporsi su una seconda riga in finestre strette.
 - **RAD/DEG** in alto sceglie radianti o gradi; per i grafici delle funzioni goniometriche si usano di solito i radianti.
 - **Frazioni** in alto mostra i risultati in forma esatta: ∫₀¹ (x² + x + 3) dx = `23/6`, zeri come `√2`.
 - Con g puoi risolvere graficamente equazioni e disequazioni: per x² = x + 2 scrivi f = x², g = x + 2
   e leggi le intersezioni (−1; 1) e (2; 4).
 - **◀** e **▶** passano da una casella all'altra; **AC** cancella la casella, tenendolo premuto ricominci da capo.
 - L’integrale viene mostrato solo quando il criterio numerico di convergenza è soddisfatto; in caso contrario compare «Convergenza non accertata». La convergenza numerica non è una dimostrazione matematica.
-- La derivata è calcolata numericamente: dove la funzione ha uno spigolo (come |x| in 0) compare "non derivabile".
-- Gli integrali funzionano anche con estremi difficili, come ∫₀¹ 1/√x dx = 2. Se l'integrale non esiste
-  (come ∫₀¹ 1/x dx) il valore compare con **≈** e un avviso.
+- La derivata dei polinomi riconosciuti è calcolata dai coefficienti, negli altri casi numericamente: dove la funzione ha uno spigolo (come |x| in 0) compare "non derivabile".
+- Gli integrali funzionano anche con estremi difficili, come ∫₀¹ 1/√x dx = 2. Se il criterio di convergenza non è soddisfatto
+  (come ∫₀¹ 1/x dx), viene mostrato un avviso senza valore numerico utilizzabile.
 - Gli zeri mostrati sono al massimo 20: se ce ne sono di più (come per sin x su un intervallo lungo) compare
   un avviso; restringi l'intervallo per vederli tutti.
 - Tocca i risultati dell'analisi per salvarne uno in una variabile.
@@ -432,9 +434,7 @@ nella casella `g(x) =` (è facoltativa). Sotto scegli una delle tre viste:
 
 ### Limiti
 
-Nella vista **Analisi**, sotto x₀, a e b, il chip **Limite** sceglie il verso: un tocco passa da `x → x₀`
-(entrambi i lati) a `x → x₀⁻` (da sinistra), `x → x₀⁺` (da destra), `x → +∞` e `x → −∞`. Premendo **=**
-ottieni anche il limite di f.
+Nella vista **Analisi**, imposta x₀ nella sezione Punto (valore, derivata e limite). Tocca **Limite** per aprire il menu e scegli `x → x₀` (bilaterale), `x → x₀⁻` (da sinistra), `x → x₀⁺` (da destra), `x → +∞` o `x → −∞`. Premi **Calcola**: tutte le operazioni dell’Analisi vengono eseguite insieme. Per integrale, zeri e intersezioni usa l’intervallo a, b. Scorri il foglio per consultare i risultati.
 
 | Esempio | Risultato |
 |---|---|
@@ -452,7 +452,7 @@ Serve per controllare un limite fatto a mano, non al posto del procedimento.
 
 ### Studio di funzione
 
-Nella vista **Studio** scegli l'intervallo (da −10 a 10 se non lo cambi) e premi **=**. In qualche secondo
+Nella vista **Studio** scegli l'intervallo (da −10 a 10 se non lo cambi) e premi **Calcola**. In qualche secondo
 ottieni, nell'ordine del quaderno: dominio, simmetrie (pari o dispari), intersezioni con gli assi, segno,
 dove la funzione cresce e decresce con massimi e minimi, concavità e flessi, asintoti. Nel **Grafico** i
 punti trovati vengono segnati: massimi e minimi pieni, flessi vuoti, asintoti tratteggiati.

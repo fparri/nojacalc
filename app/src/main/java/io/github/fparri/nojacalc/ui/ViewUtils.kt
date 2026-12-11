@@ -186,3 +186,28 @@ fun Activity.layoutPolicy(): io.github.fparri.nojacalc.engine.LayoutPolicy {
     }
     return io.github.fparri.nojacalc.engine.LayoutPolicy(config.screenWidthDp, config.screenHeightDp)
 }
+
+/** Spazi e testo dei campi comuni: pochi valori, non un nuovo framework. */
+object UiMetrics {
+    const val GAP = 8
+    const val SECTION = 16
+    const val CONTROL = 48
+    const val FIELD_SP = 18f
+    const val LABEL_SP = 16f
+}
+
+/** Misura naturale di un controllo prima del layout (incluse icone, padding e font di sistema). */
+fun View.naturalWidth(): Int {
+    measure(View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+        View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+    return measuredWidth
+}
+
+/** Su finestre eccezionalmente strette consente comunque di raggiungere tutti i chip. */
+fun Context.settingsStrip(content: View): android.widget.HorizontalScrollView = android.widget.HorizontalScrollView(this).apply {
+    isFillViewport = false
+    isHorizontalScrollBarEnabled = true
+    isScrollbarFadingEnabled = false
+    addView(content, android.widget.FrameLayout.LayoutParams(android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+        android.view.ViewGroup.LayoutParams.WRAP_CONTENT))
+}

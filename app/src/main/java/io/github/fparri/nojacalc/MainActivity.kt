@@ -61,6 +61,8 @@ import io.github.fparri.nojacalc.ui.PadAction
 import io.github.fparri.nojacalc.ui.Palette
 import io.github.fparri.nojacalc.ui.Settings
 import io.github.fparri.nojacalc.ui.WipeView
+import io.github.fparri.nojacalc.ui.naturalWidth
+import io.github.fparri.nojacalc.ui.settingsStrip
 import io.github.fparri.nojacalc.ui.angleChip
 import io.github.fparri.nojacalc.ui.applyColorTheme
 import io.github.fparri.nojacalc.ui.applyKeepScreenOn
@@ -700,7 +702,7 @@ class MainActivity : Activity() {
             root.addView(column, FrameLayout.LayoutParams(width, MATCH_PARENT, Gravity.CENTER_HORIZONTAL))
         }
 
-        column.addView(buildTopBar(), LinearLayout.LayoutParams(MATCH_PARENT, dp(56)))
+        column.addView(buildTopBar(), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         column.addView(buildDisplay(), LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
         column.addView(View(this), LinearLayout.LayoutParams(MATCH_PARENT, dp(8)))
 
@@ -736,39 +738,42 @@ class MainActivity : Activity() {
 
     /** Barra in alto: DEG/RAD e Frazioni come chip a sinistra, cronologia e menu a destra. */
     private fun buildTopBar(): View {
-        val bar = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        // I chip occupano lo spazio che resta alle icone: su un telefono stretto o con i caratteri grandi
-        // scorrono di lato invece di spingere fuori le icone.
-        val chips = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
+        val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val chips = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         angleChip = angleChip(this, palette) { onAction(PadAction.ToggleAngle) }
-        chips.addView(angleChip, LinearLayout.LayoutParams(WRAP_CONTENT, dp(48)))
+        angleChip.showAngle(session.angleUnit)
+        chips.addView(angleChip, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
         fractionChip = fractionChip(this, palette) { onAction(PadAction.ToggleFraction) }
-        chips.addView(fractionChip, LinearLayout.LayoutParams(WRAP_CONTENT, dp(48)).apply { marginStart = dp(8) })
-        val chipScroll = HorizontalScrollView(this).apply {
-            isHorizontalScrollBarEnabled = false
-            addView(chips)
-        }
-        bar.addView(chipScroll, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-        // Guida delle singole sezioni, a sinistra della cronologia.
-        bar.addView(pad.button(keys.helpKey(), 16f), LinearLayout.LayoutParams(dp(48), dp(48)))
-        // Sugli schermi larghi la cronologia è già a fianco.
+        // Misura il caso più largo (con spunta), anche se l'impostazione è spenta.
+        fractionChip.showFraction(true)
+        chips.addView(fractionChip, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginStart = dp(8) })
+        val chipWidth = chips.naturalWidth()
+        fractionChip.showFraction(asFraction)
+        val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        fun addAction(view: View) = actions.addView(view, LinearLayout.LayoutParams(dp(48), dp(48)))
+        addAction(pad.button(keys.helpKey(), 16f))
         if (!windowLayout.historyPane) {
-            historyButton = pad.button(keys.historyKey(), 16f).also {
-                bar.addView(it, LinearLayout.LayoutParams(dp(48), dp(48)))
-            }
+            historyButton = pad.button(keys.historyKey(), 16f).also { addAction(it) }
         }
-        // Strumenti (equazioni, funzioni) a portata di pollice; nel menu ⋮ restano le impostazioni.
         toolsButton = pad.button(keys.toolsKey(), 16f)
-        bar.addView(toolsButton, LinearLayout.LayoutParams(dp(48), dp(48)))
+        addAction(toolsButton)
         menuButton = pad.button(keys.menuKey(), 16f)
-        bar.addView(menuButton, LinearLayout.LayoutParams(dp(48), dp(48)))
-        return bar
+        addAction(menuButton)
+        val available = dp(minOf(windowLayout.calculatorWidth, windowLayout.contentWidth ?: Int.MAX_VALUE))
+        val split = !io.github.fparri.nojacalc.engine.LayoutPolicy.toolbarFits(available, chipWidth, actions.childCount * dp(48), dp(8))
+        val strip = settingsStrip(chips)
+        if (!split) {
+            bar.addView(strip, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            bar.addView(actions, LinearLayout.LayoutParams(WRAP_CONTENT, dp(48)).apply { marginStart = dp(8) })
+            return bar.apply { minimumHeight = dp(56) }
+        }
+        // Su telefoni stretti: comandi e impostazioni in due righe, senza ritagliare Frazioni.
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(actions, LinearLayout.LayoutParams(WRAP_CONTENT, dp(48)).apply { gravity = Gravity.END })
+            addView(strip, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(4) })
+            setPadding(0, 0, 0, dp(8))
+        }
     }
 
     @SuppressLint("ClickableViewAccessibility")

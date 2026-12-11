@@ -1,6 +1,33 @@
-# NoJaCalc — 1.4.0 candidata, verifiche dell’11 dicembre 2026
+# NoJaCalc — 1.5.0 candidata, verifiche dell’11 dicembre 2026
 
-Baseline: `nojacalc-1.1.0-source.zip` (235 test JVM adattati PASS). Aggiornamento cumulativo, non due release pubblicate. Identità, firma, SDK, tre temi e perimetro scolastico invariati.
+Baseline immediata `nojacalc-1.4.0-source.zip`. Il ciclo risponde agli screenshot dell’autore: chip Frazioni troncato; Statistica senza separazione tra campi/pulsanti; f(x) con testo più grande e Analisi poco intuitiva, tastiera compressa. Numero della build installata e report Lint non forniti. L’obiettivo non è aggiungere funzioni matematiche.
+
+## Interventi e decisioni
+
+- Header calcolatrice/fogli: misurazione larghezza naturale dei chip (caso attivo per misurare la spunta), budget icone da 48 dp, seconda riga se insufficiente. Fallback scroll solo per dimensioni/font estremi. Titoli 22 sp fino a due righe. Nessun cambiamento alle icone, ai temi o alle azioni.
+- `UiMetrics`: 8 dp tra controlli, 16 tra sezioni, campi a 18 sp, etichette 16 sp, target 48 ove applicabile. Equazioni/Piano cartesiano e Unità uniformati in parte. `SheetActivity.scaffold` budget tastiera basato sulla misura verticale (fino al 53% del disponibile), con altezza preferita derivata da righe e gap. Le tastiere su finestre molto basse restano compatte; non dichiarare tutti i target 48 dp. Tipografia adattiva resta necessaria per formule lunghe. Non eseguito rendering Android su alcun tema.
+- Funzioni: stato e campi condivisi; Analisi/Studio con scroll unico dei campi e dei risultati, sezioni Punto e Intervallo, menu nativo a cinque voci per il limite; rimosso `cycleLimitSide`, nessuna modifica al calcolo. Tasto Calcola in Analisi/Studio esegue la stessa azione di =; stato iniziale visibile e copia solo dopo risultato valido. Chip Tastiera mostra/nasconde tasti; tocco campo riapre, pulsante Calcola alternativo solo a tastiera nascosta. Scorrimento automatico verso campo scelto o inizio risultati dopo calcolo, da verificare fisicamente. Tabella/Grafico mantengono il proprio layout a peso; su finestre basse nascondere la tastiera per liberare spazio. Nessun tutorial introduttivo.
+- Statistica: righe/campi separati 8 dp, sezioni 16 dp, pulsanti arrotondati con ripple nativo e stato disabilitato, colonne min 48 dp (prima 72) e scrollbar orizzontale visibile quando necessaria; IME chiuso su calcolo esplicito riuscito, non al ripristino dello stato. Risultati e modello dati invariati.
+- Guida bilingue rigenerata, README/SVILUPPO/MASTER consolidati; nuova versione locale 1.5.0, CI 1.5.<run_number>, code monotono e firma invariati. Nessun tag creato.
+
+## Evidenze eseguite e limiti
+
+- Kotlin/JVM 1.9.0, JDK 21.0.12.1, Linux x86_64: compilazione engine e test del sorgente consegnato con `kotlinc -J-Xmx1g`, runner riflessivo con annotazioni e asserzioni compatibili JUnit, non JUnit ufficiale. 263 PASS / 0 FAIL (257 + 6 in SchoolUsabilityTest); prima compilazione con heap predefinito esaurita, rilanciata con 1 GiB. Nessuna attesa preesistente modificata. Verifiche nuove: 2/3+1/4, √72, 240−15%, MCD(48;36), sin30°, equazioni lineare/quadratica, disequazione, km/m, statistica, Analisi di x²+2x (valore, derivata, integrale, limite), selezione diretta dei limiti laterali di 1/x, budget toolbar/tastiera. Test numerici estremi precedenti conservati. Test engine e policy dimensionale non provano il rendering.
+- Analisi sintattica Kotlin PSI: 99 file Kotlin/KTS, zero errori di sintassi. È una lettura con parser del compilatore, non controllo di tipi Android né aapt2. `python3 tools/check_res.py app/src/main` PASS; `python3 tools/unused_strings.py .` nessuna segnalazione; 4 test Python release PASS; `python3 tools/benchmark_android.py --self-test` PASS sintetico. Guida IT/EN rigenerata. XML/YAML e ZIP verificati nel packaging.
+- `bash gradlew --offline testDebugUnitTest lintRelease`: fallito prima delle task al download del wrapper Gradle 9.5.0, `UnknownHostException: services.gradle.org`. Nessun SDK/adb/chiave permanente disponibile; nessun APK, lint, firma o collaudo Android verificati. Non dichiarare i warning precedenti risolti. La correzione back e i gate 1.4.0 sono conservati. Benchmark reale, verifica dei font fino al 200%, TalkBack, qualità dei tre temi, rotazione, multifenestra e prova con studenti restano aperti.
+- Ricerca: Android https://developer.android.com/guide/topics/ui/accessibility/views/apps-views (target e semantica); https://developer.android.com/develop/ui/views/layout/responsive-adaptive-design-with-views (layout in base allo spazio); https://developer.android.com/reference/android/widget/PopupMenu e https://developer.android.com/develop/ui/views/components/menus (scelta esplicita ancorata alla View). API di piattaforma, nessuna libreria aggiunta.
+
+## Collaudo manuale mirato (da svolgere)
+
+1. Aprire calcolatrice, commutare Frazioni e DEG/RAD: testi integri, icone raggiungibili, tastiera non compressa. Provare Corallo, Azzurro, Classica, orientamento e caratteri grandi. In una finestra estrema lo strip può scorrere; nessun controllo deve risultare irraggiungibile.
+2. Aprire Statistica; inserire 5/1, 6/2, 7/1. Calcola: media, mediana, moda = 6, varianza = 0,5; Frequenze: n totale 4, relative 0,25/0,5/0,25, cumulate 1/3/4. Controllare separazione dei campi e delle azioni, leggibilità colonne, IME, Aggiungi, Azzera, Copia e scroll.
+3. Funzioni: f(x)=x²+2x, Analisi, x₀=1, a=0, b=3, limite bilaterale. Calcola: f(1)=3, derivata=4, integrale=18, limite≈3. Il menu presenta tutti i versi; scegliere 1/x, x₀=0, limite da destra: +∞. Verificare che i risultati siano facilmente raggiungibili, Tastiera lasci spazio, toccare un campo la riapra e Calcola rimanga disponibile quando nascosta. Studio: x²−4x+3, intervallo −5…5, minimo (2;−1). Sono funzioni già implementate, non perimetro universale.
+4. Equazioni/Piano cartesiano/Unità: equazione 2x+5=11 → 3; secondo grado x²−5x+6=0 → 2 e 3; segmento (0;0)–(3;4) → lunghezza 5; 2,5 km → 2500 m. Verificare allineamenti, titolo, tasti, font e scroll. Ripetere rotazione e aggiornamento senza perdita dati. Gesto/tasto Indietro, cronologia e TalkBack.
+5. Esercizi numerici estremi (10⁻⁴⁰ ecc.) sono in ReliabilityAuditTest: non sono la priorità del collaudo manuale didattico. Effettuare CI nuovo commit con unit test ufficiali, lint, QA, firma e checksum; confrontare benchmark ADB JSON soltanto su dispositivo nelle stesse condizioni.
+
+---
+
+## Baseline tecnica consolidata (evidenze precedenti, non nuove prove)
 
 ## Ciclo cumulativo 1.4.0 (baseline immediata 1.3.26)
 
@@ -12,10 +39,10 @@ Baseline: `nojacalc-1.1.0-source.zip` (235 test JVM adattati PASS). Aggiornament
 - `bash gradlew --offline testDebugUnitTest lintRelease`: fallito prima delle task al download del wrapper 9.5.0, `UnknownHostException: services.gradle.org`. ANDROID_HOME non impostato, adb assente, nessuna chiave permanente disponibile. Nessun APK prodotto, né build, lint, firma o collaudo ufficiale verificati. Il report completo dei 23 warning precedente non disponibile: affrontato il fallback IME noto, non dichiarati risolti tutti i warning. Hotfix back conservato. Versione locale 1.4.0, CI 1.4.<run_number>, code da run_number invariato, nessun tag o release creata.
 - Ricerca del ciclo: NIST DLMF https://dlmf.nist.gov/3.1 (errori assoluti/relativi), Android https://developer.android.com/develop/ui/views/layout/responsive-adaptive-design-with-views e https://developer.android.com/guide/topics/ui/accessibility/views/apps-views ; https://developer.android.com/tools/apkanalyzer ; GitHub https://docs.github.com/actions/using-workflows/storing-workflow-data-as-artifacts . Principi e API pubbliche, nessun codice esterno importato.
 
-### Collaudo mirato della candidata (non eseguito)
+### Collaudo storico della 1.4.0 (non eseguito)
 
 1. CI nuovo commit: unit test ufficiali, lint, report QA, manifest finale, classpath, firma permanente e SHA256SUMS. Verificare che gli asset e la versione corrispondano al commit; non pubblicare tag.
-2. Telefono: limite 10⁻⁴⁰(1+x) in 0 e 10⁻⁴⁰/x a destra, derivata di 10⁻²⁵x, polo pari, asintoto piccolo; verificare notazione e messaggi (nessuna promessa di completezza). Esempi Statistica 5/1, 6/2, 7/1 e valori lunghi; totale 4, relative 0,25/0,5/0,25; tema, zoom font, scroll e lettura delle colonne. Verificare tastiera e back; nessuna perdita dati dopo aggiornamento.
+2. Regressioni numeriche automatizzate: limite 10⁻⁴⁰(1+x) in 0 e 10⁻⁴⁰/x a destra, derivata di 10⁻²⁵x, polo pari, asintoto piccolo; verificare notazione e messaggi (nessuna promessa di completezza). Esempi Statistica 5/1, 6/2, 7/1 e valori lunghi; totale 4, relative 0,25/0,5/0,25; tema, zoom font, scroll e lettura delle colonne. Verificare tastiera e back; nessuna perdita dati dopo aggiornamento.
 3. Finestre compatte e ampie, rotazione, tastiera affiancata, cronologia integrata/esterna; prova di TalkBack, font 200%, evidenziazione anche senza colore e target interattivi. Compatibilità API 26 e 33/36+ dove disponibile.
 4. ADB: ripetere identico scenario su 1.3.26 e candidata, salvare --json, controllare temperatura/OS/font; misurare prima di ottimizzare ulteriormente. Esercizi reali con studenti; non inventare esiti di prove non svolte.
 

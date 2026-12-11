@@ -123,11 +123,6 @@ class FunctionSheet(
         fresh = false
     }
 
-    /** Tocco sul verso del limite: x → x₀, x₀⁻, x₀⁺, +∞, −∞. */
-    fun cycleLimitSide() {
-        limitSide = LimitSide.entries[(limitSide.ordinal + 1) % LimitSide.entries.size]
-    }
-
     fun clearAll() {
         FunctionCell.entries.forEach { cells[it] = it.default }
         selected = FunctionCell.EXPRESSION
