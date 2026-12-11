@@ -1,8 +1,15 @@
-# NoJaCalc — 1.3.0 candidata, verifiche dell’11 dicembre 2026
+# NoJaCalc — 1.3.26 candidata, verifiche dell’11 dicembre 2026
 
 Baseline: `nojacalc-1.1.0-source.zip` (235 test JVM adattati PASS). Aggiornamento cumulativo, non due release pubblicate. Identità, firma, SDK, tre temi e perimetro scolastico invariati.
 
-## Ciclo attuale
+## Hotfix 1.3.26
+- Log CI fornito dall’autore, build 1.3.25 / versionCode 25: `compileReleaseKotlin` completato con warning; `lintRelease` fallito per un errore `GestureBackNavigation` in MainActivity.kt:943 e 23 warning. Il report completo dei warning non è stato fornito.
+- `OnBackInvokedCallback` nativo già presente e attivo nel manifest. Il fallback legacy ora gestisce il pannello solo su API <33; annotazioni `@Deprecated`, `@SuppressLint("GestureBackNavigation")` e `@Suppress("DEPRECATION")` locali. Nessun AndroidX, nessuna modifica al manifest, nessun baseline Lint o soppressione globale. Non modificato il motore matematico.
+- Ricerca: https://developer.android.com/guide/navigation/custom-back/predictive-back-gesture e https://developer.android.com/reference/android/window/OnBackInvokedDispatcher. Verificato staticamente il ciclo registrazione/apertura, rimozione/chiusura/onPause, delega al sistema. Il nuovo Lint non è ancora eseguito ufficialmente; non dichiarare build riuscita. Non dedurre lo stato dei 23 warning dal solo estratto.
+- Verifiche locali hotfix: `check_res.py` OK, `unused_strings.py` nessuna segnalazione, 48 XML validi e controlli statici delle guardie/manifest. `./gradlew --offline lintRelease` bloccato dal download wrapper (`UnknownHostException: services.gradle.org`). Suite matematica non rieseguita: sorgenti engine/test identici alla baseline 1.3.0.
+- Versione locale 1.3.26, attesa per run 26; la CI conserva il calcolo automatico da github.run_number. Nuovo commit necessario, non solo rerun del vecchio commit. Nessun tag creato.
+
+## Baseline 1.3.0 (prove del ciclo precedente)
 - 243 PASS / 0 FAIL, 8 nuovi casi (`EditorHintsTest`, `RoadmapTest`). Runner riflessivo con annotazioni e asserzioni compatibili JUnit, Kotlin 1.9.0, JDK locale, Linux x86_64. Eseguito sul sorgente engine consegnato, non sulla UI. Quattro `ArrayDeque.addLast` sostituite da `add` nel sorgente, equivalenti nell’inserimento in coda, per compatibilità del compilatore; un test preesistente sul token E aggiornato per verificare anche la posizione nota dell’errore. Nessuna aspettativa matematica indebolita. Non JUnit ufficiale.
 - Editor: coppie di parentesi, frazioni annidate, errori localizzati solo quando noti, stato errore cancellato alla modifica. Limiti parser 512 token e 10000 caratteri. Mappa display ed evidenziazione Android da collaudare; alcune rappresentazioni complesse non consentono mappatura.
 - Limiti: costanti piccole preservate, confronto relativo fra lati; non risolve il problema generale della convergenza. Studio: intervalli mostrati con confini del campo analizzato, senza infinita estensione implicita. Audit generale di forme esatte, zeri e integrali aperto.

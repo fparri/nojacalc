@@ -939,9 +939,19 @@ class MainActivity : Activity() {
         historyBack = null
     }
 
+    // Su API 33+ toggleHistory registra il callback nativo solo mentre il pannello è aperto.
+    // Il dispatcher torna alla navigazione di sistema quando closeInlineHistory lo rimuove.
+    // Lint non distingue questa migrazione dal fallback necessario su API 26–32.
+    @SuppressLint("GestureBackNavigation")
     @Suppress("DEPRECATION")
+    @Deprecated("Solo fallback per Android 8–12; da API 33 usare OnBackInvokedCallback")
     override fun onBackPressed() {
-        if (historyOpen) { closeInlineHistory(); render() } else super.onBackPressed()
+        if (android.os.Build.VERSION.SDK_INT < 33 && historyOpen) {
+            closeInlineHistory()
+            render()
+        } else {
+            super.onBackPressed()
+        }
     }
 
     // ---------------------------------------------------------------- menu e dialoghi
