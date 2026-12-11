@@ -32,6 +32,7 @@ import io.github.fparri.nojacalc.ui.Chip
 import io.github.fparri.nojacalc.ui.HelpSection
 import io.github.fparri.nojacalc.ui.ParameterSliders
 import io.github.fparri.nojacalc.ui.operatorSpans
+import io.github.fparri.nojacalc.ui.expressionHints
 import io.github.fparri.nojacalc.ui.replaceableText
 import io.github.fparri.nojacalc.ui.angleChip
 import io.github.fparri.nojacalc.ui.showAngle
@@ -301,13 +302,14 @@ class FunctionActivity : SheetActivity() {
         for ((cell, view) in functionViews) {
             val expression = sheet.cell(cell)
             val first = cell == FunctionCell.EXPRESSION
-            val valid = expression.isEmpty() || (if (first) sheet.function() else sheet.secondFunction())?.isSuccess != false
+            val parsed = if (expression.isEmpty()) null else if (first) sheet.function() else sheet.secondFunction()
+            val valid = parsed?.isSuccess != false
             val replaceable = sheet.selected == cell && sheet.fresh
             view.text = when {
                 // Nelle funzioni la variabile si scrive minuscola, come sul quaderno.
                 expression.isNotEmpty() && replaceable ->
-                    replaceableText(operatorSpans(display.format(expression).replace('X', 'x'), palette.symbol), palette.accent)
-                expression.isNotEmpty() -> operatorSpans(display.format(expression).replace('X', 'x'), palette.symbol)
+                    replaceableText(expressionHints(expression, display, false, null, palette), palette.accent)
+                expression.isNotEmpty() -> expressionHints(expression, display, sheet.selected == cell, (parsed?.exceptionOrNull() as? io.github.fparri.nojacalc.engine.CalcException)?.range?.takeIf { sheet.fresh }, palette)
                 first -> getString(R.string.function_hint)
                 else -> getString(R.string.second_function_hint)
             }
@@ -620,7 +622,7 @@ class FunctionActivity : SheetActivity() {
         )
         val (tabRow, buttons) = pad.row(keys.functionTabs(sheet.tab), dp(6), 15f, uniformText = true)
         tabButtons = buttons
-        editor.addView(tabRow, LinearLayout.LayoutParams(MATCH_PARENT, dp(40)).apply { topMargin = dp(4) })
+        editor.addView(tabRow, LinearLayout.LayoutParams(MATCH_PARENT, dp(windowLayout.toolRowHeight)).apply { topMargin = dp(4) })
         val rowHeight = dp(if (landscape) 40 else 44)
         editor.addView(
             buildExpressionRow(FunctionCell.EXPRESSION, getString(R.string.function_label)),
@@ -651,9 +653,8 @@ class FunctionActivity : SheetActivity() {
         textSize = 16f
         gravity = Gravity.CENTER
         setTextColor(palette.onBackgroundVariant)
-        // Il serif corsivo non ha i pedici (x₀): lì si usa il carattere di sistema.
-        val family = if (text.any { it in '₀'..'₉' }) "sans-serif" else "serif"
-        typeface = Typeface.create(family, Typeface.ITALIC)
+        // Solo le etichette matematiche, non quelle testuali, usano il corsivo.
+        typeface = Typeface.create("sans-serif", if (text in setOf("x", "f(x)", "g(x)", "f(x) =", "g(x) =", "x₀", "x₁", "x₂", "a", "b")) Typeface.ITALIC else Typeface.NORMAL)
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
     }
 

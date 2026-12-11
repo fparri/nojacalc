@@ -114,8 +114,16 @@ class UnitActivity : SheetActivity() {
     // ---------------------------------------------------------------- calcolo
 
     /** Il valore scritto, oppure null se manca o non è valido. */
-    private fun value(): BigDecimal? =
-        expression.takeIf { it.isNotEmpty() }?.let { (evaluate(it) as? EvalResult.Success)?.value }
+    private var evaluatedExpression: String? = null
+    private var evaluatedValue: EvalResult? = null
+    private fun evaluation(): EvalResult? {
+        if (evaluatedExpression != expression) {
+            evaluatedExpression = expression
+            evaluatedValue = expression.takeIf { it.isNotEmpty() }?.let { evaluate(it) }
+        }
+        return evaluatedValue
+    }
+    private fun value(): BigDecimal? = (evaluation() as? EvalResult.Success)?.value
 
     private fun converted(v: BigDecimal, to: MeasureUnit): BigDecimal? =
         (Units.convert(quantity, v, from, to) as? Conversion.Value)?.value
@@ -136,7 +144,7 @@ class UnitActivity : SheetActivity() {
         unitView.text = from.symbol(language)
         valueView.contentDescription = getString(R.string.unit_value_description, spoken(shown.ifEmpty { "0" }), from.name(language))
 
-        val evaluation = expression.takeIf { it.isNotEmpty() }?.let { evaluate(it) }
+        val evaluation = evaluation()
         val v = (evaluation as? EvalResult.Success)?.value
         val below = v != null && Units.convert(quantity, v, from, from) == Conversion.BelowAbsoluteZero
         valueView.background = cellBackground(palette, selected = true, error = evaluation is EvalResult.Failure || below)

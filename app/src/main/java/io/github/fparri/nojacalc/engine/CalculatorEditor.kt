@@ -57,6 +57,7 @@ data class CalculatorState(
     val cursor: Int? = null,
     /** Resto della divisione con resto (÷R): il risultato è "[ans] resto [remainder]". */
     val remainder: BigInteger? = null,
+    val errorRange: IntRange? = null,
 )
 
 /** Calcolo completato con "=", da salvare nella cronologia (formato interno). */
@@ -90,10 +91,10 @@ object ExpressionText {
         val stack = ArrayDeque<Int>()
         s.forEachIndexed { i, c ->
             when (c) {
-                FRACTION_OPEN -> stack.addLast(i + 1)
+                FRACTION_OPEN -> stack.add(i + 1)
                 FRACTION_BAR -> if (stack.isNotEmpty()) {
                     stack.removeLast()
-                    stack.addLast(i + 1)
+                    stack.add(i + 1)
                 }
                 FRACTION_CLOSE -> stack.removeLastOrNull()
             }
@@ -160,11 +161,11 @@ object ExpressionText {
             val token = FUNCTION_TOKENS.firstOrNull { s.startsWith(it, i) }
             when {
                 token != null -> {
-                    stack.addLast(token.dropLast(1))
+                    stack.add(token.dropLast(1))
                     i += token.length
                     continue
                 }
-                s[i] == '(' -> stack.addLast("")
+                s[i] == '(' -> stack.add("")
                 s[i] == ')' -> stack.removeLastOrNull()
             }
             i++
@@ -322,7 +323,7 @@ object CalculatorEditor {
             state.copy(
                 expression = if (keepRest) prefix + rest else prefix,
                 justEvaluated = false,
-                error = null,
+                error = null, errorRange = null,
                 cursor = if (keepRest) prefix.length else null,
             ),
         )
@@ -349,7 +350,7 @@ object CalculatorEditor {
         fun place(before: String, after: String, cursor: Int) = state.copy(
             expression = before + after,
             justEvaluated = false,
-            error = null,
+            error = null, errorRange = null,
             cursor = cursor.takeIf { it < (before + after).length },
         )
         val tail = if (fresh) "" else rest
@@ -373,12 +374,12 @@ object CalculatorEditor {
             }
             key == CalcKey.Backspace && !fresh -> when (s.lastOrNull()) {
                 // Dopo una frazione si entra nel denominatore; all'inizio del denominatore si torna al numeratore.
-                close, bar -> state.copy(cursor = s.length - 1, error = null)
+                close, bar -> state.copy(cursor = s.length - 1, error = null, errorRange = null)
                 open -> if (rest.startsWith("$bar$close")) {
                     // Frazione vuota: sparisce.
                     place(s.dropLast(1), rest.drop(2), s.length - 1)
                 } else {
-                    state.copy(cursor = s.length - 1, error = null)
+                    state.copy(cursor = s.length - 1, error = null, errorRange = null)
                 }
                 else -> null
             }
@@ -410,7 +411,7 @@ object CalculatorEditor {
         return state.copy(
             expression = if (keepRest) prefix + after else prefix,
             justEvaluated = false,
-            error = null,
+            error = null, errorRange = null,
             cursor = if (keepRest) prefix.length else null,
         )
     }
@@ -434,7 +435,7 @@ object CalculatorEditor {
         val editable = editable(state)
         val text = editable.expression
         val p = ExpressionText.snap(text, position.coerceIn(0, text.length))
-        return editable.copy(cursor = if (p >= text.length) null else p, error = null)
+        return editable.copy(cursor = if (p >= text.length) null else p, error = null, errorRange = null)
     }
 
     /** Sposta il cursore di una posizione a sinistra (delta < 0) o a destra, saltando i token interi. */
@@ -443,7 +444,7 @@ object CalculatorEditor {
         val text = editable.expression
         val current = (editable.cursor ?: text.length).coerceIn(0, text.length)
         val target = ExpressionText.snap(text, (current + delta).coerceIn(0, text.length), delta)
-        return editable.copy(cursor = if (target >= text.length) null else target, error = null)
+        return editable.copy(cursor = if (target >= text.length) null else target, error = null, errorRange = null)
     }
 
     private fun editable(state: CalculatorState): CalculatorState {
@@ -469,7 +470,7 @@ object CalculatorEditor {
                         completed = CompletedCalculation(expanded, result.quotient.toString(), result.remainder.toString()),
                     )
                 }
-                is IntegerDivision.Result.Failure -> Transition(state.copy(error = result.error))
+                is IntegerDivision.Result.Failure -> Transition(state.copy(error = result.error, errorRange = null))
             }
         }
         return when (val result = evaluate(s, angleUnit, state.ans, variables)) {
@@ -484,7 +485,7 @@ object CalculatorEditor {
                     },
                 )
             }
-            is EvalResult.Failure -> Transition(state.copy(error = result.error))
+            is EvalResult.Failure -> Transition(state.copy(error = result.error, errorRange = result.range))
         }
     }
 

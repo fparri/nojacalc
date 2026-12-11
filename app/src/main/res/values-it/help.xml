@@ -3,7 +3,7 @@
 <resources>
     <string-array name="help_calculator">
         <item>Display</item>
-        <item>Tocca l\'espressione per spostare il cursore e correggere in quel punto. Tocca la riga grigia sopra il risultato, o tieni premuto =, per modificare di nuovo il calcolo appena fatto. Tieni premuto il display per copiare il risultato o incollare un numero copiato: se ce ne sono più di uno, scegli tra quelli che compaiono in alto.</item>
+        <item>Tocca l\'espressione per spostare il cursore e correggere in quel punto. Le parentesi corrispondenti possono evidenziarsi; dopo =, gli errori sintattici indicano il punto se riconosciuto. Tocca la riga grigia sopra il risultato, o tieni premuto =, per modificare di nuovo il calcolo appena fatto. Tieni premuto il display per copiare il risultato o incollare un numero copiato: se ce ne sono più di uno, scegli tra quelli che compaiono in alto.</item>
         <item>Cancellare</item>
         <item>⌫ cancella il carattere prima del cursore. AC, o ⌫ tenuto premuto, cancella tutto.</item>
         <item>Frazioni e DEG/RAD</item>
@@ -19,7 +19,7 @@
         <item>Variabili</item>
         <item>VAR mostra A, B, C, D, X e Y: tocca una variabile per scriverla nel calcolo, STO per salvarci il risultato. Equazioni e funzioni possono salvarci i loro risultati.</item>
         <item>Cronologia</item>
-        <item>L\'icona con l\'orologio apre i calcoli fatti, divisi per giorno. Tocca l\'espressione per modificarla e il risultato per inserirlo. Tieni premuto per Copia, Condividi o Elimina; trascina una voce verso sinistra per eliminarla.</item>
+        <item>L\'icona con l\'orologio apre i calcoli fatti, divisi per giorno, nel display se c’è spazio o in un dialogo. Tocca l\'espressione per modificarla e il risultato per inserirlo. Tieni premuto per Copia, Condividi o Elimina; trascina una voce verso sinistra per eliminarla.</item>
         <item>Strumenti e menu</item>
         <item>I nove quadratini aprono Equazioni e sistemi, Piano cartesiano, Funzioni e grafici, Statistica e il convertitore di Unità. Nel menu ⋮: variabili, formato dei numeri (normale, decimali fissi, notazione scientifica, cifre significative), scrittura delle frazioni, colori, schermo sempre acceso e informazioni.</item>
     </string-array>

@@ -71,10 +71,12 @@ Funziona su **Android 8.0 o successivo**, su telefoni, tablet e Chromebook.
   equazioni, funzioni, unità).
 - **Caselle facili da correggere:** quando selezioni una casella, il primo numero che scrivi sostituisce quello
   che c'era (evidenziato); +, ×, ÷ e le potenze invece lo continuano.
-- **Tablet e pieghevoli:** sugli schermi larghi la cronologia resta sempre visibile a fianco.
+- **Layout adattivo:** sugli schermi ampi la cronologia resta visibile a fianco; sui telefoni, se il display ha spazio sufficiente, si apre nel display mantenendo la tastiera. Altrimenti si apre un dialogo.
 - **Italiano e inglese**. Da Android 13 puoi scegliere la lingua solo per questa app dalle impostazioni.
 - **Accessibile con TalkBack:** ogni tasto ha una descrizione e i risultati vengono letti a parole
   ("3 quarti", "x al quadrato", "6,02 per 10 alla 23").
+
+**Editor:** vicino al cursore vengono evidenziate le parentesi corrispondenti quando riconoscibili. Dopo il calcolo, un errore sintattico può indicare il punto problematico, se il parser lo identifica. Gli appunti riconoscono anche numeri in notazione scientifica isolati.
 
 ## Come si usa
 
@@ -489,7 +491,7 @@ Tocca l'icona degli **strumenti** in alto → **Unità**, oppure tieni premuta l
 
 ## Statistica descrittiva
 
-Apri **Strumenti → Statistica**. Inserisci un valore per riga, con frequenza 1 per ogni dato singolo oppure la frequenza assoluta (intera, non negativa). Premi **Calcola**. Sono disponibili risultati, frequenze e grafici; **Copia** esporta il riepilogo testuale negli appunti solo su richiesta. Esempio: 5 (1), 6 (2), 7 (1) → n=4, somma=24, media=6, mediana=6, moda=6, varianza=0,5 e deviazione standard≈0,70710678. La media ponderata per frequenze è quella dei dati ripetuti.
+Apri **Strumenti → Statistica**. Inserisci un valore per riga, con frequenza 1 per ogni dato singolo oppure la frequenza assoluta (intera, non negativa). Premi **Calcola**. Le tre schede Risultati, Frequenze e Grafico permettono di alternare le viste; **Copia** esporta il riepilogo testuale negli appunti solo su richiesta. Esempio: 5 (1), 6 (2), 7 (1) → n=4, somma=24, media=6, mediana=6, moda=6, varianza=0,5 e deviazione standard≈0,70710678. La media ponderata per frequenze è quella dei dati ripetuti.
 
 La varianza usa il divisore n (popolazione), non n−1. I duplicati vengono aggregati; se più valori distinti hanno tutti la stessa frequenza non è indicata una moda prevalente. Frequenza relativa = nᵢ/n, cumulata = somma progressiva delle frequenze in ordine dei valori. Diagramma a barre delle frequenze assolute e circolare delle percentuali (fino a 12 valori distinti). Limiti: 200 righe, frequenza max 10⁹ per riga, valori letterali con punto o virgola o E scientifica; nessuna formula nei campi Statistica. Dati locali, niente distribuzioni o regressioni. I calcoli sono arrotondati a 34 cifre e visualizzati secondo il formato scelto.
 

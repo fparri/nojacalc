@@ -17,10 +17,10 @@ const val VARIABLES = "ABCDXY"
 
 sealed interface EvalResult {
     data class Success(val value: BigDecimal) : EvalResult
-    data class Failure(val error: CalcError) : EvalResult
+    data class Failure(val error: CalcError, val range: IntRange? = null) : EvalResult
 }
 
-internal class CalcException(val error: CalcError) : RuntimeException(error.name)
+internal class CalcException(val error: CalcError, val range: IntRange? = null) : RuntimeException(error.name)
 
 /**
  * Valuta un'espressione nel formato interno della calcolatrice.
@@ -49,7 +49,7 @@ fun evaluate(
 ): EvalResult = try {
     EvalResult.Success(Evaluation(angleUnit, ans, variables).result(ExpressionParser.parse(expression)))
 } catch (e: CalcException) {
-    EvalResult.Failure(e.error)
+    EvalResult.Failure(e.error, e.range)
 } catch (e: ArithmeticException) {
     EvalResult.Failure(CalcError.OVERFLOW)
 } catch (e: NumberFormatException) {
@@ -111,11 +111,14 @@ internal object Tokenizer {
         return BigDecimal(all - head).divide(BigDecimal(denominator), MathSupport.MC)
     }
 
-    fun tokenize(input: String): List<Token> {
+    fun tokenize(input: String, ranges: MutableList<IntRange>? = null): List<Token> {
+        if (input.length > 10_000) throw CalcException(CalcError.TOO_COMPLEX)
         val tokens = mutableListOf<Token>()
         var i = 0
         while (i < input.length) {
+            if (tokens.size >= 512) throw CalcException(CalcError.TOO_COMPLEX)
             val c = input[i]
+            val previousCount = tokens.size
             when {
                 c.isDigit() || c == '.' -> {
                     val start = i
@@ -123,7 +126,8 @@ internal object Tokenizer {
                     if (i < input.length && input[i] == ExpressionText.PERIOD) {
                         i++
                         while (i < input.length && input[i].isDigit()) i++
-                        tokens += Token.Number(periodic(input.substring(start, i)))
+                        tokens += try { Token.Number(periodic(input.substring(start, i))) } catch (e: CalcException) { throw CalcException(e.error, start until i) }
+                        ranges?.add(start until i)
                         continue
                     }
                     if (i < input.length && input[i] == 'E') {
@@ -132,8 +136,9 @@ internal object Tokenizer {
                         while (i < input.length && input[i].isDigit()) i++
                     }
                     val value = input.substring(start, i).toBigDecimalOrNull()
-                        ?: throw CalcException(CalcError.SYNTAX)
+                        ?: throw CalcException(CalcError.SYNTAX, start until i)
                     tokens += Token.Number(value)
+                    ranges?.add(start until i)
                     continue
                 }
                 c in "+-*/^" -> tokens += Token.Operator(c)
@@ -151,14 +156,16 @@ internal object Tokenizer {
                     val name = FUNCTIONS.firstOrNull { input.startsWith("$it(", i) }
                     if (name != null) {
                         tokens += Token.Function(name)
+                        ranges?.add(i until i + name.length + 1)
                         i += name.length + 1
                         continue
                     }
-                    if (c == 'e') tokens += Token.Constant('e') else throw CalcException(CalcError.SYNTAX)
+                    if (c == 'e') tokens += Token.Constant('e') else throw CalcException(CalcError.SYNTAX, i..i)
                 }
                 c.isWhitespace() -> Unit
-                else -> throw CalcException(CalcError.SYNTAX)
+                else -> throw CalcException(CalcError.SYNTAX, i..i)
             }
+            if (tokens.size != previousCount) ranges?.add(i..i)
             i++
         }
         if (tokens.isEmpty()) throw CalcException(CalcError.SYNTAX)
@@ -217,7 +224,7 @@ internal fun Expr.uses(name: Char): Boolean = when (this) {
  *
  * Le parentesi lasciate aperte vengono chiuse alla fine.
  */
-internal class ExpressionParser private constructor(private val tokens: List<Token>) {
+internal class ExpressionParser private constructor(private val tokens: List<Token>, private val ranges: List<IntRange> = emptyList()) {
     private var pos = 0
 
     /** True se l'ultimo postfisso letto è `%`. */
@@ -230,12 +237,15 @@ internal class ExpressionParser private constructor(private val tokens: List<Tok
         /** Annidamento massimo: molto più di quanto serva a mano, molto meno di quanto regga lo stack. */
         const val MAX_DEPTH = 150
 
-        fun parse(text: String): Expr = parse(Tokenizer.tokenize(text))
+        fun parse(text: String): Expr {
+            val ranges = mutableListOf<IntRange>()
+            return parse(Tokenizer.tokenize(text, ranges), ranges)
+        }
 
-        fun parse(tokens: List<Token>): Expr {
-            val parser = ExpressionParser(tokens)
+        fun parse(tokens: List<Token>, ranges: List<IntRange> = emptyList()): Expr {
+            val parser = ExpressionParser(tokens, ranges)
             val root = parser.expression()
-            if (parser.pos != tokens.size) throw CalcException(CalcError.SYNTAX)
+            if (parser.pos != tokens.size) throw CalcException(CalcError.SYNTAX, ranges.getOrNull(parser.pos))
             return root
         }
     }
@@ -350,11 +360,13 @@ internal class ExpressionParser private constructor(private val tokens: List<Tok
             if (next() != Token.FractionClose) throw CalcException(CalcError.SYNTAX)
             Expr.Quotient(numerator, denominator)
         }
-        else -> throw CalcException(CalcError.SYNTAX)
+        else -> throw CalcException(CalcError.SYNTAX, ranges.getOrNull(pos - 1))
     }
 
     /** Operando di √: solo il numero, la costante o il blocco tra parentesi che lo segue. */
     private fun sqrtOperand(): Expr {
+        if (++depth > MAX_DEPTH) throw CalcException(CalcError.TOO_COMPLEX)
+        try {
         val t = peek()
         if (isOperator(t, '-')) {
             pos++
@@ -365,6 +377,7 @@ internal class ExpressionParser private constructor(private val tokens: List<Tok
             return sqrtOperand()
         }
         return primary()
+        } finally { depth-- }
     }
 
     /**
@@ -375,7 +388,7 @@ internal class ExpressionParser private constructor(private val tokens: List<Tok
         when (peek()) {
             Token.CloseParen -> pos++
             null, Token.FractionBar, Token.FractionClose -> Unit
-            else -> throw CalcException(CalcError.SYNTAX)
+            else -> throw CalcException(CalcError.SYNTAX, ranges.getOrNull(pos))
         }
     }
 }

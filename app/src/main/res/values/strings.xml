@@ -197,7 +197,7 @@
     <string name="tab_study">Study</string>
     <string name="tab_study_description">Full study of the function: domain, sign, increasing, maxima and minima, concavity, asymptotes</string>
     <string name="study_running">Studying the function…</string>
-    <string name="study_interval">Study between %1$s and %2$s (−∞ and +∞ stand for the ends of the interval)</string>
+    <string name="study_interval">Study between %1$s and %2$s; intervals refer to the search range.</string>
     <string name="study_domain">Domain</string>
     <string name="study_all_interval">the whole interval</string>
     <string name="study_parity">Symmetry</string>
@@ -209,7 +209,7 @@
     <string name="study_y_axis">y-axis: %1$s</string>
     <string name="study_x_axis">x-axis: %1$s</string>
     <string name="study_none_found">none found</string>
-    <string name="study_always">always</string>
+    <string name="study_always">throughout the studied interval</string>
     <string name="study_not_found">no interval found</string>
     <string name="study_sign">Sign</string>
     <string name="study_positive">positive: %1$s</string>

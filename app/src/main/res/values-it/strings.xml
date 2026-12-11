@@ -181,7 +181,7 @@
     <string name="tab_study">Studio</string>
     <string name="tab_study_description">Studio completo della funzione: dominio, segno, crescenza, massimi e minimi, concavità, asintoti</string>
     <string name="study_running">Studio della funzione in corso…</string>
-    <string name="study_interval">Studio tra %1$s e %2$s (−∞ e +∞ indicano gli estremi dell\'intervallo)</string>
+    <string name="study_interval">Studio tra %1$s e %2$s; gli intervalli si riferiscono alla ricerca.</string>
     <string name="study_domain">Dominio</string>
     <string name="study_all_interval">tutto l\'intervallo</string>
     <string name="study_parity">Simmetrie</string>
@@ -193,7 +193,7 @@
     <string name="study_y_axis">asse y: %1$s</string>
     <string name="study_x_axis">asse x: %1$s</string>
     <string name="study_none_found">nessuno trovato</string>
-    <string name="study_always">sempre</string>
+    <string name="study_always">in tutto l’intervallo studiato</string>
     <string name="study_not_found">nessun tratto trovato</string>
     <string name="study_sign">Segno</string>
     <string name="study_positive">positiva: %1$s</string>

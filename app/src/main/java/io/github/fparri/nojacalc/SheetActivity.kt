@@ -33,6 +33,7 @@ import io.github.fparri.nojacalc.ui.Settings
 import io.github.fparri.nojacalc.ui.SheetCommand
 import io.github.fparri.nojacalc.ui.copyText
 import io.github.fparri.nojacalc.ui.dp
+import io.github.fparri.nojacalc.ui.layoutPolicy
 import io.github.fparri.nojacalc.ui.localFunctionNames
 import io.github.fparri.nojacalc.ui.padForSystemBars
 import io.github.fparri.nojacalc.ui.roundedDrawable
@@ -55,6 +56,7 @@ abstract class SheetActivity : Activity() {
     protected lateinit var solutions: SolutionFormatter
     protected var decimalSeparator = '.'
     protected var landscape = false
+    protected lateinit var windowLayout: io.github.fparri.nojacalc.engine.LayoutPolicy
 
     /** File SharedPreferences della schermata. */
     protected abstract val prefsName: String
@@ -83,8 +85,8 @@ abstract class SheetActivity : Activity() {
         decimalSeparator = symbols.decimalSeparator
         display = DisplayFormatter(symbols.decimalSeparator, symbols.groupingSeparator, localFunctionNames())
         solutions = SolutionFormatter(display, settings.numberFormat)
-        val config = resources.configuration
-        landscape = config.screenWidthDp > config.screenHeightDp
+        windowLayout = layoutPolicy()
+        landscape = windowLayout.sideBySide
         applyKeepScreenOn()
     }
 
@@ -102,7 +104,7 @@ abstract class SheetActivity : Activity() {
     protected fun scaffold(editor: View, keypad: View, editorWeight: Float = 1f): View {
         val root = FrameLayout(this).apply { setBackgroundColor(palette.background) }
         val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val width = if (!landscape && resources.configuration.screenWidthDp > 600) dp(600) else MATCH_PARENT
+        val width = windowLayout.contentWidth?.let { dp(it) } ?: MATCH_PARENT
         root.addView(column, FrameLayout.LayoutParams(width, MATCH_PARENT, Gravity.CENTER_HORIZONTAL))
         if (landscape) {
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -126,7 +128,7 @@ abstract class SheetActivity : Activity() {
         }
         bar.addView(pad.button(keys.backKey(), 16f), LinearLayout.LayoutParams(dp(48), dp(48)))
         bar.addView(title, LinearLayout.LayoutParams(0, MATCH_PARENT, 1f))
-        trailing.forEach { bar.addView(it, LinearLayout.LayoutParams(WRAP_CONTENT, dp(32)).apply { marginStart = dp(8) }) }
+        trailing.forEach { bar.addView(it, LinearLayout.LayoutParams(WRAP_CONTENT, dp(48)).apply { marginStart = dp(8) }) }
         bar.addView(pad.button(keys.helpKey(), 16f), LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginStart = dp(4) })
         return bar
     }
@@ -158,16 +160,19 @@ abstract class SheetActivity : Activity() {
      */
     protected fun keypad(toolRows: List<List<PadKey>>, main: List<List<PadKey>>, mainTextSp: Float = 28f): View {
         val keypad = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        toolRows.forEachIndexed { index, row ->
-            val panel = FrameLayout(this).apply {
-                background = roundedDrawable(palette.panel, dp(28).toFloat())
-                setPadding(dp(4), dp(2), dp(4), dp(2))
+        if (toolRows.isNotEmpty()) {
+            val panel = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = roundedDrawable(palette.panel, dp(24).toFloat())
+                setPadding(dp(4), 0, dp(4), 0)
             }
-            val (rowView, _) = pad.row(row, dp(4), 17f)
-            panel.addView(rowView, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-            keypad.addView(panel, LinearLayout.LayoutParams(MATCH_PARENT, dp(TOOL_ROW_HEIGHT)).apply { if (index > 0) topMargin = dp(6) })
+            toolRows.forEach { row ->
+                val (rowView, _) = pad.row(row, dp(4), 17f)
+                panel.addView(rowView, LinearLayout.LayoutParams(MATCH_PARENT, dp(windowLayout.toolRowHeight)))
+            }
+            keypad.addView(panel, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         }
-        val (grid, _) = pad.grid(main, dp(if (landscape) 6 else 8), if (landscape) 22f else mainTextSp)
+        val (grid, _) = pad.grid(main, dp(windowLayout.keypadGap), if (landscape) 22f else mainTextSp)
         keypad.addView(grid, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f).apply { topMargin = dp(8) })
         return keypad
     }
@@ -198,6 +203,5 @@ abstract class SheetActivity : Activity() {
     protected open fun characterKey(c: Char): CalcKey? = HardwareKeys.basic(c)
 
     private companion object {
-        const val TOOL_ROW_HEIGHT = 46
     }
 }

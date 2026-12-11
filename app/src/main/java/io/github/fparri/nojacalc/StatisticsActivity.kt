@@ -20,6 +20,10 @@ import android.widget.TextView
 import io.github.fparri.nojacalc.engine.Statistics
 import io.github.fparri.nojacalc.engine.ResultFormatter
 import io.github.fparri.nojacalc.ui.HelpSection
+import io.github.fparri.nojacalc.ui.KeyButton
+import io.github.fparri.nojacalc.ui.PadKey
+import io.github.fparri.nojacalc.ui.KeyStyle
+import io.github.fparri.nojacalc.ui.cellBackground
 import io.github.fparri.nojacalc.ui.PadAction
 import io.github.fparri.nojacalc.ui.dp
 import io.github.fparri.nojacalc.ui.systemBarInsets
@@ -39,7 +43,9 @@ class StatisticsActivity : SheetActivity() {
     private var result: Statistics.Result? = null
     private var section = 0
     private lateinit var add: Button
-    private var tabs: List<Button> = emptyList()
+    private var tabs: List<KeyButton> = emptyList()
+    private val tabIds = listOf(R.string.stats_results, R.string.stats_frequencies, R.string.stats_graph)
+    private fun tabKey(i: Int) = PadKey(getString(tabIds[i]), PadAction.SetStatisticsTab(i), KeyStyle.Toggle, active = section == i)
     private lateinit var copy: Button
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -68,11 +74,9 @@ class StatisticsActivity : SheetActivity() {
         content.addView(button(R.string.stats_calculate) { calculate() })
         status = label("").apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
         content.addView(status)
-        val tabBar = column()
-        tabs = listOf(R.string.stats_results, R.string.stats_frequencies, R.string.stats_graph).mapIndexed { index, id ->
-            button(id) { section = index; render() }.also { tabBar.addView(it) }
-        }
-        content.addView(tabBar)
+        val (tabBar, buttons) = pad.row(tabIds.indices.map(::tabKey), dp(4), 16f, uniformText = true)
+        tabs = buttons
+        content.addView(tabBar, LinearLayout.LayoutParams(MATCH_PARENT, dp(48)))
         output = column(); content.addView(output)
         copy = button(R.string.copy) { copyResults() }; content.addView(copy)
         setContentView(root)
@@ -97,7 +101,13 @@ class StatisticsActivity : SheetActivity() {
         prefs.edit().putString("rows", savedRows()).apply()
         super.onPause()
     }
-    override fun onAction(action: PadAction) { if (action == PadAction.Back) finish() }
+    override fun onAction(action: PadAction) {
+        when (action) {
+            PadAction.Back -> finish()
+            is PadAction.SetStatisticsTab -> { section = action.index; render() }
+            else -> Unit
+        }
+    }
     // Native EditText owns the keyboard (including physical keyboard and selection/copy).
     override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent): Boolean {
         if (currentFocus is EditText) return false
@@ -111,6 +121,9 @@ class StatisticsActivity : SheetActivity() {
     private fun field(value: String, frequency: Boolean) = EditText(this).apply {
         setSingleLine(true); textSize = 17f; minHeight = dp(48)
         setTextColor(palette.onBackground)
+        background = cellBackground(palette, false, false)
+        setOnFocusChangeListener { _, focused -> background = cellBackground(palette, focused, error != null) }
+        setPadding(dp(12), dp(4), dp(12), dp(4))
         inputType = if (frequency) InputType.TYPE_CLASS_NUMBER else InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
         filters = arrayOf(InputFilter.LengthFilter(if (frequency) 10 else 100))
         setText(value)
@@ -134,7 +147,12 @@ class StatisticsActivity : SheetActivity() {
         rows += entry; inputs.addView(row); add.isEnabled = rows.size < Statistics.MAX_ROWS
         invalidateResult()
     }
-    private fun invalidateResult() { result = null; if (::output.isInitialized) render(); if (::status.isInitialized) status.text = "" }
+    private fun invalidateResult() {
+        val hadResult = result != null
+        result = null
+        if (hadResult && ::output.isInitialized) render()
+        if (::status.isInitialized) status.text = ""
+    }
     private fun calculate() {
         invalidateResult()
         val values = ArrayList<Statistics.Observation>()
@@ -171,7 +189,12 @@ class StatisticsActivity : SheetActivity() {
     }
     private fun render() {
         output.removeAllViews()
-        tabs.forEachIndexed { i, b -> b.isEnabled = result != null; b.isSelected = section == i }
+        tabs.forEachIndexed { i, b ->
+            val key = tabKey(i)
+            if (b.key != key) b.bind(key, palette)
+            b.isEnabled = result != null
+            b.alpha = if (b.isEnabled) 1f else 0.5f
+        }
         if (::copy.isInitialized) copy.isEnabled = result != null
         val r = result ?: return
         when (section) {

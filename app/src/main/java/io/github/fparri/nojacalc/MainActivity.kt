@@ -67,6 +67,7 @@ import io.github.fparri.nojacalc.ui.applyKeepScreenOn
 import io.github.fparri.nojacalc.ui.clickLabel
 import io.github.fparri.nojacalc.ui.copyText
 import io.github.fparri.nojacalc.ui.dp
+import io.github.fparri.nojacalc.ui.layoutPolicy
 import io.github.fparri.nojacalc.ui.errorMessage
 import io.github.fparri.nojacalc.ui.fractionChip
 import io.github.fparri.nojacalc.ui.localFunctionNames
@@ -106,6 +107,7 @@ class MainActivity : Activity() {
     private var decimalSeparator = '.'
     private var scientificExpanded = false
     private var landscape = false
+    private lateinit var windowLayout: io.github.fparri.nojacalc.engine.LayoutPolicy
 
     private lateinit var previousView: TextView
     private lateinit var mainView: FitTextView
@@ -145,8 +147,16 @@ class MainActivity : Activity() {
 
     /** Testo e posizione del cursore mostrati nel display, per ridisegnarli quando il cursore lampeggia. */
     private var shownExpression: Pair<String, Int>? = null
+    private var blinkOn: CharSequence? = null
+    private var blinkOff: CharSequence? = null
+    private var editorMarks: List<Pair<IntRange, Int>> = emptyList()
     private val blinker = CursorBlinker { visible ->
-        shownExpression?.let { (text, cursor) -> mainView.text = displayText(text, cursor, operators = true, cursorVisible = visible) }
+        shownExpression?.let { (text, cursor) ->
+            val cached = if (visible) blinkOn else blinkOff
+            val value = cached ?: displayText(text, cursor, operators = true, cursorVisible = visible)
+            if (visible) blinkOn = value else blinkOff = value
+            mainView.text = value
+        }
     }
 
     /** Riquadro del display (LCD in Classica) e la cancellazione animata di AC. */
@@ -155,6 +165,10 @@ class MainActivity : Activity() {
     private lateinit var wipeView: WipeView
 
     private lateinit var history: HistoryList
+    private var inlineHistory: View? = null
+    private var historyButton: KeyButton? = null
+    private var historyOpen = false
+    private var historyBack: android.window.OnBackInvokedCallback? = null
 
     /** Chip con i numeri copiati da un'altra app (vedi [offerCopied]). */
     private lateinit var copiedRow: HorizontalScrollView
@@ -186,11 +200,11 @@ class MainActivity : Activity() {
                 saveHistory()
                 render()
             },
-            onUsed = ::render,
+            onUsed = { closeInlineHistory(); render() },
         )
         scientificExpanded = savedInstanceState?.getBoolean(KEY_SCIENTIFIC_EXPANDED) ?: false
-        val config = resources.configuration
-        landscape = config.screenWidthDp > config.screenHeightDp
+        windowLayout = layoutPolicy()
+        landscape = windowLayout.sideBySide
 
         val root = buildContent()
         setContentView(root)
@@ -225,6 +239,7 @@ class MainActivity : Activity() {
     }
 
     override fun onPause() {
+        closeInlineHistory()
         super.onPause()
         hideCopied()
         blinker.stop()
@@ -239,6 +254,7 @@ class MainActivity : Activity() {
     // ---------------------------------------------------------------- azioni
 
     private fun onAction(action: PadAction) {
+        if (action != PadAction.ShowHistory) closeInlineHistory()
         // La scomposizione in fattori primi resta finché non si tocca il calcolo.
         if (action is PadAction.Input || action is PadAction.MoveCursor || action == PadAction.EditLast) clearPrimeFactors()
         if (action == PadAction.Input(CalcKey.Clear) && (session.calc.expression.isNotEmpty() || session.calc.error != null)) {
@@ -254,7 +270,7 @@ class MainActivity : Activity() {
                 store.saveAngle(session.angleUnit)
             }
             PadAction.ToggleScientific -> scientificExpanded = !scientificExpanded
-            PadAction.ShowHistory -> history.showDialog()
+            PadAction.ShowHistory -> toggleHistory()
             PadAction.ShowHelp -> showHelp(palette, HelpSection.CALCULATOR)
             PadAction.ShowMenu -> showMenu()
             PadAction.ShowTools -> showTools()
@@ -268,7 +284,7 @@ class MainActivity : Activity() {
             }
             // Azioni delle altre schermate.
             PadAction.Back, is PadAction.Sheet, is PadAction.SetEquationMode,
-            is PadAction.SetFunctionTab -> Unit
+            is PadAction.SetFunctionTab, is PadAction.SetStatisticsTab -> Unit
         }
         if (action == PadAction.Input(CalcKey.Equals) || action == PadAction.Input(CalcKey.Clear)) hideCopied()
         render()
@@ -373,7 +389,7 @@ class MainActivity : Activity() {
                     contentDescription = getString(R.string.copied_insert, spoken(shown))
                     setOnClickListener { insertCopied(value) }
                 },
-                LinearLayout.LayoutParams(WRAP_CONTENT, dp(32)).apply { marginStart = dp(8) },
+                LinearLayout.LayoutParams(WRAP_CONTENT, dp(48)).apply { marginStart = dp(8) },
             )
         }
         copiedRow.visibility = View.VISIBLE
@@ -514,6 +530,7 @@ class MainActivity : Activity() {
         val solutions = SolutionFormatter(formatter, numberFormat)
         val ans = calc.ans
         val showsResult = calc.justEvaluated && calc.expression == "@" && ans != null
+        blinkOn = null; blinkOff = null; editorMarks = emptyList()
         displayPositions = null
         cursorGlyphAt = -1
         windowShift = 0
@@ -544,12 +561,31 @@ class MainActivity : Activity() {
                 // Cursore visibile solo quando non è in fondo.
                 val cursor = calc.cursor?.let { layout.positions[it.coerceIn(0, layout.positions.size - 1)] }
                 shownExpression = cursor?.let { layout.text to it }
+                if ('@' !in calc.expression) {
+                    val positions = layout.positions
+                    fun mark(range: IntRange, color: Int) {
+                        if (range.first >= 0 && range.last < positions.lastIndex) {
+                            val start = positions[range.first]; val end = positions[range.last + 1]
+                            if (end > start) editorMarks = editorMarks + ((start until end) to color)
+                        }
+                    }
+                    val pair = io.github.fparri.nojacalc.engine.EditorHints.parentheses(calc.expression, calc.cursor ?: calc.expression.length)
+                    pair?.let { (a, b) ->
+                        // Il token funzione mappa tutto il nome e la parentesi: evidenzia solo '('.
+                        for (i in listOf(a, b)) {
+                            val end = positions[i+1]
+                            if (end > 0 && layout.text[end-1] in "()") editorMarks = editorMarks + ((end-1..end-1) to palette.accent)
+                        }
+                    }
+                    if (calc.error != null) calc.errorRange?.let { mark(it, palette.displayError) }
+                }
                 displayText(layout.text, cursor, operators = true, cursorVisible = true)
             }
         }
         if (calc.justEvaluated || calc.expression.isEmpty() || calc.cursor == null) shownExpression = null
         mainView.text = main
-        blinker.restart(shownExpression != null)
+        blinkOn = main
+        blinker.restart(shownExpression != null && !historyOpen)
         mainView.contentDescription = spoken(main.toString().replace(CURSOR, ""))
 
         val last = session.lastExpression
@@ -578,7 +614,7 @@ class MainActivity : Activity() {
 
         angleChip.showAngle(session.angleUnit)
         fractionChip.showFraction(asFraction)
-        history.renderPane()
+        if (windowLayout.historyPane || historyOpen) history.renderPane()
 
         val specs = if (landscape) {
             keys.scientificLandscape(session.inverse, fractionKey)
@@ -617,19 +653,31 @@ class MainActivity : Activity() {
         val suffix = if (end < text.length) FitTextView.ELLIPSIS else ""
         windowShift = start - prefix.length
         val visible = prefix + text.substring(start, end) + suffix
-        fun colored(t: CharSequence) = if (operators) operatorSpans(t, palette.symbol) else t
-        if (cursorAt == null) return colored(mathSpans(visible))
-        val at = (cursorAt - start + prefix.length).coerceIn(prefix.length, prefix.length + end - start)
-        cursorGlyphAt = at
-        val cursorColor = if (cursorVisible) cursorColor() else Color.TRANSPARENT
-        return colored(
-            mathSpans(
-                SpannableStringBuilder(visible).apply {
-                    insert(at, CURSOR)
-                    setSpan(ForegroundColorSpan(cursorColor), at, at + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                },
-            ),
-        )
+        val builder = SpannableStringBuilder(visible)
+        val at = cursorAt?.let { (it - start + prefix.length).coerceIn(prefix.length, prefix.length + end - start) }
+        if (at != null) {
+            cursorGlyphAt = at
+            builder.insert(at, CURSOR)
+            builder.setSpan(ForegroundColorSpan(if (cursorVisible) cursorColor() else Color.TRANSPARENT), at, at+1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        if (operators) {
+            // Prima di mathSpans: le frazioni copiano gli span nei loro componenti.
+            operatorSpans(builder, palette.symbol)
+            for ((range, color) in editorMarks) {
+                for (i in range) {
+                    if (i !in start until end) continue
+                    val index = i - start + prefix.length
+                    val offset = if (at != null && index >= at) 1 else 0
+                    val j = index + offset
+                    builder.getSpans(j, j+1, ForegroundColorSpan::class.java).filter {
+                        builder.getSpanStart(it) == j && builder.getSpanEnd(it) == j+1
+                    }.forEach { builder.removeSpan(it) }
+                    builder.setSpan(ForegroundColorSpan(color), j, j+1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    if (color == palette.displayError) builder.setSpan(android.text.style.UnderlineSpan(), j, j+1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
+            }
+        }
+        return mathSpans(builder)
     }
 
     /** Sul display LCD il cursore ha il colore degli operatori; altrove quello d'accento. */
@@ -638,16 +686,16 @@ class MainActivity : Activity() {
     private fun buildContent(): View {
         val root = FrameLayout(this).apply { setBackgroundColor(palette.background) }
         val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val config = resources.configuration
-        if (config.screenWidthDp >= WIDE_SCREEN_DP) {
+        val layout = windowLayout
+        if (layout.historyPane) {
             // Schermi larghi (tablet, pieghevoli aperti): calcolatrice a sinistra, cronologia a destra.
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             row.addView(column, LinearLayout.LayoutParams(0, MATCH_PARENT, 1f))
-            row.addView(history.buildPane(), LinearLayout.LayoutParams(dp(HISTORY_PANE_DP), MATCH_PARENT).apply { marginStart = dp(24) })
+            row.addView(history.buildPane(), LinearLayout.LayoutParams(dp(io.github.fparri.nojacalc.engine.LayoutPolicy.HISTORY_WIDTH), MATCH_PARENT).apply { marginStart = dp(24) })
             root.addView(row, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         } else {
             // Su tablet in verticale il contenuto resta centrato con una larghezza comoda.
-            val width = if (!landscape && config.screenWidthDp > 600) dp(600) else MATCH_PARENT
+            val width = layout.contentWidth?.let { dp(it) } ?: MATCH_PARENT
             root.addView(column, FrameLayout.LayoutParams(width, MATCH_PARENT, Gravity.CENTER_HORIZONTAL))
         }
 
@@ -698,9 +746,9 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         angleChip = angleChip(this, palette) { onAction(PadAction.ToggleAngle) }
-        chips.addView(angleChip, LinearLayout.LayoutParams(WRAP_CONTENT, dp(32)))
+        chips.addView(angleChip, LinearLayout.LayoutParams(WRAP_CONTENT, dp(48)))
         fractionChip = fractionChip(this, palette) { onAction(PadAction.ToggleFraction) }
-        chips.addView(fractionChip, LinearLayout.LayoutParams(WRAP_CONTENT, dp(32)).apply { marginStart = dp(8) })
+        chips.addView(fractionChip, LinearLayout.LayoutParams(WRAP_CONTENT, dp(48)).apply { marginStart = dp(8) })
         val chipScroll = HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
             addView(chips)
@@ -709,8 +757,10 @@ class MainActivity : Activity() {
         // Guida delle singole sezioni, a sinistra della cronologia.
         bar.addView(pad.button(keys.helpKey(), 16f), LinearLayout.LayoutParams(dp(48), dp(48)))
         // Sugli schermi larghi la cronologia è già a fianco.
-        if (resources.configuration.screenWidthDp < WIDE_SCREEN_DP) {
-            bar.addView(pad.button(keys.historyKey(), 16f), LinearLayout.LayoutParams(dp(48), dp(48)))
+        if (!windowLayout.historyPane) {
+            historyButton = pad.button(keys.historyKey(), 16f).also {
+                bar.addView(it, LinearLayout.LayoutParams(dp(48), dp(48)))
+            }
         }
         // Strumenti (equazioni, funzioni) a portata di pollice; nel menu ⋮ restano le impostazioni.
         toolsButton = pad.button(keys.toolsKey(), 16f)
@@ -802,8 +852,8 @@ class MainActivity : Activity() {
         }
         cursorKeys = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            addView(pad.button(keys.cursorKey(left = true), 16f), LinearLayout.LayoutParams(dp(48), dp(40)))
-            addView(pad.button(keys.cursorKey(left = false), 16f), LinearLayout.LayoutParams(dp(48), dp(40)).apply { marginStart = dp(8) })
+            addView(pad.button(keys.cursorKey(left = true), 16f), LinearLayout.LayoutParams(dp(48), dp(48)))
+            addView(pad.button(keys.cursorKey(left = false), 16f), LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginStart = dp(8) })
             visibility = View.GONE
         }
         previewRow.addView(cursorKeys, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
@@ -841,7 +891,7 @@ class MainActivity : Activity() {
         }
         fun addRow(container: LinearLayout, row: List<io.github.fparri.nojacalc.ui.PadKey>, top: Int): List<KeyButton> {
             val (rowView, buttons) = pad.row(row, dp(4), 17f)
-            container.addView(rowView, LinearLayout.LayoutParams(MATCH_PARENT, dp(44)).apply { topMargin = top })
+            container.addView(rowView, LinearLayout.LayoutParams(MATCH_PARENT, dp(windowLayout.toolRowHeight)).apply { topMargin = top })
             return buttons
         }
         val firstButtons = addRow(panel, rows.first(), 0)
@@ -850,10 +900,48 @@ class MainActivity : Activity() {
         panel.addView(extra, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         val expand = pad.button(keys.expandKey(scientificExpanded), 16f)
         expandButton = expand
-        panel.addView(expand, LinearLayout.LayoutParams(MATCH_PARENT, dp(28)))
+        panel.addView(expand, LinearLayout.LayoutParams(MATCH_PARENT, dp(48)))
         scientificExtraRows = extra
         scientificButtons = listOf(firstButtons) + extraButtons
         return panel
+    }
+
+    /** Riutilizza la cronologia laterale nel display, solo se c'è spazio per un elenco leggibile. */
+    private fun toggleHistory() {
+        if (historyOpen) { closeInlineHistory(); return }
+        if (windowLayout.historyPane || displayFrame.height < dp(220)) { history.showDialog(); return }
+        val pane = inlineHistory ?: history.buildPane().also {
+            inlineHistory = it
+            displayFrame.addView(it, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        }
+        historyOpen = true
+        blinker.stop()
+        displayContent.visibility = View.INVISIBLE
+        pane.visibility = View.VISIBLE
+        historyButton?.bind(keys.historyKey().copy(description = getString(R.string.close), active = true,
+            style = io.github.fparri.nojacalc.ui.KeyStyle.Toggle), palette)
+        history.renderPane()
+        pane.requestFocus()
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            val callback = android.window.OnBackInvokedCallback { closeInlineHistory(); render() }
+            historyBack = callback
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback)
+        }
+    }
+
+    private fun closeInlineHistory() {
+        if (!historyOpen) return
+        historyOpen = false
+        inlineHistory?.visibility = View.GONE
+        displayContent.visibility = View.VISIBLE
+        historyButton?.bind(keys.historyKey(), palette)
+        if (android.os.Build.VERSION.SDK_INT >= 33) historyBack?.let { onBackInvokedDispatcher.unregisterOnBackInvokedCallback(it) }
+        historyBack = null
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onBackPressed() {
+        if (historyOpen) { closeInlineHistory(); render() } else super.onBackPressed()
     }
 
     // ---------------------------------------------------------------- menu e dialoghi
@@ -1126,7 +1214,5 @@ class MainActivity : Activity() {
         private const val MENU_STATISTICS = 15
 
         /** Da questa larghezza (classe "expanded" di Material 3) la cronologia sta a fianco. */
-        private const val WIDE_SCREEN_DP = 840
-        private const val HISTORY_PANE_DP = 340
     }
 }

@@ -341,3 +341,28 @@ fun replaceableText(text: CharSequence, color: Int): CharSequence {
     builder.setSpan(BackgroundColorSpan(tint), 0, builder.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
     return builder
 }
+
+/** Evidenziazioni di fine espressione nei campi senza cursore interno. Non inventare mappature
+ * quando la linearizzazione delle frazioni cambia gli indici. */
+fun expressionHints(expression: String, display: io.github.fparri.nojacalc.engine.DisplayFormatter,
+                    active: Boolean, range: IntRange?, palette: Palette): CharSequence {
+    val formatted = display.format(expression).replace('X', 'x')
+    val text = SpannableStringBuilder(operatorSpans(formatted, palette.symbol))
+    if ('@' in expression || io.github.fparri.nojacalc.engine.ExpressionText.hasFraction(expression)) return text
+    val layout = display.layout(expression)
+    if (layout.text.replace('X','x') != formatted) return text
+    fun mark(start: Int, end: Int, color: Int, error: Boolean = false) {
+        if (start !in 0 until text.length || end !in start+1..text.length) return
+        text.getSpans(start, end, ForegroundColorSpan::class.java).filter { text.getSpanStart(it) >= start && text.getSpanEnd(it) <= end }.forEach { text.removeSpan(it) }
+        text.setSpan(ForegroundColorSpan(color), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        if (error) text.setSpan(android.text.style.UnderlineSpan(), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+    }
+    if (active) io.github.fparri.nojacalc.engine.EditorHints.parentheses(expression, expression.length)?.let { (a,b) ->
+        for (i in listOf(a,b)) {
+            val end = layout.positions[i+1]
+            if (end > 0 && formatted[end-1] in "()") mark(end-1,end,palette.accent)
+        }
+    }
+    if (range != null && range.first >= 0 && range.last < expression.length) mark(layout.positions[range.first], layout.positions[range.last+1], palette.error, true)
+    return text
+}

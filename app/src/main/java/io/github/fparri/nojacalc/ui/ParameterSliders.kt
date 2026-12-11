@@ -83,7 +83,7 @@ class ParameterSliders(
         val label = TextView(context).apply {
             text = name.toString()
             textSize = 17f
-            typeface = Typeface.create("serif", Typeface.ITALIC)
+            typeface = Typeface.create("sans-serif", Typeface.ITALIC)
             setTextColor(palette.onBackgroundVariant)
             gravity = Gravity.CENTER
             importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO

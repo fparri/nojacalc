@@ -15,6 +15,24 @@ object ClipboardNumbers {
     /** Cifre, separatori e spazi stretti (anche quelli usati come separatore delle migliaia). */
     private const val NUMBER = "\\d(?:[\\d.,'\\u00A0\\u202F]*\\d)?"
     private val number = Regex(NUMBER)
+    private val scientificE = Regex("^([+−-]?$NUMBER)[eE]([+−-]?\\d{1,5})$")
+    private val scientificPower = Regex("^([+−-]?$NUMBER)\\s*[×*]\\s*10(?:\\^([+−-]?\\d{1,5})|([⁺⁻⁰¹²³⁴⁵⁶⁷⁸⁹]{1,6}))$")
+
+    /** Solo una notazione scientifica completa negli appunti, senza reinterpretare testo misto. */
+    private fun scientific(text: String, decimalSeparator: Char): String? {
+        val m = scientificE.matchEntire(text) ?: scientificPower.matchEntire(text) ?: return null
+        val mantissaText = m.groupValues[1].replace('−', '-')
+        val sign = if (mantissaText.startsWith('-')) -1 else 1
+        val mantissa = normalize(mantissaText.trimStart('+', '-'), decimalSeparator)?.toBigDecimalOrNull() ?: return null
+        val exponentText = m.groupValues[2].ifEmpty { m.groupValues.getOrElse(3) { "" }.map { c ->
+            val i = "⁰¹²³⁴⁵⁶⁷⁸⁹".indexOf(c)
+            if (i >= 0) '0' + i else if (c == '⁻') '-' else '+'
+        }.joinToString("") }.replace('−','-')
+        val exponent = exponentText.toIntOrNull()?.takeIf { it in -MathSupport.MAX_EXPONENT..MathSupport.MAX_EXPONENT } ?: return null
+        val value = mantissa.scaleByPowerOfTen(exponent).multiply(java.math.BigDecimal(sign))
+        if (value.signum() != 0 && MathSupport.exponentOf(value) !in -MathSupport.MAX_EXPONENT..MathSupport.MAX_EXPONENT) return null
+        return ResultFormatter.toInternal(value)
+    }
     private val formula = Regex("[(\\d][\\d.,'\\u00A0\\u202F+\\-−*×x/÷:() ]*[\\d)]")
     private val operator = Regex("[+\\-−*×x/÷:]")
 
@@ -35,7 +53,11 @@ object ClipboardNumbers {
      * o `1.234` si legge secondo la lingua, quando da solo non basta a capirlo.
      */
     fun extract(text: CharSequence, decimalSeparator: Char = ','): List<String> {
-        val cleaned = text.take(MAX_TEXT).toString()
+        val raw = text.take(MAX_TEXT).toString()
+        val trimmed = raw.trim()
+        // Non estrarre 2,5 e 10 separatamente se la notazione scientifica è riconosciuta ma fuori range.
+        if (scientificE.matches(trimmed) || scientificPower.matches(trimmed)) return listOfNotNull(scientific(trimmed, decimalSeparator))
+        val cleaned = raw
             .let { phoneLike.replace(it) { m -> if (isPhone(m.value)) " " else m.value } }
             .let { date.replace(it, " ") }
             .let { time.replace(it, " ") }

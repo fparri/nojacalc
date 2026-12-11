@@ -16,10 +16,12 @@ object Statistics {
                       val maximum: BigDecimal, val range: BigDecimal, val variance: BigDecimal,
                       val deviation: BigDecimal, val frequencies: List<Frequency>)
 
+    private val literal = Regex("[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?")
+
     /** Input decimale letterale, non una formula. Limiti espliciti per contenere memoria e tempi. */
     fun parseValue(text: String): BigDecimal? {
         val s = text.trim().replace(',', '.').replace('−', '-')
-        if (s.length > 100 || !s.matches(Regex("[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?"))) return null
+        if (s.length > 100 || !literal.matches(s)) return null
         return try { BigDecimal(s).takeIf(::supported) } catch (_: NumberFormatException) { null }
     }
     private fun supported(x: BigDecimal): Boolean = x.precision() <= 100 && x.scale() in -1000..1000 &&

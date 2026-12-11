@@ -35,7 +35,7 @@ class FeaturesTest {
         assertEquals(EvalResult.Success(n("9")), evaluate("A^2", variables = vars))
         assertEquals(EvalResult.Success(n("-6")), evaluate("AX", variables = vars))
         assertEquals(EvalResult.Success(n("0")), evaluate("B", variables = vars)) // non definita = 0
-        assertEquals(EvalResult.Failure(CalcError.SYNTAX), evaluate("E")) // E non è una variabile
+        assertEquals(EvalResult.Failure(CalcError.SYNTAX, 0..0), evaluate("E")) // E non è una variabile
         assertEquals("150", show((evaluate("1.5E2") as EvalResult.Success).value))
     }
 

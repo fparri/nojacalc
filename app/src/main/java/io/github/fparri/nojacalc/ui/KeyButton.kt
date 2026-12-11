@@ -32,6 +32,7 @@ class KeyButton(context: Context) : View(context) {
     private val mask = GradientDrawable().apply { setColor(Color.WHITE) }
     private var icon: Drawable? = null
     private var maxTextSize = sp(28f)
+    private var uniformLimit = Float.POSITIVE_INFINITY
     private val iconSize = dp(26f)
 
     private var cornerFraction = REST_CORNER
@@ -82,6 +83,11 @@ class KeyButton(context: Context) : View(context) {
         if (target == targetCornerFraction) return
         targetCornerFraction = target
         cornerAnimator?.cancel()
+        if (!ValueAnimator.areAnimatorsEnabled()) {
+            cornerFraction = target
+            applyCorner()
+            return
+        }
         cornerAnimator = ValueAnimator.ofFloat(cornerFraction, target).apply {
             // Molla: si squadra in fretta e torna tonda con un piccolo rimbalzo (Material 3 Expressive).
             duration = if (target == PRESSED_CORNER) 120 else 320
@@ -92,6 +98,15 @@ class KeyButton(context: Context) : View(context) {
             }
             start()
         }
+    }
+
+    override fun onDetachedFromWindow() {
+        cornerAnimator?.cancel()
+        cornerAnimator = null
+        cornerFraction = REST_CORNER
+        targetCornerFraction = REST_CORNER
+        applyCorner()
+        super.onDetachedFromWindow()
     }
 
     private fun applyCorner() {
@@ -112,7 +127,7 @@ class KeyButton(context: Context) : View(context) {
             return
         }
         val label = key?.label ?: return
-        textPaint.textSize = fittedTextSize(label)
+        textPaint.textSize = min(fittedTextSize(label), uniformLimit)
         val baseline = cy - (textPaint.descent() + textPaint.ascent()) / 2f
         canvas.drawText(label, cx, baseline, textPaint)
     }
@@ -134,8 +149,8 @@ class KeyButton(context: Context) : View(context) {
 
     /** Limita la dimensione del testo (in px): serve per avere lo stesso testo in tutta una riga. */
     fun limitTextSize(px: Float) {
-        if (px > 0f && px < maxTextSize) {
-            maxTextSize = px
+        if (px > 0f && px != uniformLimit) {
+            uniformLimit = px
             invalidate()
         }
     }

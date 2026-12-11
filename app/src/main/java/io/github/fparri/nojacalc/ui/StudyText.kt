@@ -31,17 +31,18 @@ class StudyText(
     private val value: (BigDecimal) -> String,
 ) {
     private val out = SpannableStringBuilder()
+    private var from = BigDecimal.ZERO
+    private var to = BigDecimal.ZERO
     private val sets = InequalityText(value, italianIntervals = context.resources.configuration.locales[0].language == "it")
 
     private fun s(id: Int, vararg args: Any) = context.getString(id, *args)
 
     fun build(r: FunctionStudyResult): CharSequence {
+        out.clear(); from = r.from; to = r.to
         line(s(R.string.study_interval, value(r.from), value(r.to)), palette.onBackgroundVariant, small = true)
 
         heading(R.string.study_domain, r.domainReliability)
-        line(if (r.domain.isAll) s(R.string.study_all_interval) else set(SolutionSet(r.domain.intervals.map {
-            Interval(it.low ?: Bound(r.from, true), it.high ?: Bound(r.to, true))
-        })))
+        line(if (r.domain.isAll) s(R.string.study_all_interval) else set(r.domain))
 
         if (r.holes.isNotEmpty()) line(s(R.string.study_holes, points(r.holes)))
 
@@ -95,7 +96,7 @@ class StudyText(
     private fun set(set: SolutionSet, always: String = s(R.string.study_always)): String = when {
         set.isEmpty -> s(R.string.study_not_found)
         set.isAll -> always
-        else -> sets.algebraic(set) ?: always
+        else -> sets.algebraic(SolutionSet(set.intervals.map { Interval(it.low ?: Bound(from, true), it.high ?: Bound(to, true)) })) ?: always
     }
 
     private fun points(list: List<StudyPoint>): String =

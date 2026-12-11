@@ -69,7 +69,7 @@ object FunctionLimits {
 
     private fun same(a: LimitResult, b: LimitResult): Boolean = when {
         a is LimitResult.Value && b is LimitResult.Value -> {
-            val scale = a.value.abs().max(b.value.abs()).max(BigDecimal.ONE)
+            val scale = a.value.abs().max(b.value.abs())
             a.value.subtract(b.value).abs() <= scale.multiply(BigDecimal("1E-9"))
         }
         a is LimitResult.Infinite && b is LimitResult.Infinite -> a.sign == b.sign
@@ -109,6 +109,8 @@ object FunctionLimits {
         if (tail.any { it.value == null && !it.overflow }) return LimitResult.Undefined
         if (tail.any { it.overflow }) return infiniteSign(samples) ?: LimitResult.Undetermined
         val v = tail.map { it.value!! }
+        // Una sequenza costante non va trasformata in zero o in una frazione vicina.
+        if (v.all { it.compareTo(v.last()) == 0 }) return LimitResult.Value(v.last().stripTrailingZeros(), Reliability.APPROXIMATE)
 
         // Differenze successive: per una successione che converge si riducono (circa a metà o meno a ogni passo).
         val d = v.zipWithNext { a, b -> b.subtract(a, WORK) }

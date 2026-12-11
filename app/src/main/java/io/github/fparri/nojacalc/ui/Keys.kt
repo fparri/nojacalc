@@ -31,6 +31,7 @@ sealed interface PadAction {
     data object Back : PadAction
     data class SetEquationMode(val mode: EquationMode) : PadAction
     data class SetFunctionTab(val tab: FunctionTab) : PadAction
+    data class SetStatisticsTab(val index: Int) : PadAction
     data class Sheet(val command: SheetCommand) : PadAction
 }
 

@@ -1,7 +1,7 @@
 # Testi della guida (⋮ e icona "?"): coppie titolo/testo per sezione, in italiano e inglese.
 IT = {
 "help_calculator": [
-("Display", "Tocca l'espressione per spostare il cursore e correggere in quel punto. Tocca la riga grigia sopra il risultato, o tieni premuto =, per modificare di nuovo il calcolo appena fatto. Tieni premuto il display per copiare il risultato o incollare un numero copiato: se ce ne sono più di uno, scegli tra quelli che compaiono in alto."),
+("Display", "Tocca l'espressione per spostare il cursore e correggere in quel punto. Le parentesi corrispondenti possono evidenziarsi; dopo =, gli errori sintattici indicano il punto se riconosciuto. Tocca la riga grigia sopra il risultato, o tieni premuto =, per modificare di nuovo il calcolo appena fatto. Tieni premuto il display per copiare il risultato o incollare un numero copiato: se ce ne sono più di uno, scegli tra quelli che compaiono in alto."),
 ("Cancellare", "⌫ cancella il carattere prima del cursore. AC, o ⌫ tenuto premuto, cancella tutto."),
 ("Frazioni e DEG/RAD", "Con il chip Frazioni i risultati sono in forma esatta (3/4, 2√2, (1 + √5)/2, 3π/4, 1/e) invece che decimali. DEG/RAD sceglie gradi o radianti."),
 ("Funzioni scientifiche", "La freccia sotto la prima riga mostra tutte le funzioni (girando il telefono sono sempre visibili). INV passa alle inverse: sin⁻¹, cos⁻¹, tan⁻¹, eˣ, 10ˣ. ×10ⁿ scrive i numeri in notazione scientifica: 1,6 ×10ⁿ −19."),
@@ -9,7 +9,7 @@ IT = {
 ("MATH", "Fattori primi del risultato, divisione con resto (17 ÷R 5 = 3 resto 2), numeri periodici (0,1 Periodo 6 = 0,16̅), valore assoluto, radice n-esima, logaritmo in base b, nCr, nPr, MCD e mcm. Separa i valori con il tasto ;, per esempio nCr(10; 3)."),
 ("Percentuali e sconti", "Sconto del 20% su 35 €: 35 − 20% = 28. Aumento del 15% su 80: 80 + 15% = 92. Il 30% di 250: 250 × 30% = 75. Da solo, 10% vale 0,1."),
 ("Variabili", "VAR mostra A, B, C, D, X e Y: tocca una variabile per scriverla nel calcolo, STO per salvarci il risultato. Equazioni e funzioni possono salvarci i loro risultati."),
-("Cronologia", "L'icona con l'orologio apre i calcoli fatti, divisi per giorno. Tocca l'espressione per modificarla e il risultato per inserirlo. Tieni premuto per Copia, Condividi o Elimina; trascina una voce verso sinistra per eliminarla."),
+("Cronologia", "L'icona con l'orologio apre i calcoli fatti, divisi per giorno, nel display se c’è spazio o in un dialogo. Tocca l'espressione per modificarla e il risultato per inserirlo. Tieni premuto per Copia, Condividi o Elimina; trascina una voce verso sinistra per eliminarla."),
 ("Strumenti e menu", "I nove quadratini aprono Equazioni e sistemi, Piano cartesiano, Funzioni e grafici, Statistica e il convertitore di Unità. Nel menu ⋮: variabili, formato dei numeri (normale, decimali fissi, notazione scientifica, cifre significative), scrittura delle frazioni, colori, schermo sempre acceso e informazioni."),
 ],
 "help_equations": [
@@ -51,7 +51,7 @@ IT = {
 }
 EN = {
 "help_calculator": [
-("Display", "Tap the expression to move the cursor and edit at that point. Tap the grey line above the result, or hold =, to edit the calculation you just did. Hold the display to copy the result or paste a copied number: if there are several, pick one of those shown at the top."),
+("Display", "Matching parentheses can be highlighted; after =, a syntax error may indicate its location if known. Tap the expression to move the cursor and edit at that point. Tap the grey line above the result, or hold =, to edit the calculation you just did. Hold the display to copy the result or paste a copied number: if there are several, pick one of those shown at the top."),
 ("Clearing", "⌫ deletes the character before the cursor. AC, or holding ⌫, clears everything."),
 ("Fractions and DEG/RAD", "With the Fractions chip supported forms are recognised (3/4, 2√2, (1 + √5)/2, 3π/4, 1/e) instead of decimals. DEG/RAD chooses degrees or radians."),
 ("Scientific functions", "The arrow below the first row shows all the functions (they are always visible in landscape). INV switches to the inverses: sin⁻¹, cos⁻¹, tan⁻¹, eˣ, 10ˣ. ×10ⁿ writes numbers in scientific notation: 1.6 ×10ⁿ −19."),
@@ -59,7 +59,7 @@ EN = {
 ("MATH", "Prime factors of the result, division with remainder (17 ÷R 5 = 3 remainder 2), repeating decimals (0.1 Period 6 = 0.16̅), absolute value, n-th root, logarithm in base b, nCr, nPr, GCD and LCM. Separate the values with the ; key, as in nCr(10; 3)."),
 ("Percentages and discounts", "20% off 35 €: 35 − 20% = 28. A 15% increase on 80: 80 + 15% = 92. 30% of 250: 250 × 30% = 75. On its own, 10% is 0.1."),
 ("Variables", "VAR shows A, B, C, D, X and Y: tap a variable to write it in the calculation, STO to store the result in it. Equations and functions can store their results there too."),
-("History", "The clock icon opens your calculations, grouped by day. Tap the expression to edit it and the result to insert it. Hold for Copy, Share or Delete; drag an item to the left to delete it."),
+("History", "The clock icon opens your calculations, grouped by day, in the display when space permits or in a dialog. Tap the expression to edit it and the result to insert it. Hold for Copy, Share or Delete; drag an item to the left to delete it."),
 ("Tools and menu", "The nine squares open Equations and systems, Cartesian plane, Functions and graphs, Statistics and the Units converter. In the ⋮ menu: variables, number format (normal, fixed decimals, scientific, significant figures), writing fractions, colours, keep screen on and about."),
 ],
 "help_equations": [

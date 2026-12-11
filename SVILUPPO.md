@@ -422,7 +422,7 @@ cambiare icona, un dialogo avvisa.
 ### Tablet, pieghevoli e accessibilità
 
 - Da 840 dp di larghezza (classe "expanded" di Material 3) la calcolatrice mostra la cronologia in un pannello
-  fisso a destra, aggiornato solo quando la cronologia cambia; sotto quella larghezza la cronologia resta un dialogo.
+  fisso a destra se la finestra è sufficientemente alta; altrimenti pannello integrato nel display (almeno 220 dp) o dialogo. LayoutPolicy usa dp di finestra, non modello.
 - TalkBack legge le formule a parole: display, anteprima, risultati di equazioni e funzioni hanno
   come `contentDescription` il testo di `SpokenMath.describe` nella lingua del telefono.
 - Le azioni nascoste dei gesti hanno sempre un'alternativa: le voci della cronologia hanno Copia, Condividi ed
@@ -542,17 +542,17 @@ Non caricare mai il keystore o `keystore.txt` nel repository: il `.gitignore` es
 
 ### Pubblicare una versione
 
-Le compilazioni normali hanno la versione `1.1.<numero dell'esecuzione>`. Per una versione ufficiale si crea un
+Le compilazioni normali hanno la versione `1.3.<numero dell'esecuzione>`. Per una versione ufficiale si crea un
 tag che comincia con `v`: la compilazione usa il numero del tag (senza la v) e pubblica una Release con `nojacalc-X.Y.Z.apk` e `nojacalc-X.Y.Z-source.zip` (sorgente del commit del tag).
 
 ```bash
-git tag v1.1.0
-git push origin v1.1.0
+git tag v1.3.0
+git push origin v1.3.0
 ```
 
-Dal sito: **Releases → Draft a new release → Choose a tag**, scrivi `v1.1.0`, scegli **Create new tag on publish**
-con target `main`, poi **Publish release**. Dopo qualche minuto l'APK firmato `nojacalc-1.1.0.apk` e lo ZIP `nojacalc-1.1.0-source.zip` compaiono tra i file della Release.
-La 1.1.0 è candidata locale, non una release stabile attestata. Eseguire i comandi di pubblicazione soltanto dopo i gate del MASTER e l’autorizzazione dell’autore. Per le versioni successive, allineare la versione locale in Gradle e la serie delle compilazioni normali in `.github/workflows/build.yml`.
+Dal sito: **Releases → Draft a new release → Choose a tag**, scrivi `v1.3.0`, scegli **Create new tag on publish**
+con target `main`, poi **Publish release**. Dopo qualche minuto l'APK firmato `nojacalc-1.3.0.apk` e lo ZIP `nojacalc-1.3.0-source.zip` compaiono tra i file della Release.
+La 1.3.0 è candidata locale, non una release stabile attestata. Eseguire i comandi di pubblicazione soltanto dopo i gate del MASTER e l’autorizzazione dell’autore. Per le versioni successive, allineare la versione locale in Gradle e la serie delle compilazioni normali in `.github/workflows/build.yml`.
 
 ## Personalizzare
 
@@ -565,4 +565,8 @@ La 1.1.0 è candidata locale, non una release stabile attestata. Eseguire i coma
 
 `Statistics.kt`: aggregazione ordinata per valore numerico; conteggi `Long`, max 200 righe e 10⁹ frequenze per riga, input decimale limitato. Media/varianza: somme centrate BigDecimal esatte, con d=x−min, S=Σfd, Q=Σfd², varianza=(nQ−S²)/n²; divisioni finali MC34, radice tramite MathSupport. Questa scelta evita cancellazione di somme già arrotondate; i limiti prevengono allocazioni eccessive. Mediana tramite ranghi cumulati senza espansione. Frequenze e testi localizzati. `StatisticsActivity` usa SheetActivity, native EditText e Canvas per grafici (barre + torta fino a 12 valori), alternative testuali e stato locale `statistics_v1`. Vecchio schema non migrato; rimossa cancellazione automatica delle vecchie preferenze dalla MainActivity. Tastiera Android e gestione IME/insets API30+; collaudo su dispositivo aperto.
 
-Consolidamento: `FunctionStudy` registra `holes` quando due limiti finiti concordano; grafico disegna pallini vuoti e testo indica stime. Domini con estremi finiti in UI, altri insiemi ancora riferiti al campo studiato. `SolutionFormatter.value(literal=...)` tutela decimali letterali nella calcolatrice; gli altri riconoscitori rimangono euristici. Integrale non convergente al criterio numerico: stima interna mantenuta per diagnostica/test, in UI non esposta né memorizzabile. Limiti con overflow senza segno: Undetermined.
+Consolidamento: `FunctionStudy` registra `holes` quando due limiti finiti concordano; grafico disegna pallini vuoti e testo indica stime. Intervalli di dominio e altre sezioni dello Studio delimitati dal campo studiato; nessuna deduzione automatica del comportamento a infinito dai bordi finiti. `SolutionFormatter.value(literal=...)` tutela decimali letterali nella calcolatrice; gli altri riconoscitori rimangono euristici. Integrale non convergente al criterio numerico: stima interna mantenuta per diagnostica/test, in UI non esposta né memorizzabile. Limiti con overflow senza segno: Undetermined.
+
+### Editor, UI e misure (1.3.0)
+
+`EditorHints` riconosce le coppie di parentesi anche con contesti di frazione; gli intervalli del parser sono opzionali e non vengono inventati per errori generali. La mappa del display traduce gli indici quando applicabile; le espressioni con Ans espanso o frazioni complesse possono non mostrare l’evidenziazione. Cache delle due varianti del cursore: evita ripetere parte della formattazione, non elimina ogni ridisegno. `LayoutPolicy` centralizza le dimensioni in dp e le soglie; `KeyButton` può recuperare dimensioni del testo dopo resize; `SheetActivity` condivide il pannello scientifico; Statistica usa schede orizzontali. `UnitActivity` riutilizza la valutazione dell’input. I limiti costanti piccoli sono preservati; non è una prova generale di convergenza. Per misurare l’avvio e i frame su un dispositivo, vedere `python3 tools/benchmark_android.py --help`. Nessuna misurazione reale senza adb/dispositivo.

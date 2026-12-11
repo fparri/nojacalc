@@ -42,6 +42,7 @@ import io.github.fparri.nojacalc.engine.QuadraticSolution
 import io.github.fparri.nojacalc.engine.Relation
 import io.github.fparri.nojacalc.engine.Vertex
 import io.github.fparri.nojacalc.ui.operatorSpans
+import io.github.fparri.nojacalc.ui.expressionHints
 import io.github.fparri.nojacalc.ui.replaceableText
 import io.github.fparri.nojacalc.ui.resultText
 import io.github.fparri.nojacalc.ui.Chip
@@ -243,7 +244,7 @@ open class EquationActivity : SheetActivity() {
                 unused -> ""
                 expression.isEmpty() -> display.format(ResultFormatter.toInternal(mode.emptyValue(index)))
                 // Nelle equazioni scritte per intero la x si legge minuscola, come sul quaderno.
-                mode == EquationMode.EQUATION -> operatorSpans(display.format(expression).replace('X', 'x'), palette.symbol)
+                mode == EquationMode.EQUATION -> expressionHints(expression, display, index == sheet.selected, (outcome as? EquationOutcome.Error)?.range?.takeIf { index == errorCell }, palette)
                 else -> display.format(expression)
             }
             val selected = index == sheet.selected
@@ -816,7 +817,7 @@ open class EquationActivity : SheetActivity() {
                 modeRow.addView(View(this), LinearLayout.LayoutParams(0, MATCH_PARENT, 1f).apply { marginStart = dp(6) })
             }
             buttons += rowButtons
-            editor.addView(modeRow, LinearLayout.LayoutParams(MATCH_PARENT, dp(40)).apply { topMargin = dp(if (index == 0) 4 else 6) })
+            editor.addView(modeRow, LinearLayout.LayoutParams(MATCH_PARENT, dp(windowLayout.toolRowHeight)).apply { topMargin = dp(if (index == 0) 4 else 6) })
         }
         modeButtons = buttons
         // Tabella e risultati scorrono insieme: con le righe facoltative delle coniche non sempre ci stanno.
@@ -945,7 +946,7 @@ open class EquationActivity : SheetActivity() {
             gravity = Gravity.CENTER
             maxLines = 1
             setTextColor(palette.onBackgroundVariant)
-            typeface = if (italic) Typeface.create("serif", Typeface.ITALIC) else Typeface.DEFAULT
+            typeface = if (italic) Typeface.create("sans-serif", Typeface.ITALIC) else Typeface.DEFAULT
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }
         fun columnParams(c: Int, height: Int) =

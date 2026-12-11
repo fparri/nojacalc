@@ -172,3 +172,17 @@ fun Context.groupHeading(text: CharSequence, color: Int, sidePadding: Int): Text
     setPadding(sidePadding, dp(12), sidePadding, dp(2))
     markAsHeading()
 }
+
+/** Finestra corrente, incluse le variazioni di multi-window; fallback alla configurazione su API 26–29. */
+fun Activity.layoutPolicy(): io.github.fparri.nojacalc.engine.LayoutPolicy {
+    val config = resources.configuration
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        val metrics = windowManager.currentWindowMetrics
+        val inset = metrics.windowInsets.getInsetsIgnoringVisibility(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+        val density = resources.displayMetrics.density
+        val w = ((metrics.bounds.width() - inset.left - inset.right) / density).roundToInt()
+        val h = ((metrics.bounds.height() - inset.top - inset.bottom) / density).roundToInt()
+        if (w > 0 && h > 0) return io.github.fparri.nojacalc.engine.LayoutPolicy(w, h)
+    }
+    return io.github.fparri.nojacalc.engine.LayoutPolicy(config.screenWidthDp, config.screenHeightDp)
+}

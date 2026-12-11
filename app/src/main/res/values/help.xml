@@ -3,7 +3,7 @@
 <resources>
     <string-array name="help_calculator">
         <item>Display</item>
-        <item>Tap the expression to move the cursor and edit at that point. Tap the grey line above the result, or hold =, to edit the calculation you just did. Hold the display to copy the result or paste a copied number: if there are several, pick one of those shown at the top.</item>
+        <item>Matching parentheses can be highlighted; after =, a syntax error may indicate its location if known. Tap the expression to move the cursor and edit at that point. Tap the grey line above the result, or hold =, to edit the calculation you just did. Hold the display to copy the result or paste a copied number: if there are several, pick one of those shown at the top.</item>
         <item>Clearing</item>
         <item>⌫ deletes the character before the cursor. AC, or holding ⌫, clears everything.</item>
         <item>Fractions and DEG/RAD</item>
@@ -19,7 +19,7 @@
         <item>Variables</item>
         <item>VAR shows A, B, C, D, X and Y: tap a variable to write it in the calculation, STO to store the result in it. Equations and functions can store their results there too.</item>
         <item>History</item>
-        <item>The clock icon opens your calculations, grouped by day. Tap the expression to edit it and the result to insert it. Hold for Copy, Share or Delete; drag an item to the left to delete it.</item>
+        <item>The clock icon opens your calculations, grouped by day, in the display when space permits or in a dialog. Tap the expression to edit it and the result to insert it. Hold for Copy, Share or Delete; drag an item to the left to delete it.</item>
         <item>Tools and menu</item>
         <item>The nine squares open Equations and systems, Cartesian plane, Functions and graphs, Statistics and the Units converter. In the ⋮ menu: variables, number format (normal, fixed decimals, scientific, significant figures), writing fractions, colours, keep screen on and about.</item>
     </string-array>

@@ -42,6 +42,8 @@ class HistoryList(
     /** Elenco del pannello fisso (solo sugli schermi larghi) e la cronologia che mostra. */
     private var pane: LinearLayout? = null
     private var shownHistory: List<HistoryEntry>? = null
+    private var shownFormat: NumberFormat? = null
+    private var shownDay: java.time.LocalDate? = null
 
     /** Elenco nel dialogo aperto, per aggiornarlo dopo un'eliminazione. */
     private var dialogList: LinearLayout? = null
@@ -121,12 +123,14 @@ class HistoryList(
                     onChanged()
                 }
             },
-            LinearLayout.LayoutParams(WRAP_CONTENT, dp(40)),
+            LinearLayout.LayoutParams(WRAP_CONTENT, dp(48)),
         )
         box.addView(header, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         val list = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         box.addView(ScrollView(activity).apply { addView(list) }, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
         pane = list
+        shownHistory = null
+        box.isFocusable = true
         return box
     }
 
@@ -134,8 +138,12 @@ class HistoryList(
     fun renderPane() {
         val list = pane ?: return
         val history = session.history
-        if (history === shownHistory) return
+        val format = numberFormat()
+        val day = java.time.LocalDate.now()
+        if (history === shownHistory && format == shownFormat && day == shownDay) return
         shownHistory = history
+        shownFormat = format
+        shownDay = day
         fillHistory(list)
     }
 
@@ -201,8 +209,9 @@ class HistoryList(
         fun part(text: CharSequence, size: Float, color: Int, label: Int, spokenText: String, onClick: () -> Unit) = TextView(activity).apply {
             this.text = text
             textSize = size
+            minHeight = dp(48)
+            gravity = Gravity.CENTER_VERTICAL or Gravity.END
             setTextColor(color)
-            gravity = Gravity.END
             setPadding(dp(12), dp(4), dp(12), dp(4))
             background = rippleDrawable(palette.onBackground, dp(12).toFloat())
             contentDescription = spokenText

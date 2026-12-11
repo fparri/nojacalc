@@ -129,7 +129,7 @@ sealed interface EquationOutcome {
     data class Factored(val coefficients: List<BigDecimal>, val factorization: Factorization) : EquationOutcome
 
     /** Errore nel calcolo; [cell] è il coefficiente che non si riesce a calcolare, se è quello il problema. */
-    data class Error(val error: CalcError, val cell: Int? = null) : EquationOutcome
+    data class Error(val error: CalcError, val cell: Int? = null, val range: IntRange? = null) : EquationOutcome
 }
 
 /**
@@ -247,7 +247,7 @@ class EquationSheet(
             } else {
                 when (val r = evaluate(expression, AngleUnit.DEGREES)) {
                     is EvalResult.Success -> values += r.value
-                    is EvalResult.Failure -> return EquationOutcome.Error(r.error, index)
+                    is EvalResult.Failure -> return EquationOutcome.Error(r.error, index, r.range)
                 }
             }
         }
@@ -386,7 +386,7 @@ class EquationSheet(
                 try {
                     ExpressionParser.parse(expression)
                 } catch (e: CalcException) {
-                    return EquationOutcome.Error(e.error, index)
+                    return EquationOutcome.Error(e.error, index, e.range)
                 }
             }
         }
