@@ -240,7 +240,7 @@ object NumericSolver {
         val root = if (fa.abs() < fb.abs()) a else b
         val fr = f(root) ?: return null
         // Un cambio di segno attraverso un polo (es. 1/X) non è uno zero.
-        val reference = fa0.abs().max(fb0.abs()).max(BigDecimal.ONE)
+        val reference = fa0.abs().max(fb0.abs())
         return if (fr.abs() <= reference.multiply(POLE_CHECK)) root else null
     }
 

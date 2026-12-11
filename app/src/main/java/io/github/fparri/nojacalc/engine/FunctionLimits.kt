@@ -114,7 +114,7 @@ object FunctionLimits {
 
         // Differenze successive: per una successione che converge si riducono (circa a metà o meno a ogni passo).
         val d = v.zipWithNext { a, b -> b.subtract(a, WORK) }
-        val scale = v.maxOf { it.abs() }.max(BigDecimal.ONE)
+        val scale = v.maxOf { it.abs() }
         val tiny = scale.multiply(BigDecimal("1E-30"))
         if (d.takeLast(4).all { it.abs() <= tiny }) return value(v.last(), Reliability.APPROXIMATE)
 
@@ -144,6 +144,8 @@ object FunctionLimits {
         val late = range(v.takeLast(4))
         if (late.multiply(BigDecimal(16)) < early) {
             val digits = (-kotlin.math.log10(late.divide(scale, MathContext(5)).toDouble().coerceAtLeast(1e-25))).toInt().coerceIn(3, 25)
+            if (v.takeLast(4).minOrNull()!! <= BigDecimal.ZERO && v.takeLast(4).maxOrNull()!! >= BigDecimal.ZERO)
+                return LimitResult.Value(BigDecimal.ZERO, Reliability.RISKY)
             return value(v.last().round(MathContext(digits)), Reliability.RISKY, digits)
         }
         return LimitResult.Oscillating()
@@ -184,7 +186,10 @@ object FunctionLimits {
             best = aitken
             agreement = aitkenAgreement
         }
-        val scale = best.abs().max(BigDecimal.ONE)
+        val sampleScale = v.maxOf { it.abs() }
+        if (best.signum() == 0 || (best.abs() <= sampleScale.multiply(BigDecimal("1E-23")) && (best.abs() <= agreement.multiply(BigDecimal(4)) || v.all { it.signum() == -best.signum() })))
+            return LimitResult.Value(BigDecimal.ZERO, Reliability.APPROXIMATE)
+        val scale = best.abs()
         val relative = agreement.divide(scale, MathContext(5)).toDouble()
         val reliability = if (relative < 1e-10) Reliability.APPROXIMATE else Reliability.RISKY
         // Cifre affidabili: quelle su cui le stime concordano (almeno 6, al massimo 25).
@@ -218,13 +223,13 @@ object FunctionLimits {
 
     /** Valore finale: se è vicino a una frazione semplice (entro la precisione raggiunta) si usa quella. */
     private fun value(x: BigDecimal, reliability: Reliability, digits: Int = 25): LimitResult.Value {
-        if (x.abs() < BigDecimal("1E-${digits - 2}")) return LimitResult.Value(BigDecimal.ZERO, reliability)
-        val tolerance = x.abs().max(BigDecimal.ONE).multiply(BigDecimal.ONE.movePointLeft(digits - 2))
+        if (x.signum() == 0) return LimitResult.Value(BigDecimal.ZERO, reliability)
+        val tolerance = x.abs().multiply(BigDecimal.ONE.movePointLeft(digits - 2))
         for (q in 1..1000) {
             val qq = BigDecimal(q)
             val p = x.multiply(qq).setScale(0, RoundingMode.HALF_EVEN)
             val candidate = p.divide(qq, WORK)
-            if (candidate.subtract(x).abs() <= tolerance) {
+            if (p.signum() != 0 && candidate.subtract(x).abs() <= tolerance) {
                 // Frazione esatta a 34 cifre: il formattatore la mostrerà come p/q.
                 return LimitResult.Value(p.divide(qq, MathSupport.MC), reliability)
             }

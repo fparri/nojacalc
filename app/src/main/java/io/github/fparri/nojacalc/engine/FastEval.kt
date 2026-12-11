@@ -133,7 +133,11 @@ private class DoubleEvaluation(
         return when (name) {
             "sin" -> kotlin.math.sin(radians)
             "cos" -> kotlin.math.cos(radians)
-            else -> kotlin.math.tan(radians)
+            else -> {
+                // Nei grafici, una rappresentazione double esatta di un multiplo dispari di π/2
+                // va trattata come interruzione, non come una coordinata gigantesca. I punti vicini restano validi.
+                if (abs(radians % Math.PI) == Math.PI / 2) Double.NaN else kotlin.math.tan(radians)
+            }
         }
     }
 

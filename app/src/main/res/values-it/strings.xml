@@ -397,4 +397,9 @@
     <string name="integral_uncertain">Convergenza non accertata</string>
     <string name="study_holes">Buchi eliminabili stimati: %1$s</string>
     <string name="stats_remove_description">Elimina riga</string>
+    <string name="stats_absolute">Frequenza assoluta</string>
+    <string name="stats_relative">Frequenza relativa</string>
+    <string name="stats_percent">Frequenza percentuale</string>
+    <string name="stats_cumulative">Frequenza cumulata</string>
+    <string name="stats_total">Totale</string>
 </resources>

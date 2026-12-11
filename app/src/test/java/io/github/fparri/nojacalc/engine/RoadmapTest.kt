@@ -11,7 +11,10 @@ class RoadmapTest {
         val landscape = LayoutPolicy(750, 360)
         assertTrue(landscape.sideBySide); assertFalse(landscape.historyPane); assertEquals(40, landscape.toolRowHeight)
         assertFalse(LayoutPolicy(500, 300).sideBySide)
-        assertTrue(LayoutPolicy(900, 600).historyPane)
+        assertFalse(LayoutPolicy(900, 600).historyPane) // 504 dp residui: precedenza alla tastiera
+        assertFalse(LayoutPolicy(980, 600).historyPane) // margini inclusi
+        assertTrue(LayoutPolicy(1000, 600).historyPane)
+        assertTrue(LayoutPolicy(1000, 600).calculatorWidth >= 600)
         assertEquals(600, LayoutPolicy(650, 950).contentWidth)
     }
     @Test fun tinyLimits() {

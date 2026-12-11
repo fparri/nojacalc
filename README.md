@@ -152,7 +152,7 @@ antiperiodo e periodo) stanno in 15; altrimenti il numero resta decimale (1 ÷ 1
 Con **Frazioni** attivo i risultati compaiono, quando è possibile, in forma esatta: frazioni (`11/12`),
 radici (`2√2`, `√6/3`), un intero più una radice (`1/(√3 − 1)` = `(1 + √3)/2`, tan 15° = `2 − √3`, scritti
 su due livelli), multipli di π (`3π/4`) e potenze di e (`1/e`, `2/e²`, utili nello studio di funzione).
-Le forme riconosciute dal valore a 34 cifre sono compatibili entro tolleranze numeriche, non una dimostrazione di equivalenza. Per un decimale digitato direttamente, si propone una frazione solo se verificata esattamente; non si forza un periodico o radicale.
+Le forme riconosciute dal valore a 34 cifre sono compatibili entro tolleranze numeriche, non una dimostrazione di equivalenza. Per i risultati della calcolatrice si usa una riconferma numerica più severa; le stime dello Studio hanno criteri dedicati. Per un decimale digitato direttamente, si propone una frazione solo se verificata esattamente; non si forza un periodico o radicale.
 Restano decimali le somme di radici diverse (√2 + √3, sin 15° = (√6 − √2)/4) e, nella tabella delle funzioni,
 le forme con un intero più una radice (troppo larghe per le colonne).
 
@@ -493,7 +493,7 @@ Tocca l'icona degli **strumenti** in alto → **Unità**, oppure tieni premuta l
 
 Apri **Strumenti → Statistica**. Inserisci un valore per riga, con frequenza 1 per ogni dato singolo oppure la frequenza assoluta (intera, non negativa). Premi **Calcola**. Le tre schede Risultati, Frequenze e Grafico permettono di alternare le viste; **Copia** esporta il riepilogo testuale negli appunti solo su richiesta. Esempio: 5 (1), 6 (2), 7 (1) → n=4, somma=24, media=6, mediana=6, moda=6, varianza=0,5 e deviazione standard≈0,70710678. La media ponderata per frequenze è quella dei dati ripetuti.
 
-La varianza usa il divisore n (popolazione), non n−1. I duplicati vengono aggregati; se più valori distinti hanno tutti la stessa frequenza non è indicata una moda prevalente. Frequenza relativa = nᵢ/n, cumulata = somma progressiva delle frequenze in ordine dei valori. Diagramma a barre delle frequenze assolute e circolare delle percentuali (fino a 12 valori distinti). Limiti: 200 righe, frequenza max 10⁹ per riga, valori letterali con punto o virgola o E scientifica; nessuna formula nei campi Statistica. Dati locali, niente distribuzioni o regressioni. I calcoli sono arrotondati a 34 cifre e visualizzati secondo il formato scelto.
+La varianza usa il divisore n (popolazione), non n−1. I duplicati vengono aggregati; se più valori distinti hanno tutti la stessa frequenza non è indicata una moda prevalente. Nella tabella: xᵢ = valore, nᵢ = frequenza assoluta, fᵢ = nᵢ/n, % = 100·nᵢ/n, Nᵢ = somma progressiva delle frequenze in ordine dei valori. La riga finale riporta i totali; scorri orizzontalmente se necessario. Diagramma a barre delle frequenze assolute e circolare delle percentuali (fino a 12 valori distinti). Limiti: 200 righe, frequenza max 10⁹ per riga, valori letterali con punto o virgola o E scientifica; nessuna formula nei campi Statistica. Dati locali, niente distribuzioni o regressioni. I calcoli sono arrotondati a 34 cifre e visualizzati secondo il formato scelto.
 
 
 ## Tastiera fisica

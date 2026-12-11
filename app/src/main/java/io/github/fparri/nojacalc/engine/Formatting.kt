@@ -70,8 +70,10 @@ object ResultFormatter {
      * Il valore come numero periodico nel formato interno (`0.1_6`, `-2._142857`), se è una frazione il cui
      * decimale si ripete e ci sta in [PERIODIC_DIGITS] cifre; altrimenti null (decimale limitato o troppo lungo).
      */
-    fun periodic(value: BigDecimal): String? {
+    fun periodic(value: BigDecimal, strict: Boolean = false): String? {
         val f = Fractions.toFraction(value) ?: return null
+        if (strict && BigDecimal(f.denominator).multiply(value).subtract(BigDecimal(f.numerator)).abs() >
+            value.abs().multiply(BigDecimal(f.denominator)).multiply(BigDecimal("1E-30"))) return null
         var d = f.denominator
         var twos = 0
         var fives = 0
@@ -328,14 +330,14 @@ class SolutionFormatter(
             }
             return display.format(ResultFormatter.format(x, format))
         }
-        if (asFraction) exact(x, compound)?.let { return it }
+        if (asFraction) exact(x, compound, strict = literal != null)?.let { return it }
         // In decimale i numeri periodici si scrivono con il periodo: 0,3̅ invece di 0,333333333333333.
-        if (format == NumberFormat.Normal) ResultFormatter.periodic(x)?.let { return display.format(it) }
+        if (format == NumberFormat.Normal) ResultFormatter.periodic(x, strict = literal != null)?.let { return display.format(it) }
         return display.format(ResultFormatter.format(x, format))
     }
 
     /** La forma esatta di [x] (es. "√3/2", "−3π/4", "11/12", "1/e", "(1 + √5)/2"), oppure null per gli interi e i valori senza forma esatta. */
-    fun exact(x: BigDecimal, compound: Boolean = true): String? = when (val form = ExactForms.recognize(x, compound)) {
+    fun exact(x: BigDecimal, compound: Boolean = true, strict: Boolean = false): String? = when (val form = ExactForms.recognize(x, compound, strict)) {
         is ExactForm.Rational -> if (form.value.denominator == BigInteger.ONE) null else ratio(form.value.numerator, "", form.value.denominator)
         is ExactForm.Radical -> ratio(form.coefficient.numerator, "√${display.format(form.radicand.toString())}", form.coefficient.denominator)
         is ExactForm.PiMultiple -> ratio(form.coefficient.numerator, "π", form.coefficient.denominator)

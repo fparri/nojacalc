@@ -45,7 +45,24 @@ object ExactForms {
     private val MAX_E_TERM = BigInteger.valueOf(100)
 
     /** @param compound false per non cercare (p + q√r)/s: è la ricerca più lenta e nelle tabelle non sta. */
-    fun recognize(x: BigDecimal, compound: Boolean = true): ExactForm? {
+    fun recognize(x: BigDecimal, compound: Boolean = true, strict: Boolean = false): ExactForm? {
+        val form = recognizeCandidate(x, compound) ?: return null
+        if (!strict) return form
+        // Un risultato della calcolatrice ha 34 cifre; non applicare la tolleranza più larga
+        // necessaria per i flessi o altri punti stimati numericamente.
+        val candidate = when (form) {
+            is ExactForm.Rational -> form.value.decimal()
+            is ExactForm.Radical -> form.coefficient.decimal().multiply(BigMath.sqrt(BigDecimal.valueOf(form.radicand)), BigMath.WORK)
+            is ExactForm.PiMultiple -> form.coefficient.decimal().multiply(BigMath.PI, BigMath.WORK)
+            is ExactForm.EPower -> form.coefficient.decimal().multiply(E_POWERS.first { it.first == form.power }.second, BigMath.WORK)
+            is ExactForm.Quadratic -> form.surd.value
+        }
+        return form.takeIf { candidate.subtract(x).abs() <= x.abs().multiply(BigDecimal("1E-30")) }
+    }
+
+    private fun Fraction.decimal() = BigDecimal(numerator).divide(BigDecimal(denominator), BigMath.WORK)
+
+    private fun recognizeCandidate(x: BigDecimal, compound: Boolean): ExactForm? {
         Fractions.toFraction(x)?.let { return ExactForm.Rational(it) }
         radical(x)?.let { return it }
         piMultiple(x)?.let { return it }
@@ -105,7 +122,8 @@ object ExactForms {
      * non può soddisfare per caso la relazione entro la tolleranza.
      */
     private fun quadratic(x: BigDecimal): ExactForm.Quadratic? {
-        if (x.abs() > BigDecimal(1_000_000) || x.stripTrailingZeros().scale() <= 20) return null
+        // Con i limiti A/B/C qui sotto una radice non nulla non può avere questo ordine di grandezza.
+        if (x.abs() < BigDecimal("1E-6") || x.abs() > BigDecimal(1_000_000) || x.stripTrailingZeros().scale() <= 20) return null
         val xd = x.toDouble()
         val x2 = x.multiply(x, MathSupport.MC)
         for (a in 1..MAX_A) {
@@ -124,6 +142,7 @@ object ExactForms {
                 val roots = Surds.integerRoots(BigInteger.valueOf(a.toLong()), BigInteger.valueOf(b.toLong()), cc.toBigInteger()) ?: continue
                 if (roots.first.imaginary) return null
                 val surd = listOf(roots.first, roots.second).minByOrNull { it.value.subtract(x).abs() }!!
+                if (surd.value.subtract(x).abs() > x.abs().multiply(QUADRATIC_TOLERANCE)) continue
                 return ExactForm.Quadratic(surd)
             }
         }
@@ -164,7 +183,7 @@ object Fractions {
         val target = x.abs()
         // La più piccola frazione positiva ammessa è 1/1_000_000: mai confondere un nonzero con 0.
         if (target < BigDecimal("0.0000005")) return null
-        val tolerance = target.max(BigDecimal.ONE).multiply(TOLERANCE)
+        val tolerance = target.multiply(TOLERANCE)
         val mc = MathSupport.MC
         var h1 = BigInteger.ONE
         var h2 = BigInteger.ZERO

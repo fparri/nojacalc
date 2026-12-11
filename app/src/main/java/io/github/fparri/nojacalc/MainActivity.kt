@@ -674,6 +674,7 @@ class MainActivity : Activity() {
                     }.forEach { builder.removeSpan(it) }
                     builder.setSpan(ForegroundColorSpan(color), j, j+1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                     if (color == palette.displayError) builder.setSpan(android.text.style.UnderlineSpan(), j, j+1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    else builder.setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), j, j+1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 }
             }
         }
@@ -691,7 +692,7 @@ class MainActivity : Activity() {
             // Schermi larghi (tablet, pieghevoli aperti): calcolatrice a sinistra, cronologia a destra.
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             row.addView(column, LinearLayout.LayoutParams(0, MATCH_PARENT, 1f))
-            row.addView(history.buildPane(), LinearLayout.LayoutParams(dp(io.github.fparri.nojacalc.engine.LayoutPolicy.HISTORY_WIDTH), MATCH_PARENT).apply { marginStart = dp(24) })
+            row.addView(history.buildPane(), LinearLayout.LayoutParams(dp(io.github.fparri.nojacalc.engine.LayoutPolicy.HISTORY_WIDTH), MATCH_PARENT).apply { marginStart = dp(io.github.fparri.nojacalc.engine.LayoutPolicy.HISTORY_GAP) })
             root.addView(row, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         } else {
             // Su tablet in verticale il contenuto resta centrato con una larghezza comoda.
@@ -1158,7 +1159,7 @@ class MainActivity : Activity() {
                         render()
                     }
                 },
-                LinearLayout.LayoutParams(dp(64), dp(44)),
+                LinearLayout.LayoutParams(dp(64), dp(48)),
             )
             list.addView(row, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         }

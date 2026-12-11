@@ -838,7 +838,7 @@ class FunctionActivity : SheetActivity() {
                 render()
             }
         }
-        limitRow.addView(limitChip, LinearLayout.LayoutParams(WRAP_CONTENT, dp(32)).apply { marginStart = dp(8) })
+        limitRow.addView(limitChip, LinearLayout.LayoutParams(WRAP_CONTENT, dp(48)).apply { marginStart = dp(8) })
         box.addView(limitRow, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(6) })
         analysisView = TextView(this).apply {
             textSize = if (landscape) 17f else 19f

@@ -93,6 +93,6 @@
         <item>Example</item>
         <item>5 with frequency 1, 6 with frequency 2, 7 with frequency 1: n = 4, mean = 6, median = 6, mode = 6, variance = 0.5. The frequency-weighted mean equals the mean of the repeated observations.</item>
         <item>Frequencies and charts</item>
-        <item>Relative frequency = nᵢ/n; percentage = 100·nᵢ/n; cumulative = sum of frequencies up to the value. Bar and pie charts (up to 12 distinct values for pie). Population variance = Σnᵢ(xᵢ−mean)²/n; standard deviation = square root of variance. No prevailing mode if all distinct values have the same frequency.</item>
+        <item>In the table: xᵢ = value, nᵢ = absolute frequency, fᵢ = nᵢ/n, % = 100·nᵢ/n, Nᵢ = cumulative frequency. Scroll horizontally if needed. Bar and pie charts (up to 12 distinct values for pie). Population variance = Σnᵢ(xᵢ−mean)²/n; standard deviation = square root of variance. No prevailing mode if all distinct values have the same frequency.</item>
     </string-array>
 </resources>

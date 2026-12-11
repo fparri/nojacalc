@@ -71,7 +71,7 @@ object FunctionStudy {
         val fast = f.fast()
         val step = high.subtract(low, WORK).divide(BigDecimal(SAMPLES), WORK)
         val xs = List(SAMPLES + 1) { low.add(step.multiply(BigDecimal(it), WORK), WORK) }
-        val ys = xs.map { fast(it.toDouble()) }
+        val ys = f.analysisSamples(xs, fast)
 
         // ---------------------------------------------------------------- dominio e poli
         val boundaries = ArrayList<Pair<BigDecimal, Boolean>>() // (punto, appartiene al dominio)
@@ -80,8 +80,8 @@ object FunctionStudy {
             val a = ys[i].isFinite()
             val b = ys[i + 1].isFinite()
             when {
-                a && !b -> boundaries += boundary(f, xs[i], xs[i + 1])
-                !a && b -> boundaries += boundary(f, xs[i + 1], xs[i])
+                a && !b -> if (f.atOrNull(xs[i]) != null && f.atOrNull(xs[i+1]) == null) boundaries += boundary(f, xs[i], xs[i + 1])
+                !a && b -> if (f.atOrNull(xs[i+1]) != null && f.atOrNull(xs[i]) == null) boundaries += boundary(f, xs[i + 1], xs[i])
                 a && b -> pole(f, xs[i], xs[i + 1], ys[i], ys[i + 1])?.let { poles += it }
             }
         }
@@ -107,7 +107,7 @@ object FunctionStudy {
         }
         val domainPieces = domain(f, low, high, boundaries, poles)
         val domainReliability = if (boundaries.isEmpty() && poles.isEmpty() &&
-            PolynomialCheck.coefficients(f.root, f.variables) != null && ys.all { it.isFinite() })
+            f.polynomial != null && ys.all { it.isFinite() })
             Reliability.RELIABLE else Reliability.APPROXIMATE
         // Poli e confini del dominio: lì segno, crescenza e concavità possono cambiare senza uno zero.
         val barriers = poles + boundaries.map { it.first }
@@ -157,7 +157,14 @@ object FunctionStudy {
         val flexes = changes(xs, fastD2, d2, barriers, step).filter { x -> f.atOrNull(x) != null }
         val d2Breaks = (flexes + barriers).sorted()
         val curvature = signs(domainPieces, d2Breaks, low, high) { x -> d2(x)?.signum() }
-        val inflections = flexes.mapNotNull { x -> f.atOrNull(x)?.let { StudyPoint(x, tidy(it)) } }
+        val inflections = flexes.mapNotNull { x -> f.atOrNull(x)?.let { y ->
+            // Una quota piccola non basta: uno zero vicino deve essere corroborato dai segni.
+            val delta = x.abs().max(BigDecimal.ONE).multiply(BigDecimal("1E-20"))
+            val before = f.atOrNull(x.subtract(delta, WORK))
+            val after = f.atOrNull(x.add(delta, WORK))
+            val crosses = before != null && after != null && before.signum() * after.signum() <= 0
+            StudyPoint(x, if (crosses && y.abs() <= before!!.abs().max(after!!.abs())) BigDecimal.ZERO else tidy(y))
+        } }
 
         // ---------------------------------------------------------------- asintoti
         val vertical = (poles + boundaries.filter { !it.second }.map { it.first }.filter { diverges(f, it) })
@@ -168,7 +175,7 @@ object FunctionStudy {
             val l = FunctionLimits.limit(f, x, LimitSide.LEFT) as? LimitResult.Value ?: return@mapNotNull null
             val r = FunctionLimits.limit(f, x, LimitSide.RIGHT) as? LimitResult.Value ?: return@mapNotNull null
             if (l.reliability == Reliability.RISKY || r.reliability == Reliability.RISKY ||
-                l.value.subtract(r.value).abs() > l.value.abs().max(r.value.abs()).max(BigDecimal.ONE).multiply(BigDecimal("1E-12"))) null
+                l.value.subtract(r.value).abs() > l.value.abs().max(r.value.abs()).multiply(BigDecimal("1E-12"))) null
             else StudyPoint(x, l.value.add(r.value, WORK).divide(TWO, MC))
         }
         val lines = ArrayList<Asymptote.Line>()
@@ -225,7 +232,7 @@ object FunctionStudy {
      */
     private fun pole(f: UserFunction, a: BigDecimal, b: BigDecimal, ya: Double, yb: Double): BigDecimal? {
         if (ya == 0.0 || yb == 0.0 || (ya > 0) == (yb > 0)) return null
-        if (abs(ya) + abs(yb) < 1.0) return null
+        if (f.polynomial != null) return null // nessun polo polinomiale nel sottoinsieme strutturale
         var lo = a
         var hi = b
         val loSign = ya > 0
@@ -283,15 +290,23 @@ object FunctionStudy {
     private fun diverges(f: UserFunction, x: BigDecimal): Boolean {
         val scale = x.abs().max(BigDecimal.ONE)
         return listOf(1, -1).any { side ->
-            val values = listOf("1E-3", "1E-6", "1E-9", "1E-12").map { h ->
-                when (val r = f.result(x.add(scale.multiply(BigDecimal(h)).multiply(BigDecimal(side)), WORK))) {
-                    is EvalResult.Success -> r.value.abs().toDouble()
-                    is EvalResult.Failure -> if (r.error == CalcError.OVERFLOW) Double.POSITIVE_INFINITY else Double.NaN
-                }
+            val samples = listOf("1E-3", "1E-6", "1E-9", "1E-12").map { h ->
+                f.result(x.add(scale.multiply(BigDecimal(h)).multiply(BigDecimal(side)), WORK))
             }
-            values.none { it.isNaN() } &&
-                values.zipWithNext().all { (p, q) -> q > p } &&
-                values.last() >= 2 * values.first() + 10
+            val values = samples.mapNotNull { (it as? EvalResult.Success)?.value?.abs() }
+            // La crescita dei valori e degli incrementi deve essere relativa alla funzione, non a 10 unità assolute.
+            if (values.size != samples.size) {
+                // Overflow finale dopo almeno due valori finiti crescenti: evidenza numerica, non prova.
+                val prefix = samples.takeWhile { it is EvalResult.Success }.map { (it as EvalResult.Success).value.abs() }
+                prefix.size >= 2 && prefix.zipWithNext().all { (a,b) -> b > a } &&
+                    samples.drop(prefix.size).all { it is EvalResult.Failure && it.error == CalcError.OVERFLOW }
+            } else if (values.first().signum() == 0) false
+            else {
+                val increments = values.zipWithNext { a,b -> b.subtract(a, WORK) }
+                increments.all { it.signum() > 0 } &&
+                    values.last() >= values.first().multiply(TWO) &&
+                    increments.zipWithNext().all { (a,b) -> b >= a.multiply(BigDecimal("0.95")) }
+            }
         }
     }
 
@@ -357,7 +372,7 @@ object FunctionStudy {
             val n = f.atOrNull(x.negate())
             if ((p == null) != (n == null)) return Parity.NONE // dominio non simmetrico
             if (p == null || n == null) continue
-            val tolerance = BigDecimal("1E-25").multiply(p.abs().max(n.abs()).max(BigDecimal.ONE))
+            val tolerance = BigDecimal("1E-25").multiply(p.abs().max(n.abs()))
             if (p.subtract(n).abs() > tolerance) even = false
             if (p.add(n).abs() > tolerance) odd = false
             tested++
@@ -480,7 +495,7 @@ object FunctionStudy {
         val r1 = BigDecimal(4).multiply(d2).subtract(d1).divide(BigDecimal(3), WORK)
         val r2 = BigDecimal(4).multiply(d3).subtract(d2).divide(BigDecimal(3), WORK)
         val value = BigDecimal(16).multiply(r2).subtract(r1).divide(BigDecimal(15), WORK)
-        val noise = center.abs().max(BigDecimal.ONE).multiply(BigDecimal("1E-22"))
+        val noise = center.abs().multiply(BigDecimal("1E-22"))
         return if (value.abs() < noise) BigDecimal.ZERO else value
     }
 
@@ -493,23 +508,50 @@ object FunctionStudy {
      */
     private fun lineAt(f: UserFunction, side: Int): Asymptote.Line? {
         val points = listOf("1E6", "1E9", "1E12").map { BigDecimal(it).multiply(BigDecimal(side)) }
+        // Per un quoziente polinomiale, divisione dei termini principali (nessuna soglia assoluta).
+        val quotient = f.root as? Expr.Quotient
+        if (quotient != null) {
+            val a = PolynomialCheck.coefficients(quotient.left, f.variables)
+            val b = PolynomialCheck.coefficients(quotient.right, f.variables)
+            if (a != null && b != null && b.last().signum() != 0 && b.size > 1) {
+                val degree = a.size - b.size
+                if (degree > 1) return null
+                if (a.all { it.signum() == 0 }) return null
+                if (degree < 0) return Asymptote.Line(BigDecimal.ZERO, BigDecimal.ZERO, side)
+                val leading = a.last().divide(b.last(), WORK)
+                val m = if (degree == 1) leading else BigDecimal.ZERO
+                val q = if (degree == 0) leading else a[a.lastIndex-1]
+                    .subtract(m.multiply(b[b.lastIndex-1], WORK), WORK).divide(b.last(), WORK)
+                val coincident = a.indices.all { i ->
+                    a[i].compareTo(b.getOrElse(i) { BigDecimal.ZERO }.multiply(q)
+                        .add(b.getOrElse(i-1) { BigDecimal.ZERO }.multiply(m))) == 0
+                }
+                return if (coincident) null else Asymptote.Line(m.round(MC).stripTrailingZeros(), q.round(MC).stripTrailingZeros(), side)
+            }
+        }
         val values = points.map { f.atOrNull(it) ?: return null }
         fun slope(i: Int, j: Int) = values[j].subtract(values[i], WORK).divide(points[j].subtract(points[i], WORK), WORK)
         val m1 = slope(0, 1)
         val m2 = slope(1, 2)
-        val mScale = m2.abs().max(BigDecimal.ONE)
-        if (m1.subtract(m2, WORK).abs() > mScale.multiply(BigDecimal("1E-5"))) return null
-        val m = round(m2)
+        // Stima separata per pendenza e quota: non usare l'unità come pavimento.
+        // Se due stime decrescono nettamente si propone zero, sempre come risultato numerico da verificare.
+        fun stableOrDecaying(first: BigDecimal, second: BigDecimal): BigDecimal? {
+            val scale = first.abs().max(second.abs())
+            if (first.subtract(second, WORK).abs() <= scale.multiply(BigDecimal("1E-5")))
+                return round(second)
+            if (first.signum() != 0 && second.abs() <= first.abs().movePointLeft(2)) return BigDecimal.ZERO
+            return null
+        }
+        val m = stableOrDecaying(m1, m2) ?: return null
         val q1 = values[1].subtract(m.multiply(points[1], WORK), WORK)
         val q2 = values[2].subtract(m.multiply(points[2], WORK), WORK)
-        val qScale = q2.abs().max(BigDecimal.ONE)
-        if (q1.subtract(q2, WORK).abs() > qScale.multiply(BigDecimal("1E-5"))) return null
-        val q = round(q2)
+        val q = stableOrDecaying(q1, q2) ?: return null
         // Una retta non ha asintoti: f coincide già con y = mx + q (si controlla vicino all'origine).
         val exact = listOf("1.37", "2.91", "4.53").all { t ->
             val x = BigDecimal(t).multiply(BigDecimal(side))
             val y = f.atOrNull(x) ?: return@all false
-            y.subtract(m.multiply(x, WORK).add(q, WORK), WORK).abs() < BigDecimal("1E-20").multiply(y.abs().max(BigDecimal.ONE))
+            val line = m.multiply(x, WORK).add(q, WORK)
+            y.subtract(line, WORK).abs() <= BigDecimal("1E-20").multiply(y.abs().max(line.abs()))
         }
         return if (exact) null else Asymptote.Line(m, q, side)
     }
@@ -518,7 +560,6 @@ object FunctionStudy {
 
     /** Pendenza e quota di un asintoto: 10 cifre significative (le stime ai grandi x non danno di più). */
     private fun round(x: BigDecimal): BigDecimal {
-        if (x.abs() < BigDecimal("1E-9")) return BigDecimal.ZERO
         return x.round(MathContext(10, RoundingMode.HALF_EVEN)).stripTrailingZeros()
     }
 
@@ -529,7 +570,6 @@ object FunctionStudy {
     }
 
     private fun tidy(y: BigDecimal): BigDecimal {
-        if (y.abs() < BigDecimal("1E-20")) return BigDecimal.ZERO
         return y.round(MathContext(22, RoundingMode.HALF_EVEN)).stripTrailingZeros()
     }
 

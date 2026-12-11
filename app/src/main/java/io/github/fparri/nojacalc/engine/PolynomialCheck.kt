@@ -6,8 +6,9 @@ import java.math.BigDecimal
 internal object PolynomialCheck {
     private const val MAX_DEGREE = 12
     private const val MAX_DIGITS = 256
+    private const val MAX_SCALE = 1024
     private fun bounded(x: BigDecimal): BigDecimal {
-        if (x.precision() > MAX_DIGITS || x.scale() !in -MAX_DIGITS..MAX_DIGITS) throw ArithmeticException()
+        if (x.precision() > MAX_DIGITS || x.scale() !in -MAX_SCALE..MAX_SCALE) throw ArithmeticException()
         return x
     }
     fun coefficients(root: Expr, variables: Map<Char, BigDecimal>): List<BigDecimal>? {

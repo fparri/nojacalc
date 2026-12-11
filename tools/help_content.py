@@ -103,12 +103,12 @@ EN = {
 IT["help_statistics"] = [
 ("Dati", "Inserisci valori decimali (virgola o punto, anche notazione E) e frequenze intere non negative. Per dati singoli lascia 1; i duplicati si sommano. Calcola aggiorna i risultati. Fino a 200 righe, 10⁹ osservazioni per riga. I dati restano sul dispositivo."),
 ("Esempio", "5 con frequenza 1, 6 con frequenza 2, 7 con frequenza 1: n = 4, media = 6, mediana = 6, moda = 6, varianza = 0,5. La media ponderata per frequenze coincide con la media dei dati ripetuti."),
-("Frequenze e grafici", "Frequenza relativa = nᵢ/n; percentuale = 100·nᵢ/n; cumulata = somma delle frequenze fino al valore. Diagramma a barre e circolare (fino a 12 valori distinti). Varianza della popolazione = Σnᵢ(xᵢ−media)²/n; deviazione standard = radice della varianza. Nessuna moda prevalente se tutti i valori distinti hanno uguale frequenza."),
+("Frequenze e grafici", "Nella tabella: xᵢ = valore, nᵢ = frequenza assoluta, fᵢ = nᵢ/n, % = 100·nᵢ/n, Nᵢ = cumulata. Scorri in orizzontale se necessario. Diagramma a barre e circolare (fino a 12 valori distinti). Varianza della popolazione = Σnᵢ(xᵢ−media)²/n; deviazione standard = radice della varianza. Nessuna moda prevalente se tutti i valori distinti hanno uguale frequenza."),
 ]
 EN["help_statistics"] = [
 ("Data", "Enter decimal values (dot or comma, E notation also accepted) and non-negative integer frequencies. Leave 1 for individual data; duplicates are combined. Calculate updates results. Up to 200 rows, 10⁹ observations per row. Data stays on the device."),
 ("Example", "5 with frequency 1, 6 with frequency 2, 7 with frequency 1: n = 4, mean = 6, median = 6, mode = 6, variance = 0.5. The frequency-weighted mean equals the mean of the repeated observations."),
-("Frequencies and charts", "Relative frequency = nᵢ/n; percentage = 100·nᵢ/n; cumulative = sum of frequencies up to the value. Bar and pie charts (up to 12 distinct values for pie). Population variance = Σnᵢ(xᵢ−mean)²/n; standard deviation = square root of variance. No prevailing mode if all distinct values have the same frequency."),
+("Frequencies and charts", "In the table: xᵢ = value, nᵢ = absolute frequency, fᵢ = nᵢ/n, % = 100·nᵢ/n, Nᵢ = cumulative frequency. Scroll horizontally if needed. Bar and pie charts (up to 12 distinct values for pie). Population variance = Σnᵢ(xᵢ−mean)²/n; standard deviation = square root of variance. No prevailing mode if all distinct values have the same frequency."),
 ]
 
 def esc(t):

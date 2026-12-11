@@ -93,6 +93,6 @@
         <item>Esempio</item>
         <item>5 con frequenza 1, 6 con frequenza 2, 7 con frequenza 1: n = 4, media = 6, mediana = 6, moda = 6, varianza = 0,5. La media ponderata per frequenze coincide con la media dei dati ripetuti.</item>
         <item>Frequenze e grafici</item>
-        <item>Frequenza relativa = nᵢ/n; percentuale = 100·nᵢ/n; cumulata = somma delle frequenze fino al valore. Diagramma a barre e circolare (fino a 12 valori distinti). Varianza della popolazione = Σnᵢ(xᵢ−media)²/n; deviazione standard = radice della varianza. Nessuna moda prevalente se tutti i valori distinti hanno uguale frequenza.</item>
+        <item>Nella tabella: xᵢ = valore, nᵢ = frequenza assoluta, fᵢ = nᵢ/n, % = 100·nᵢ/n, Nᵢ = cumulata. Scorri in orizzontale se necessario. Diagramma a barre e circolare (fino a 12 valori distinti). Varianza della popolazione = Σnᵢ(xᵢ−media)²/n; deviazione standard = radice della varianza. Nessuna moda prevalente se tutti i valori distinti hanno uguale frequenza.</item>
     </string-array>
 </resources>

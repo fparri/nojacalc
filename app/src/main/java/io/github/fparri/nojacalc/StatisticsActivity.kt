@@ -13,6 +13,11 @@ import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.Button
+import android.widget.HorizontalScrollView
+import android.widget.TableLayout
+import android.widget.TableRow
+import android.content.res.ColorStateList
+import android.graphics.Typeface
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -51,7 +56,12 @@ class StatisticsActivity : SheetActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val root = column().apply { setBackgroundColor(palette.background) }
-        window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        // Da API 30 gli inset IME qui sotto sostituiscono adjustResize, mantenuto per API 26–29.
+        if (android.os.Build.VERSION.SDK_INT < 30) {
+            @Suppress("DEPRECATION")
+            val legacyResize = android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+            window.setSoftInputMode(legacyResize)
+        }
         root.setOnApplyWindowInsetsListener { view, insets ->
             val bars = systemBarInsets(insets)
             if (android.os.Build.VERSION.SDK_INT >= 30) bars[3] = maxOf(bars[3], insets.getInsets(android.view.WindowInsets.Type.ime()).bottom)
@@ -117,7 +127,15 @@ class StatisticsActivity : SheetActivity() {
     private fun line() = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
     private fun weight() = LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)
     private fun label(s: CharSequence) = TextView(this).apply { text = s; textSize = 16f; setTextColor(palette.onBackground); setPadding(dp(4), dp(8), dp(4), dp(8)) }
-    private fun button(id: Int, action: () -> Unit) = Button(this).apply { setText(id); isAllCaps = false; minHeight = dp(48); setOnClickListener { action() } }
+    private fun button(id: Int, action: () -> Unit) = Button(this).apply {
+        setText(id); isAllCaps = false; minHeight = dp(48); textSize = 16f
+        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        val primary = id == R.string.stats_calculate
+        val states = arrayOf(intArrayOf(-android.R.attr.state_enabled), intArrayOf())
+        backgroundTintList = ColorStateList(states, intArrayOf(palette.panel, if (primary) palette.accent else palette.container))
+        setTextColor(ColorStateList(states, intArrayOf(palette.onBackgroundVariant, if (primary) palette.onAccent else palette.onBackground)))
+        setOnClickListener { action() }
+    }
     private fun field(value: String, frequency: Boolean) = EditText(this).apply {
         setSingleLine(true); textSize = 17f; minHeight = dp(48)
         setTextColor(palette.onBackground)
@@ -187,6 +205,36 @@ class StatisticsActivity : SheetActivity() {
         resultLines(r).joinToString("\n") { (id, value) -> "${getString(id)}: $value" } + "\n" +
             r.frequencies.joinToString("\n", transform = ::frequencyLine)
     }
+    /** Tabella con colonne allineate e scorrimento orizzontale: nessuna cifra tagliata a font grandi. */
+    private fun frequencyTable(r: Statistics.Result): View {
+        val headers = listOf(R.string.stats_value, R.string.stats_absolute, R.string.stats_relative,
+            R.string.stats_percent, R.string.stats_cumulative)
+        val short = listOf("xᵢ", "nᵢ", "fᵢ", "%", "Nᵢ")
+        val table = TableLayout(this).apply { isStretchAllColumns = true }
+        fun row(values: List<String>, heading: Boolean = false) {
+            val tr = TableRow(this)
+            if (heading) tr.setBackgroundColor(palette.panel)
+            values.forEachIndexed { i, value ->
+                tr.addView(label(value).apply {
+                    gravity = Gravity.END or Gravity.CENTER_VERTICAL
+                    minWidth = dp(72)
+                    setPadding(dp(8), dp(10), dp(8), dp(10))
+                    if (heading) typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                    contentDescription = if (heading) getString(headers[i]) else "${getString(headers[i])}: $value"
+                    if (heading && android.os.Build.VERSION.SDK_INT >= 28) isAccessibilityHeading = true
+                }, TableRow.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
+            }
+            table.addView(tr)
+        }
+        row(short, true)
+        r.frequencies.forEach { f -> row(listOf(dataValue(f.value), f.count.toString(), number(f.relative),
+            number(f.percent), f.cumulative.toString())) }
+        row(listOf(getString(R.string.stats_total), r.count.toString(), "1", "100", r.count.toString()))
+        return HorizontalScrollView(this).apply {
+            isFillViewport = true
+            addView(table, android.widget.FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
+        }
+    }
     private fun render() {
         output.removeAllViews()
         tabs.forEachIndexed { i, b ->
@@ -199,7 +247,7 @@ class StatisticsActivity : SheetActivity() {
         val r = result ?: return
         when (section) {
             0 -> resultLines(r).forEach { (id, value) -> output.addView(label("${getString(id)}: $value")) }
-            1 -> r.frequencies.forEach { output.addView(label(frequencyLine(it))) }
+            1 -> output.addView(frequencyTable(r))
             else -> {
                 output.addView(label(getString(R.string.stats_bars)))
                 val max = r.frequencies.maxOf { it.count }

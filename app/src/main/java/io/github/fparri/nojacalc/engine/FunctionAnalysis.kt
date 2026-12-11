@@ -15,6 +15,7 @@ class UserFunction(
 ) {
     /** L'espressione analizzata una volta sola: ogni valutazione percorre solo l'albero. */
     internal val root: Expr = ExpressionParser.parse(expression)
+    internal val polynomial by lazy { PolynomialCheck.coefficients(root, variables) }
 
     /** f(x); lancia [CalcException] fuori dal dominio e [Cancelled] se il calcolo non serve più. */
     fun at(x: BigDecimal): BigDecimal {
@@ -36,6 +37,26 @@ class UserFunction(
         EvalResult.Failure(e.error)
     } catch (e: ArithmeticException) {
         EvalResult.Failure(CalcError.OVERFLOW)
+    }
+
+    /** Corregge un numero limitato di campioni sospetti nell'analisi, non nel disegno interattivo.
+     * Un valore non rappresentabile in Double resta tale: non trasformarlo in un valore fittizio. */
+    internal fun analysisSamples(xs: List<BigDecimal>, fast: (Double) -> Double): List<Double> {
+        val samples = xs.map { fast(it.toDouble()) }.toMutableList()
+        var budget = 64
+        for (i in xs.indices) {
+            if (budget == 0) break
+            val v = samples[i]
+            if (v.isFinite() && v != 0.0) continue
+            // Dà precedenza alle transizioni e agli zeri isolati; le regioni interamente invalide
+            // non diventano migliaia di valutazioni BigDecimal.
+            if (listOfNotNull(samples.getOrNull(i-1), samples.getOrNull(i+1)).none { it.isFinite() && it != 0.0 }) continue
+            budget--
+            val exact = atOrNull(xs[i]) ?: continue
+            val recovered = exact.toDouble()
+            if (recovered.isFinite()) samples[i] = recovered
+        }
+        return samples
     }
 
     /** La stessa funzione in double, per i grafici e per cercare dove f cambia segno. */
@@ -75,6 +96,12 @@ object FunctionAnalysis {
      */
     fun derivative(f: UserFunction, x0: BigDecimal): BigDecimal {
         val fx = f.at(x0)
+        f.polynomial?.let { coefficients ->
+            val result = coefficients.indices.drop(1).reversed().fold(BigDecimal.ZERO) { acc, i ->
+                acc.multiply(x0, WORK).add(coefficients[i].multiply(BigDecimal(i), WORK), WORK)
+            }
+            return MathSupport.checked(result.round(MC).stripTrailingZeros())
+        }
         val h = x0.abs().max(BigDecimal.ONE).multiply(BigDecimal("1E-6"))
 
         fun central(step: BigDecimal): BigDecimal =
@@ -87,8 +114,13 @@ object FunctionAnalysis {
         val half = h.divide(TWO)
         val right = TWO.multiply(forward(half)).subtract(forward(h), WORK)
         val left = TWO.multiply(backward(half)).subtract(backward(h), WORK)
-        val scale = right.abs().max(left.abs()).max(BigDecimal.ONE)
-        if (right.subtract(left).abs() > scale.multiply(BigDecimal("1E-6"))) throw CalcException(CalcError.UNDEFINED)
+        val quarter = half.divide(TWO)
+        val right2 = TWO.multiply(forward(quarter)).subtract(forward(half), WORK)
+        val left2 = TWO.multiply(backward(quarter)).subtract(backward(half), WORK)
+        val scale = right2.abs().max(left2.abs())
+        val uncertainty = right2.subtract(right).abs().add(left2.subtract(left).abs())
+        if (right2.subtract(left2).abs() > scale.multiply(BigDecimal("1E-6")).add(uncertainty.multiply(TWO)))
+            throw CalcException(CalcError.UNDEFINED)
 
         // Richardson su differenze centrali: D(h), D(h/2), D(h/4).
         val d1 = central(h)
@@ -102,7 +134,6 @@ object FunctionAnalysis {
 
     /** Toglie il rumore delle ultime cifre: le derivate numeriche hanno circa 25 cifre corrette. */
     private fun tidy(x: BigDecimal): BigDecimal {
-        if (x.abs() < BigDecimal("1E-24")) return BigDecimal.ZERO
         return MathSupport.checked(x.round(MathContext(22, RoundingMode.HALF_EVEN)).stripTrailingZeros())
     }
 
@@ -296,11 +327,17 @@ object FunctionAnalysis {
     fun findZeros(f: UserFunction, a: BigDecimal, b: BigDecimal, limit: Int = 20): ZeroSearch {
         val low = a.min(b)
         val high = a.max(b)
+        f.polynomial?.takeIf { it.size in 2..3 }?.let { c ->
+            PolynomialCheck.realRoots(c)?.let { roots ->
+                val inside = roots.filter { it in low..high }
+                return ZeroSearch(inside.take(limit), inside.size > limit)
+            }
+        }
         val fast = f.fast()
         val samples = 1000
         val step = high.subtract(low, WORK).divide(BigDecimal(samples), WORK)
         val xs = List(samples + 1) { low.add(step.multiply(BigDecimal(it), WORK), WORK) }
-        val ys = xs.map { fast(it.toDouble()) }
+        val ys = f.analysisSamples(xs, fast)
         val found = ArrayList<BigDecimal>()
         val exact: (BigDecimal) -> BigDecimal? = { f.atOrNull(it) }
         for (i in 0 until samples) {
@@ -320,7 +357,7 @@ object FunctionAnalysis {
                 val previous = ys[i - 1]
                 // Solo un minimo vero, ben sotto i vicini: non il rumore di una funzione quasi costante.
                 if (previous.isFinite() && kotlin.math.abs(y0) < kotlin.math.abs(previous) && kotlin.math.abs(y0) <= kotlin.math.abs(y1) &&
-                    previous * y1 > 0 && y0 * y1 >= 0 && kotlin.math.abs(y0) <= 0.5 * maxOf(kotlin.math.abs(previous), kotlin.math.abs(y1))
+                    (previous > 0 && y1 > 0 || previous < 0 && y1 < 0) && (y0 == 0.0 || (y0 > 0) == (y1 > 0)) && kotlin.math.abs(y0) <= 0.5 * maxOf(kotlin.math.abs(previous), kotlin.math.abs(y1))
                 ) {
                     val result = NumericSolver.solve(f.expression, f.angleUnit, null, f.variables, 'X', xs[i])
                     val root = (result as? EvalResult.Success)?.value

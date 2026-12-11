@@ -420,4 +420,9 @@
     <string name="integral_uncertain">Convergence not established</string>
     <string name="study_holes">Estimated removable holes: %1$s</string>
     <string name="stats_remove_description">Remove row</string>
+    <string name="stats_absolute">Absolute frequency</string>
+    <string name="stats_relative">Relative frequency</string>
+    <string name="stats_percent">Percentage frequency</string>
+    <string name="stats_cumulative">Cumulative frequency</string>
+    <string name="stats_total">Total</string>
 </resources>
