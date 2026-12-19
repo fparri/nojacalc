@@ -7,7 +7,7 @@ import java.math.BigDecimal
  * @property time quando è stato fatto (millisecondi; 0 = sconosciuto, per la cronologia delle versioni precedenti).
  * @property remainder resto della divisione con resto: allora [result] è il quoziente.
  */
-data class HistoryEntry(val expression: String, val result: String, val time: Long = 0, val remainder: String? = null)
+data class HistoryEntry(val expression: String, val result: String, val time: Long = 0, val remainder: String? = null, val exact: Fraction? = null, val raw: String? = null)
 
 /**
  * Stato completo della calcolatrice, indipendente da Android.
@@ -24,6 +24,8 @@ class CalculatorSession(
     variables: Map<Char, BigDecimal> = emptyMap(),
     /** Orologio per l'ora dei calcoli (sostituibile nei test). */
     private val clock: () -> Long = System::currentTimeMillis,
+    variableExact: Map<Char, Fraction> = emptyMap(),
+    deferredPreview: Boolean = false,
 ) {
     var calc: CalculatorState = calc
         private set
@@ -36,17 +38,38 @@ class CalculatorSession(
     var variables: Map<Char, BigDecimal> = variables.filterKeys { it in VARIABLES }
         private set
 
+    var variableExact: Map<Char, Fraction> = variableExact.filterKeys { it in this.variables }
+        private set
+
     /** Espressione dell'ultimo "=", mostrata sopra il risultato. */
     var lastExpression: String? = lastExpression
         private set
 
-    /** Anteprima del risultato mentre si digita. */
-    var preview: BigDecimal? = CalculatorEditor.preview(calc, angleUnit, this.variables)
+    /** L'Activity usa snapshot immutabili sul worker; i test del motore restano sincroni. */
+    internal var deferredPreview = deferredPreview
+    internal var previewRevision = 0L
         private set
+    internal data class PreviewRequest(
+        val revision: Long, val state: CalculatorState, val angle: AngleUnit,
+        val variables: Map<Char, BigDecimal>, val exact: Map<Char, Fraction>,
+    ) {
+        fun compute() = CalculatorEditor.previewResult(state, angle, variables, exact)
+    }
+    internal fun previewRequest() = PreviewRequest(previewRevision, calc, angleUnit, variables, variableExact)
+    internal fun acceptPreview(request: PreviewRequest, result: EvalResult.Success?): Boolean {
+        if (request.revision != previewRevision) return false
+        previewResult = result
+        return true
+    }
+
+    /** Anteprima del risultato mentre si digita. */
+    internal var previewResult = if (deferredPreview) null else CalculatorEditor.previewResult(calc, angleUnit, this.variables, this.variableExact)
+        private set
+    val preview: BigDecimal? get() = previewResult?.value
 
     /** Applica un tasto. Restituisce true se la cronologia è cambiata (va salvata). */
     fun onKey(key: CalcKey): Boolean {
-        val transition = CalculatorEditor.onKey(calc, key, angleUnit, variables, divisionMakesFraction)
+        val transition = CalculatorEditor.onKey(calc, key, angleUnit, variables, divisionMakesFraction, variableExact)
         val completed = transition.completed
         calc = transition.state
         lastExpression = when {
@@ -55,7 +78,7 @@ class CalculatorSession(
             else -> lastExpression
         }
         if (completed != null) {
-            val entry = HistoryEntry(completed.expression, completed.result, clock(), completed.remainder)
+            val entry = HistoryEntry(completed.expression, completed.result, clock(), completed.remainder, completed.exact, completed.raw)
             history = (listOf(entry) + history).take(MAX_HISTORY)
         }
         updatePreview()
@@ -68,7 +91,7 @@ class CalculatorSession(
     }
 
     fun useHistoryValue(entry: HistoryEntry) {
-        calc = CalculatorEditor.insertValue(calc, entry.result)
+        calc = CalculatorEditor.insertValue(calc, entry.result, entry.exact, entry.raw?.toBigDecimalOrNull())
         lastExpression = null
         updatePreview()
     }
@@ -83,7 +106,8 @@ class CalculatorSession(
             editExpression(value)
             return
         }
-        calc = CalculatorEditor.insertValue(calc, if (isNumber) value else "($value)")
+        calc = CalculatorEditor.insertValue(calc, if (isNumber) value else "($value)",
+            if (isNumber) value.toBigDecimalOrNull()?.let(RationalMath::decimal) else null)
         lastExpression = null
         updatePreview()
     }
@@ -94,7 +118,7 @@ class CalculatorSession(
      */
     fun editExpression(expression: String) {
         if (expression.isEmpty()) return
-        calc = CalculatorState(expression = expression, ans = calc.ans)
+        calc = CalculatorState(expression = expression, ans = calc.ans, ansExact = calc.ansExact)
         lastExpression = null
         updatePreview()
     }
@@ -134,13 +158,15 @@ class CalculatorSession(
     /** True se c'è un valore da salvare con STO o M+ (un risultato o un'espressione da calcolare). */
     val canStore: Boolean get() = calc.expression.isNotEmpty() || calc.ans != null
 
-    fun setVariables(values: Map<Char, BigDecimal>) {
+    fun setVariables(values: Map<Char, BigDecimal>, exact: Map<Char, Fraction> = emptyMap()) {
         variables = values.filterKeys { it in VARIABLES }
+        variableExact = exact.filterKeys { it in variables }
         updatePreview()
     }
 
     fun clearVariables() {
         variables = emptyMap()
+        variableExact = emptyMap()
         updatePreview()
     }
 
@@ -148,12 +174,13 @@ class CalculatorSession(
     fun store(name: Char): Boolean {
         require(name in VARIABLES)
         val (value, historyChanged) = commitValue()
-        if (value != null) setVariable(name, value)
+        if (value != null) setVariable(name, value, calc.ansExact)
         return historyChanged
     }
 
-    private fun setVariable(name: Char, value: BigDecimal) {
+    private fun setVariable(name: Char, value: BigDecimal, exact: Fraction?) {
         variables = variables + (name to value)
+        variableExact = if (exact == null) variableExact - name else variableExact + (name to exact)
         updatePreview()
     }
 
@@ -165,7 +192,8 @@ class CalculatorSession(
     }
 
     private fun updatePreview() {
-        preview = CalculatorEditor.preview(calc, angleUnit, variables)
+        previewRevision++
+        previewResult = if (deferredPreview) null else CalculatorEditor.previewResult(calc, angleUnit, variables, variableExact)
     }
 
     companion object {

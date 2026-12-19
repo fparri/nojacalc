@@ -74,6 +74,10 @@ object ResultFormatter {
         val f = Fractions.toFraction(value) ?: return null
         if (strict && BigDecimal(f.denominator).multiply(value).subtract(BigDecimal(f.numerator)).abs() >
             value.abs().multiply(BigDecimal(f.denominator)).multiply(BigDecimal("1E-30"))) return null
+        return periodic(f)
+    }
+
+    internal fun periodic(f: Fraction): String? {
         var d = f.denominator
         var twos = 0
         var fives = 0
@@ -176,8 +180,8 @@ class DisplayFormatter(
     /** Testo su una riga (le frazioni su due livelli diventano `a/b`): cronologia, appunti, risultati. */
     fun format(internal: String, ans: BigDecimal? = null): String = FractionText.linearize(layout(internal, ans).text)
 
-    fun layout(internal: String, ans: BigDecimal? = null): Layout {
-        val s = if (ans != null) ExpressionText.expandAns(internal, ans) else internal
+    fun layout(internal: String, ans: BigDecimal? = null, exact: Fraction? = null): Layout {
+        val s = if (ans != null) ExpressionText.expandAns(internal, ans, exact) else internal
         val out = StringBuilder()
         val positions = IntArray(s.length + 1)
         var i = 0
@@ -334,6 +338,35 @@ class SolutionFormatter(
         // In decimale i numeri periodici si scrivono con il periodo: 0,3̅ invece di 0,333333333333333.
         if (format == NumberFormat.Normal) ResultFormatter.periodic(x, strict = literal != null)?.let { return display.format(it) }
         return display.format(ResultFormatter.format(x, format))
+    }
+
+    /** Risultato della calcolatrice con provenienza nota. Nessun riconoscimento euristico per i razionali provati. */
+    internal fun calculator(result: EvalResult.Success, asFraction: Boolean): Pair<String, Boolean> {
+        val f = result.exact
+        if (f != null) {
+            if (asFraction && f.denominator != BigInteger.ONE &&
+                f.numerator.abs().toString().length <= 15 && f.denominator.toString().length <= 15)
+                return ratio(f.numerator, "", f.denominator) to true
+            if (format == NumberFormat.Normal) ResultFormatter.periodic(f)?.let { return display.format(it) to true }
+            val shown = ResultFormatter.format(result.value, format)
+            val decimal = shown.toBigDecimalOrNull()
+            val equal = decimal != null && decimal.multiply(BigDecimal(f.denominator)).compareTo(BigDecimal(f.numerator)) == 0
+            return display.format(shown) to equal
+        }
+        // Una radice diretta ha una prova semplice: il quadrato della forma riconosciuta
+        // deve coincidere esattamente con il radicando razionale e il segno deve essere positivo.
+        if (asFraction && result.rootOf != null) {
+            val form = ExactForms.recognize(result.value, compound = false, strict = true)
+            if (form is ExactForm.Radical && form.coefficient.numerator.signum() > 0) {
+                val square = RationalMath.multiply(form.coefficient, form.coefficient)?.let {
+                    RationalMath.multiply(it, Fraction(BigInteger.valueOf(form.radicand), BigInteger.ONE))
+                }
+                if (square == result.rootOf)
+                    return ratio(form.coefficient.numerator, "√${display.format(form.radicand.toString())}", form.coefficient.denominator) to true
+            }
+        }
+        // Le altre forme riconosciute numericamente restano compatibili, ma non dimostrate.
+        return value(result.value, asFraction, literal = "") to false
     }
 
     /** La forma esatta di [x] (es. "√3/2", "−3π/4", "11/12", "1/e", "(1 + √5)/2"), oppure null per gli interi e i valori senza forma esatta. */

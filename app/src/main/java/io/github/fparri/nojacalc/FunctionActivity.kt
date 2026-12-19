@@ -1,6 +1,9 @@
 package io.github.fparri.nojacalc
 
+import android.graphics.Color
 import android.graphics.Typeface
+import android.content.res.ColorStateList
+import android.graphics.drawable.RippleDrawable
 import android.os.Bundle
 import android.text.TextUtils
 import android.view.Gravity
@@ -29,6 +32,7 @@ import io.github.fparri.nojacalc.engine.ResultFormatter
 import io.github.fparri.nojacalc.engine.UserFunction
 import io.github.fparri.nojacalc.ui.resultText
 import io.github.fparri.nojacalc.engine.FunctionStudyResult
+import io.github.fparri.nojacalc.engine.GraphInteraction
 import io.github.fparri.nojacalc.engine.LimitResult
 import io.github.fparri.nojacalc.engine.LimitSide
 import io.github.fparri.nojacalc.engine.Reliability
@@ -55,6 +59,7 @@ import io.github.fparri.nojacalc.ui.dp
 import io.github.fparri.nojacalc.ui.errorMessage
 import io.github.fparri.nojacalc.ui.expressionMathEntries
 import io.github.fparri.nojacalc.ui.roundedDrawable
+import io.github.fparri.nojacalc.ui.rippleColor
 import io.github.fparri.nojacalc.ui.showMathMenu
 import io.github.fparri.nojacalc.ui.showSaveToVariable
 import org.json.JSONObject
@@ -93,6 +98,11 @@ class FunctionActivity : SheetActivity() {
     private lateinit var tableMessage: TextView
     private lateinit var tableScroll: ScrollView
     private var tableRows: List<Triple<TextView, TextView, TextView>> = emptyList()
+    private var tableRowViews: List<LinearLayout> = emptyList()
+    private var tableXValues: List<BigDecimal> = emptyList()
+    private lateinit var tablePointSelection: TextView
+    private var selectedTraceX: BigDecimal? = null
+    private var selectedTraceFromGraph = false
     private lateinit var secondHeader: View
 
     private lateinit var graphBox: View
@@ -179,7 +189,9 @@ class FunctionActivity : SheetActivity() {
                     else -> Unit
                 }
             } else {
+                val functionChanged = sheet.selected in FunctionSheet.FUNCTIONS
                 sheet.onKey(action.key)
+                if (functionChanged) clearTraceSelection()
                 invalidateAnalysis()
             }
             is PadAction.SetFunctionTab -> sheet.setTab(action.tab)
@@ -188,11 +200,13 @@ class FunctionActivity : SheetActivity() {
                 SheetCommand.PREVIOUS_CELL -> sheet.previous()
                 SheetCommand.CLEAR_CELLS -> {
                     sheet.clearAll()
+                    clearTraceSelection()
                     invalidateAnalysis()
                 }
             }
             PadAction.ToggleAngle -> {
                 sheet.angleUnit = if (sheet.angleUnit == AngleUnit.DEGREES) AngleUnit.RADIANS else AngleUnit.DEGREES
+                clearTraceSelection()
                 invalidateAnalysis()
             }
             PadAction.ToggleFraction -> {
@@ -419,15 +433,110 @@ class FunctionActivity : SheetActivity() {
             getString(errorMessage((error as? CalcException)?.error ?: CalcError.SYNTAX))
         }
 
+    private fun clearTraceSelection() {
+        selectedTraceX = null
+        selectedTraceFromGraph = false
+        if (::graphView.isInitialized) graphView.setTraceX(null)
+        if (::tablePointSelection.isInitialized) updateTablePointSelection()
+    }
+
+    private fun selectTableRow(index: Int) {
+        val x = tableXValues.getOrNull(index) ?: return
+        selectedTraceX = x
+        selectedTraceFromGraph = false
+        graphView.setTraceX(x.toDouble(), reveal = true)
+        updateTablePointSelection()
+    }
+
+    /** Aggiorna il riepilogo del punto e seleziona una riga solo quando x coincide davvero. */
+    private fun updateTablePointSelection() {
+        val x = selectedTraceX
+        if (x == null) {
+            if (tableXValues.isEmpty()) {
+                tablePointSelection.visibility = View.GONE
+            } else {
+                tablePointSelection.text = getString(R.string.graph_table_hint)
+                tablePointSelection.contentDescription = tablePointSelection.text
+                tablePointSelection.textSize = 14f
+                tablePointSelection.setTextColor(palette.onBackgroundVariant)
+                tablePointSelection.setPadding(dp(4), dp(4), dp(4), dp(4))
+                tablePointSelection.background = null
+                tablePointSelection.visibility = View.VISIBLE
+            }
+            tablePointSelection.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_NONE
+        } else {
+            val variables = settings.variables
+            val f = sheet.function(variables).getOrNull()
+            val g = sheet.secondFunction(variables)?.getOrNull()
+            val exactPresentation = asFraction && !selectedTraceFromGraph
+            fun value(function: UserFunction?): String = when (val result = function?.result(x)) {
+                is EvalResult.Success -> solutions.value(result.value, exactPresentation, compound = false)
+                is EvalResult.Failure -> getString(R.string.undefined_short)
+                null -> getString(R.string.undefined_short)
+            }
+            val xText = display.format(ResultFormatter.toInternal(x))
+            val fText = value(f)
+            tablePointSelection.text = if (g == null) {
+                getString(R.string.graph_selected_point, xText, fText)
+            } else {
+                getString(R.string.graph_selected_point_with_g, xText, fText, value(g))
+            }
+            tablePointSelection.contentDescription = tablePointSelection.text
+            tablePointSelection.textSize = UiMetrics.LABEL_SP
+            tablePointSelection.setTextColor(palette.accent)
+            tablePointSelection.setPadding(dp(12), dp(8), dp(12), dp(8))
+            tablePointSelection.background = roundedDrawable(palette.panel, dp(12).toFloat())
+            tablePointSelection.visibility = View.VISIBLE
+            tablePointSelection.accessibilityLiveRegion = if (selectedTraceFromGraph) {
+                View.ACCESSIBILITY_LIVE_REGION_POLITE
+            } else {
+                View.ACCESSIBILITY_LIVE_REGION_NONE
+            }
+        }
+
+        val exactIndex = x?.let { GraphInteraction.exactTableRow(tableXValues, it) }
+        tableRowViews.forEachIndexed { index, row ->
+            val selected = index == exactIndex
+            row.background = if (selected) {
+                cellBackground(palette, selected = true, error = false)
+            } else {
+                RippleDrawable(
+                    ColorStateList.valueOf(rippleColor(palette.onBackground)),
+                    roundedDrawable(if (index % 2 == 0) palette.panel else Color.TRANSPARENT, dp(12).toFloat()),
+                    null,
+                )
+            }
+            row.isSelected = selected
+            val color = if (selected) palette.onSelectedContainer else palette.onBackground
+            tableRows.getOrNull(index)?.let { (xView, yView, gView) ->
+                xView.setTextColor(color)
+                yView.setTextColor(color)
+                gView.setTextColor(color)
+            }
+        }
+
+        if (x != null && selectedTraceFromGraph && sheet.tab == FunctionTab.TABLE) {
+            val nearest = GraphInteraction.nearestTableRow(tableXValues, x)
+            if (nearest != null) tableScroll.post {
+                tableRowViews.getOrNull(nearest)?.let { row ->
+                    if (tableScroll.isShown) tableScroll.smoothScrollTo(0, row.top)
+                }
+            }
+        }
+    }
+
     private fun renderTable() {
         val result = sheet.table(variables = settings.variables)
         val rows = result.getOrNull()
         tableMessage.visibility = if (rows == null) View.VISIBLE else View.GONE
         tableScroll.visibility = if (rows == null) View.GONE else View.VISIBLE
         if (rows == null) {
+            tableXValues = emptyList()
             tableMessage.text = failureText(result.exceptionOrNull())
+            updateTablePointSelection()
             return
         }
+        tableXValues = rows.map { it.x }
         val withSecond = sheet.secondExpression.isNotEmpty()
         secondHeader.visibility = if (withSecond) View.VISIBLE else View.GONE
         tableRows.forEachIndexed { i, (xView, yView, gView) ->
@@ -439,7 +548,21 @@ class FunctionActivity : SheetActivity() {
             xView.text = number(row.x)
             showValue(yView, row.f)
             row.g?.let { showValue(gView, it) }
+            val fDescription = when (val value = row.f) {
+                is EvalResult.Success -> solutions.value(value.value, asFraction, compound = false)
+                is EvalResult.Failure -> getString(R.string.undefined_short)
+            }
+            val gDescription = row.g?.let { value -> when (value) {
+                is EvalResult.Success -> solutions.value(value.value, asFraction, compound = false)
+                is EvalResult.Failure -> getString(R.string.undefined_short)
+            } }
+            tableRowViews.getOrNull(i)?.contentDescription = if (gDescription == null) {
+                getString(R.string.graph_table_row_description, display.format(ResultFormatter.toInternal(row.x)), fDescription)
+            } else {
+                getString(R.string.graph_table_row_description_with_g, display.format(ResultFormatter.toInternal(row.x)), fDescription, gDescription)
+            }
         }
+        updateTablePointSelection()
     }
 
     private fun showValue(view: TextView, value: EvalResult) {
@@ -466,27 +589,31 @@ class FunctionActivity : SheetActivity() {
         val used = usedParameters()
         sliders.show(used, variables)
         val key = listOf(sheet.expression, sheet.secondExpression, sheet.angleUnit, used.map { variables[it] })
-        if (graphKey == key) return
-        graphKey = key
-        currentFunction = sheet.function(variables).getOrNull()
-        currentSecond = sheet.secondFunction(variables)?.getOrNull()
-        graphView.showFunctions(currentFunction?.fast(), currentSecond?.fast())
-        graphView.marks = study?.getOrNull()?.takeIf { studyFor == (sheet.expression to sheet.angleUnit) }?.let { r ->
-            GraphView.StudyMarks(
-                extrema = (r.maxima + r.minima).map { it.x.toDouble() to it.y.toDouble() },
-                inflections = r.inflections.map { it.x.toDouble() to it.y.toDouble() },
-                zeros = r.zeros.map { it.toDouble() },
-                verticals = r.vertical.map { it.toDouble() },
-                lines = r.lines.map { Triple(it.m.toDouble(), it.q.toDouble(), it.side) },
-                holes = r.holes.map { it.x.toDouble() to it.y.toDouble() },
-            )
+        if (graphKey != key) {
+            graphKey = key
+            currentFunction = sheet.function(variables).getOrNull()
+            currentSecond = sheet.secondFunction(variables)?.getOrNull()
+            graphView.showFunctions(currentFunction?.fast(), currentSecond?.fast())
+            graphView.marks = study?.getOrNull()?.takeIf { studyFor == (sheet.expression to sheet.angleUnit) }?.let { r ->
+                GraphView.StudyMarks(
+                    extrema = (r.maxima + r.minima).map { it.x.toDouble() to it.y.toDouble() },
+                    inflections = r.inflections.map { it.x.toDouble() to it.y.toDouble() },
+                    zeros = r.zeros.map { it.toDouble() },
+                    verticals = r.vertical.map { it.toDouble() },
+                    lines = r.lines.map { Triple(it.m.toDouble(), it.q.toDouble(), it.side) },
+                    holes = r.holes.map { it.x.toDouble() to it.y.toDouble() },
+                )
+            }
         }
+        val step = (sheet.parameter(FunctionCell.TABLE_STEP) as? EvalResult.Success)?.value?.abs()?.toDouble()
+        graphView.traceStep = step?.takeIf { it.isFinite() && it > 0.0 } ?: 0.0
+        graphView.setTraceX(selectedTraceX?.toDouble())
     }
 
     /** Testo del punto toccato sul grafico, calcolato a 34 cifre e arrotondato per la lettura. */
     private fun traceText(x: Double): String? {
         val f = currentFunction ?: return null
-        val xRounded = BigDecimal(x).round(MathContext(5, RoundingMode.HALF_EVEN))
+        val xRounded = BigDecimal.valueOf(x).round(MathContext(5, RoundingMode.HALF_EVEN))
         fun valueAt(function: UserFunction) = when (val r = function.result(xRounded)) {
             is EvalResult.Success -> display.format(ResultFormatter.toInternal(r.value.round(MathContext(8, RoundingMode.HALF_EVEN))))
             is EvalResult.Failure -> getString(R.string.undefined_short)
@@ -797,6 +924,17 @@ class FunctionActivity : SheetActivity() {
             ),
             LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT),
         )
+        tablePointSelection = TextView(this).apply {
+            textSize = UiMetrics.LABEL_SP
+            maxLines = 2
+            ellipsize = TextUtils.TruncateAt.END
+            setTextColor(palette.accent)
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+            background = roundedDrawable(palette.panel, dp(12).toFloat())
+            visibility = View.GONE
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_NONE
+        }
+        box.addView(tablePointSelection, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(UiMetrics.GAP) })
         val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         header.addView(label("x"), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
         header.addView(label("f(x)"), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1.4f))
@@ -805,11 +943,22 @@ class FunctionActivity : SheetActivity() {
         box.addView(header, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(6) })
 
         val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val rowViews = ArrayList<LinearLayout>(FunctionSheet.TABLE_ROWS)
         tableRows = List(FunctionSheet.TABLE_ROWS) { i ->
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
-                if (i % 2 == 0) background = roundedDrawable(palette.panel, dp(12).toFloat())
+                minimumHeight = dp(UiMetrics.CONTROL)
+                gravity = Gravity.CENTER_VERTICAL
                 setPadding(0, dp(4), 0, dp(4))
+                background = RippleDrawable(
+                    ColorStateList.valueOf(rippleColor(palette.onBackground)),
+                    roundedDrawable(if (i % 2 == 0) palette.panel else Color.TRANSPARENT, dp(12).toFloat()),
+                    null,
+                )
+                isClickable = true
+                isFocusable = true
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+                setOnClickListener { selectTableRow(i) }
             }
             fun cellText() = TextView(this).apply {
                 textSize = if (landscape) 16f else 17f
@@ -817,6 +966,7 @@ class FunctionActivity : SheetActivity() {
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
                 setTextColor(palette.onBackground)
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             }
             val x = cellText()
             val y = cellText()
@@ -825,8 +975,10 @@ class FunctionActivity : SheetActivity() {
             row.addView(y, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1.4f))
             row.addView(g, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1.4f))
             list.addView(row, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+            rowViews += row
             Triple(x, y, g)
         }
+        tableRowViews = rowViews
         tableScroll = ScrollView(this).apply {
             addView(list)
             setOnLongClickListener {
@@ -859,10 +1011,9 @@ class FunctionActivity : SheetActivity() {
             val variables = settings.variables
             graphKey = null
             graphView.marks = null // i punti dello studio valgono per il valore di prima
-            graphView.showFunctions(
-                sheet.function(variables).getOrNull()?.fast(),
-                sheet.secondFunction(variables)?.getOrNull()?.fast(),
-            )
+            currentFunction = sheet.function(variables).getOrNull()
+            currentSecond = sheet.secondFunction(variables)?.getOrNull()
+            graphView.showFunctions(currentFunction?.fast(), currentSecond?.fast())
         }
     }
 
@@ -875,18 +1026,46 @@ class FunctionActivity : SheetActivity() {
             traceLabel = ::traceText
             background = roundedDrawable(palette.panel, dp(28).toFloat())
             clipToOutline = true
-            onViewportChanged = { low, high ->
-                contentDescription = getString(
-                    R.string.graph_description,
-                    this@FunctionActivity.display.format(ResultFormatter.toInternal(BigDecimal(low).round(MathContext(3)))),
-                    this@FunctionActivity.display.format(ResultFormatter.toInternal(BigDecimal(high).round(MathContext(3)))),
-                )
+            onTraceChanged = { x ->
+                selectedTraceX = x?.let { BigDecimal.valueOf(it).round(MathContext(10, RoundingMode.HALF_EVEN)) }
+                selectedTraceFromGraph = x != null
+                if (sheet.tab == FunctionTab.TABLE) updateTablePointSelection()
             }
-            contentDescription = getString(R.string.graph_description, "−10", "10")
+            onViewportChanged = { low, high -> updateGraphAccessibilityDescription(low, high) }
         }
+        val graphActions = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val graphHint = TextView(this).apply {
+            text = getString(R.string.graph_hint)
+            textSize = 14f
+            setTextColor(palette.onBackgroundVariant)
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        val reset = Chip(this, palette, checkable = false).apply {
+            update(getString(R.string.graph_reset_view), checked = false)
+            contentDescription = getString(R.string.graph_reset_view_description)
+            setOnClickListener { graphView.resetView() }
+        }
+        graphActions.addView(graphHint, LinearLayout.LayoutParams(0, dp(UiMetrics.CONTROL), 1f))
+        graphActions.addView(reset, LinearLayout.LayoutParams(WRAP_CONTENT, dp(UiMetrics.CONTROL)))
+        box.addView(graphActions, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(UiMetrics.GAP) })
         box.addView(graphView, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
         box.addView(sliders, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(4) })
+        updateGraphAccessibilityDescription(-10.0, 10.0)
         return box
+    }
+
+    private fun updateGraphAccessibilityDescription(low: Double, high: Double) {
+        val range = getString(
+            R.string.graph_description,
+            display.format(ResultFormatter.toInternal(BigDecimal.valueOf(low).round(MathContext(3)))),
+            display.format(ResultFormatter.toInternal(BigDecimal.valueOf(high).round(MathContext(3)))),
+        )
+        graphView.contentDescription = "$range. ${getString(R.string.graph_interaction_description)}"
     }
 
     private fun sectionLabel(id: Int) = TextView(this).apply {

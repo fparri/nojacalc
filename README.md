@@ -26,7 +26,7 @@ Funziona su **Android 8.0 o successivo**, su telefoni, tablet e Chromebook.
 - **Menu MATH:** valore assoluto, radice n-esima, logaritmo in qualunque base, combinazioni e disposizioni,
   MCD e mcm, **scomposizione in fattori primi** (360 = 2³ × 3² × 5), **numeri periodici** (0,16̅…) e
   **divisione con resto** (17 ÷R 5 = 3 resto 2).
-- **Precisione a 34 cifre** nei calcoli, funzioni scientifiche comprese: la precisione interna riduce gli errori di arrotondamento, ma non garantisce esattezza matematica dopo ogni passaggio. Derivate, integrali, limiti e studio di
+- **Frazioni esatte e precisione a 34 cifre**: le operazioni razionali conservano il valore esatto entro i limiti del motore, anche con Ans, STO e cronologia. Le funzioni scientifiche usano l’aritmetica decimale quando necessario. Derivate, integrali, limiti e studio di
   funzione sono calcoli numerici e lo dicono (vedi [Precisione](#precisione)).
 - **Statistica descrittiva:** dati singoli o frequenze, media, mediana, moda, campo di variazione, varianza e deviazione standard della popolazione, tabelle e diagrammi.
 - **Variabili** A, B, C, D, X e Y, per riusare i risultati nei problemi a più passaggi.
@@ -152,7 +152,7 @@ antiperiodo e periodo) stanno in 15; altrimenti il numero resta decimale (1 ÷ 1
 Con **Frazioni** attivo i risultati compaiono, quando è possibile, in forma esatta: frazioni (`11/12`),
 radici (`2√2`, `√6/3`), un intero più una radice (`1/(√3 − 1)` = `(1 + √3)/2`, tan 15° = `2 − √3`, scritti
 su due livelli), multipli di π (`3π/4`) e potenze di e (`1/e`, `2/e²`, utili nello studio di funzione).
-Le forme riconosciute dal valore a 34 cifre sono compatibili entro tolleranze numeriche, non una dimostrazione di equivalenza. Per i risultati della calcolatrice si usa una riconferma numerica più severa; le stime dello Studio hanno criteri dedicati. Per un decimale digitato direttamente, si propone una frazione solo se verificata esattamente; non si forza un periodico o radicale.
+Le frazioni ottenute con calcoli razionali sono ridotte esattamente entro i limiti del motore. Con il chip Frazioni attivo, una radice diretta come √8 mostra 2√2 con uguaglianza quando la forma è verificata dal quadrato. Le altre forme riconosciute dal valore a 34 cifre possono essere approssimate. Il display distingue = e ≈, anche quando il decimale mostrato è arrotondato (per esempio 1 ÷ 17). Nei calcoli già salvati dalle versioni precedenti la provenienza esatta può essere sconosciuta.
 Restano decimali le somme di radici diverse (√2 + √3, sin 15° = (√6 − √2)/4) e, nella tabella delle funzioni,
 le forme con un intero più una radice (troppo larghe per le colonne).
 
@@ -213,7 +213,7 @@ Vale anche per l'anteprima, la cronologia e le altre schermate.
 
 ### Precisione
 
-I calcoli sono fatti con 34 cifre significative; a schermo ne vedi al massimo 15. Oltre questo limite, o per numeri molto piccoli, si passa alla notazione
+Frazioni, decimali finiti e periodici rimangono razionali esatti tramite numeratori e denominatori interi fino a 4096 bit ciascuno, nelle operazioni supportate. Se necessario si usa il calcolo decimale a 34 cifre significative; a schermo ne vedi normalmente al massimo 15. Il simbolo ≈ indica un valore mostrato arrotondato o una forma riconosciuta numericamente. Per esempio 1 ÷ 3 × 3 − 1 dà esattamente 0, anche dopo aver usato Ans. L’anteprima può essere omessa per espressioni costose: premi = per calcolarle. Oltre questo limite, o per numeri molto piccoli, si passa alla notazione
 scientifica (per esempio `1,5×10²⁰`). La calcolatrice gestisce numeri fino a 10⁹⁹⁹⁹. Copiando un
 risultato in notazione scientifica si ottiene la forma con la E (`1,5E20`), che le altre app capiscono.
 
@@ -221,7 +221,8 @@ Non tutto però è un calcolo diretto: alcune parti usano metodi numerici, con u
 
 | Dove | Come | Precisione |
 |---|---|---|
-| Calcolatrice, equazioni di 2° grado, sistemi, disequazioni, piano cartesiano | calcolo diretto | 34 cifre |
+| Calcolatrice | razionali esatti entro limiti, in alternativa calcolo decimale | esatta o 34 cifre |
+| Equazioni di 2° grado, sistemi, disequazioni, piano cartesiano | calcolo diretto | 34 cifre |
 | Scomposizione dei polinomi, fattori primi, numeri periodici | calcolo esatto con numeri interi | esatta |
 | Equazioni scritte per intero | ricerca degli zeri tra −10⁶ e 10⁶, poi raffinamento | 34 cifre per ogni soluzione trovata; fuori da quell'intervallo non si cerca |
 | Zeri e intersezioni | ricerca su 1000 punti, poi raffinamento | 34 cifre per ogni zero trovato; in rari casi due zeri vicinissimi tra loro possono sfuggire |
@@ -407,8 +408,8 @@ nella casella `g(x) =` (è facoltativa). Sotto scegli una delle quattro viste:
 
 | Vista | Cosa ottieni |
 |---|---|
-| **Tabella** | I valori di f(x) (e di g(x)) a partire da x = **da**, con il **passo** scelto (per esempio da −5 con passo 0,5). Dove la funzione non è definita compare "non def.". |
-| **Grafico** | Il grafico di f, e quello di g tratteggiato, con i punti d'incontro cerchiati. **Trascina** per spostarti, **avvicina due dita** per ingrandire, **doppio tocco** per tornare alla vista iniziale, **tocca** un punto per leggerne le coordinate. |
+| **Tabella** | I valori di f(x) (e di g(x)) a partire da x = **da**, con il **passo** scelto (per esempio da −5 con passo 0,5). Dove la funzione non è definita compare "non def.". Tocca una riga per selezionare quel punto nel Grafico. |
+| **Grafico** | Il grafico di f, e quello di g tratteggiato, con i punti d'incontro cerchiati. **Tocca o trascina vicino a una curva** per seguire il punto e leggerne le coordinate; trascina lo spazio libero per spostare il piano, avvicina due dita per ingrandire. Il **doppio tocco** o **Ripristina vista** riportano alla finestra iniziale. Le azioni accessibili e le frecce della tastiera spostano il punto. |
 | **Analisi** | Imposta il punto x₀ e l’intervallo a, b, scegli il verso del limite, poi premi **Calcola**: ottieni f(x₀), la derivata f′(x₀), l'integrale da a a b, il limite, gli zeri di f tra a e b e, se c'è g, i punti d'intersezione dei due grafici tra a e b. |
 | **Studio** | Scegli l’intervallo di studio e premi **Calcola** per dominio, segno, crescenza, concavità, estremi e asintoti. |
 

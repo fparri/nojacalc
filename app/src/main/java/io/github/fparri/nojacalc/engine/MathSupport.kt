@@ -83,13 +83,19 @@ internal object MathSupport {
         return checked((if (negative) value.negate() else value).round(MC))
     }
 
-    fun factorial(x: BigDecimal): BigDecimal {
+    fun factorial(x: BigDecimal, budget: EvaluationBudget? = null): BigDecimal =
+        BigDecimal(factorialInteger(x, budget)).round(MC)
+
+    fun factorialInteger(x: BigDecimal, budget: EvaluationBudget? = null): java.math.BigInteger {
         if (x.signum() < 0 || !isInteger(x)) throw CalcException(CalcError.UNDEFINED)
         if (x > BigDecimal(3248)) throw CalcException(CalcError.OVERFLOW) // 3249! > 10^10000
         val n = x.intValueExact()
-        var result = BigDecimal.ONE
-        for (i in 2..n) result = result.multiply(BigDecimal(i), MC)
-        return checked(result)
+        var result = java.math.BigInteger.ONE
+        for (i in 2..n) {
+            budget?.check()
+            result *= java.math.BigInteger.valueOf(i.toLong())
+        }
+        return result
     }
 
     /** Riduce un angolo in gradi all'intervallo [0, 360). */

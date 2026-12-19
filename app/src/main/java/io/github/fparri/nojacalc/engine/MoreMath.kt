@@ -83,9 +83,10 @@ internal object MoreMath {
     private const val MAX_PERMUTATION_K = 3_250
 
     /** log₁₀ di un prodotto di frazioni (a_i / b_i), per riconoscere i risultati troppo grandi prima di calcolarli. */
-    private fun tooLarge(terms: Int, factor: (Int) -> Pair<BigInteger, BigInteger>): Boolean {
+    private fun tooLarge(terms: Int, budget: EvaluationBudget?, factor: (Int) -> Pair<BigInteger, BigInteger>): Boolean {
         var log = 0.0
         for (i in 1..terms) {
+            budget?.check()
             val (numerator, denominator) = factor(i)
             log += MathSupport.log10Abs(BigDecimal(numerator)) - MathSupport.log10Abs(BigDecimal(denominator))
         }
@@ -93,18 +94,19 @@ internal object MoreMath {
     }
 
     /** Combinazioni semplici C(n, k) = n! / (k!·(n − k)!). Vale 0 se k > n. */
-    fun combinations(nValue: BigDecimal, kValue: BigDecimal): BigDecimal {
+    fun combinations(nValue: BigDecimal, kValue: BigDecimal, budget: EvaluationBudget? = null): BigDecimal {
         val n = nonNegativeInteger(nValue)
         val k = nonNegativeInteger(kValue)
         if (k > n) return BigDecimal.ZERO
         val small = k.min(n - k)
         if (small > BigInteger.valueOf(MAX_COMBINATION_K.toLong())) throw CalcException(CalcError.OVERFLOW)
-        if (tooLarge(small.toInt()) { i -> (n - small + BigInteger.valueOf(i.toLong())) to BigInteger.valueOf(i.toLong()) }) {
+        if (tooLarge(small.toInt(), budget) { i -> (n - small + BigInteger.valueOf(i.toLong())) to BigInteger.valueOf(i.toLong()) }) {
             throw CalcException(CalcError.OVERFLOW)
         }
         var result = BigInteger.ONE
         var i = BigInteger.ONE
         while (i <= small) {
+            budget?.check()
             // Prodotto e divisione alternati: ogni passo dà ancora un intero (C(n − small + i, i)).
             result = result * (n - small + i) / i
             i += BigInteger.ONE
@@ -113,17 +115,18 @@ internal object MoreMath {
     }
 
     /** Disposizioni semplici (permutazioni di k su n) n! / (n − k)!. Vale 0 se k > n. */
-    fun permutations(nValue: BigDecimal, kValue: BigDecimal): BigDecimal {
+    fun permutations(nValue: BigDecimal, kValue: BigDecimal, budget: EvaluationBudget? = null): BigDecimal {
         val n = nonNegativeInteger(nValue)
         val k = nonNegativeInteger(kValue)
         if (k > n) return BigDecimal.ZERO
         if (k > BigInteger.valueOf(MAX_PERMUTATION_K.toLong())) throw CalcException(CalcError.OVERFLOW)
-        if (tooLarge(k.toInt()) { i -> (n - k + BigInteger.valueOf(i.toLong())) to BigInteger.ONE }) {
+        if (tooLarge(k.toInt(), budget) { i -> (n - k + BigInteger.valueOf(i.toLong())) to BigInteger.ONE }) {
             throw CalcException(CalcError.OVERFLOW)
         }
         var result = BigInteger.ONE
         var factor = n - k + BigInteger.ONE
         while (factor <= n) {
+            budget?.check()
             result *= factor
             factor += BigInteger.ONE
         }

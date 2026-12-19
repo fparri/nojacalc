@@ -30,7 +30,7 @@ app/src/main/java/io/github/fparri/nojacalc/
 ├── MainActivity.kt                Calcolatrice: display con cursore, menu, variabili, salvataggio
 ├── EquationActivity.kt            Equazioni, sistemi, disequazioni, polinomi: caselle e risultati; in fondo
 │                                  GeometryActivity, il Piano cartesiano con le stesse caselle
-├── FunctionActivity.kt            Funzioni e grafici: tabella dei valori, grafico con i cursori dei parametri, analisi
+├── FunctionActivity.kt            Funzioni e grafici: tabella selezionabile, grafico tracciabile, analisi e studio
 ├── UnitActivity.kt                Convertitore di unità: grandezze, valore (anche un'espressione), tabella di tutte le unità
 ├── SheetActivity.kt               Base delle schermate con caselle: impostazione, layout, strumenti, copia, tastiera fisica
 ├── engine/                        Motore di calcolo (Kotlin puro, senza Android)
@@ -50,6 +50,7 @@ app/src/main/java/io/github/fparri/nojacalc/
 │   ├── FastEval.kt                Valutazione in double dello stesso albero, per i grafici
 │   ├── FunctionAnalysis.kt        Derivata, integrale, zeri e tabella di f(X) a 34 cifre
 │   ├── FunctionSheet.kt           Stato della schermata funzioni (caselle, vista, analisi, studio)
+│   ├── GraphInteraction.kt        Hit-test delle curve e associazione del punto alle righe della tabella
 │   ├── FunctionStudy.kt           Studio di funzione numerico con l'affidabilità di ogni risultato
 │   ├── FunctionLimits.kt          Limiti numerici (lati, ±∞) con estrapolazione di Richardson e Aitken
 │   ├── TextWindow.kt              Parte di un testo da mostrare su una riga troppo corta
@@ -77,7 +78,7 @@ app/src/main/java/io/github/fparri/nojacalc/
     ├── Dialogs.kt                 Dialoghi "salva in una variabile", "formato dei numeri" e menu MATH
     ├── FitTextView.kt             Testo su una riga che si rimpicciolisce fino a una dimensione minima
     ├── FractionSpan.kt            Frazione disegnata su due livelli (numeratore, linea, denominatore)
-    ├── GraphView.kt               Grafico disegnato a mano: assi, griglia, curva, trascinamento, zoom, lettura dei punti
+    ├── GraphView.kt               Grafico disegnato a mano: assi, griglia, tracciamento, pan, zoom e accessibilità
     ├── ParameterSliders.kt        Cursori dei parametri A–D sotto il grafico, regolabili anche con TalkBack
     ├── CursorBlinker.kt           Cursore lampeggiante: fermo mentre si scrive, spento senza animazioni
     ├── SwipeToDelete.kt           Voce della cronologia da eliminare trascinandola a sinistra
@@ -132,12 +133,22 @@ Limiti di sicurezza: il parser conta la profondità di annidamento (`ExpressionP
 livelli di operandi: parentesi, segni, √, frazioni) e oltre lancia `TOO_COMPLEX` invece di esaurire lo stack;
 l'editor non apre più di `ExpressionText.MAX_FRACTION_DEPTH = 6` frazioni una dentro l'altra.
 
-Tutti i calcoli usano `BigDecimal` a 34 cifre. Le funzioni di `BigMath` lavorano a 50 cifre e
+Il motore mantiene il percorso BigDecimal a 34 cifre e, nella valutazione delle espressioni, conserva un razionale quando provabile. Il percorso numerico ripetuto di Analisi/Studio e il campionamento grafico conservano le proprie precisioni. Le funzioni di `BigMath` lavorano a 50 cifre e
 arrotondano il risultato: π con la formula di Machin, eˣ dimezzando l'argomento (serie di Taylor e
 quadrati successivi), ln con passi di Halley su eˣ, seno e coseno riducendo l'angolo a [−π/4, π/4],
 arcotangente dimezzando l'angolo. Le potenze non intere sono `e^(y·ln x)`; `e^x` usa direttamente
 l'esponenziale. Residui come sin(π) ≈ 3·10⁻³⁴ (π stesso ha 34 cifre) vengono azzerati.
 I test in `PrecisionTest` confrontano i risultati con valori di riferimento calcolati a 40 cifre.
+
+### Aritmetica razionale e provenienza (1.7)
+
+`RationalMath` normalizza con MCD, positivo il denominatore. Conversione da decimale finito, periodo originale conservato nel token/AST, operazioni razionali (denominatore/numeratore fino a 4096 bit), percentuali, potenze intere, radici perfette. I prodotti incrociati cancellano fattori prima di moltiplicare; le potenze controllano la crescita prima di allocare. I risultati oltre il limite proseguono in BigDecimal senza affermazione di esattezza. Le radici dirette non razionali concedono l'uguaglianza della forma riconosciuta solo con prova esatta del quadrato. Fattoriale con BigInteger e arrotondamento finale; combinatoria/MCD/mcm conservano il razionale quando il risultato intero è provato nei limiti descritti dal codice.
+
+`EvalResult.Success` nel percorso `evaluateDetailed` porta valore e metadati opzionali. `CalculatorState` conserva Ans, `CalculatorSession` le variabili e la cronologia; JSON originario invariato per i campi esistenti, nuovi campi opzionali con verifica di coerenza. Richiamo di una frazione in una espressione usa la forma interna a due livelli quando serve. Le altre attività salvano il loro valore numerico senza attribuirgli arbitrariamente una frazione. Il valore della vecchia cronologia resta leggibile. Il calcolo esplicito richiamato dalla cronologia è ancora modificabile.
+
+`SolutionFormatter.calculator` distingue uguaglianza e approssimazione rispetto alla rappresentazione visualizzata. Il periodico deriva dal razionale quando noto. Riconoscimenti numerici senza prova restano approssimati, senza modifiche al perimetro di studio/analisi.
+
+`EvaluationBudget` limita nodi/iterazioni, controlla il tempo monotono dell'anteprima e l'interruzione cooperativa. L'Activity usa un worker singolo con snapshot e revisione, scarta aggiornamenti superati e annulla alla pausa/distruzione. L'uguale resta sincrono, con preflight delle operazioni. Il limite di 40 ms è cooperativo, non garantisce l'interruzione di una singola chiamata Java. Parser posiziona intervalli AST con IdentityHashMap, report per divisore nullo e funzioni non definite. La UI mappa gli offset anche quando Ans viene espanso e mantiene l'errore visibile nelle espressioni lunghe; TalkBack annuncia l'errore e il tratto, se noto.
 
 ### Menu MATH
 
@@ -174,7 +185,7 @@ le radici sono razionali e restano a `ExactForms`.
 
 `17 ÷R 5`: nel formato interno l'operatore è `R` (`IntegerDivision.OPERATOR`, mostrato come ÷R). Può comparire
 una volta sola e fuori dalle parentesi; `CalculatorEditor.equals` lo gestisce prima del parser: i due lati
-si valutano come espressioni, devono essere interi (con tolleranza a 20 decimali), dividendo ≥ 0 e divisore
+si valutano come espressioni, devono essere interi (esattamente se razionali; tolleranza a 20 decimali per valori senza provenienza), dividendo ≥ 0 e divisore
 > 0 (altrimenti `CalcError.REMAINDER`). Lo stato ha `remainder`: Ans è il quoziente, il display e TalkBack
 dicono "3 resto 2", la cronologia salva il resto in `m`.
 
@@ -197,6 +208,20 @@ conta una volta sola), segno = prodotto dei due segni, e gli zeri del denominato
 - **Grafico**: `FastEval` valuta in `double` lo stesso albero usato per il calcolo a 34 cifre
   (un test confronta i due su molte espressioni). Il grafico campiona un punto per pixel; una curva si spezza
   quando tra due punti vicini c'è un salto grande e il punto di mezzo non sta tra i due (asintoti).
+  `GraphInteraction.nearestVisibleCurvePoint` cerca, soltanto al `ACTION_DOWN`, il campione visibile più vicino
+  al dito entro 24 dp; il costo è limitato alla fascia di hit-test e alle due funzioni. Se il gesto parte vicino
+  a f/g, il trascinamento aggiorna x del punto; se parte nello spazio libero, `GestureDetector` sposta il piano.
+  `ScaleGestureDetector` conserva il pinch e il doppio tocco ripristina la vista. Il trascinamento annuncia il
+  valore solo al rilascio, non a ogni frame. Toccare una riga della tabella imposta la stessa x nel grafico;
+  trascinare il grafico aggiorna il punto selezionato (x arrotondata a 10 cifre significative) e il riepilogo nella tabella. Una riga viene evidenziata
+  soltanto se x coincide esattamente con il suo campione; altrimenti si mostra il punto esatto e si porta la
+  tabella vicino al campione più prossimo, senza fingere che coincidano. `Ripristina vista` cancella la selezione.
+  `GraphView` espone azioni accessibili personalizzate Punto precedente/successivo e frecce DPAD; il passo è
+  quello della tabella, se rappresentabile in `double`, altrimenti un passo visibile relativo alla finestra.
+  Il tocco confermato passa da `performClick()` per generare l'evento standard della View; le righe della
+  tabella sono un singolo nodo accessibile con descrizione completa, non tre celle duplicate.
+  La ricerca hit-test ignora valori non finiti e rami fuori dalla finestra: non seleziona il tratto nascosto di un polo.
+  Tutta la geometria di hit-test e l'associazione esatto/più vicino sono in `GraphInteraction`, testabile senza Android.
 - **Derivata**: differenze centrali con due passi di estrapolazione di Richardson (errore ~h⁶). Prima si confrontano
   derivata destra e sinistra: se sono diverse la funzione non è derivabile (|x| in 0) e si mostra un errore.
 - **Integrale**: Gauss–Legendre a 20 punti adattivo; la stima deve stabilizzarsi sia per f sia per |f|
@@ -205,7 +230,8 @@ conta una volta sola), segno = prodotto dei due segni, e gli zeri del denominato
 - **Zeri**: 1000 campioni in double per trovare i cambi di segno, poi raffinamento a 34 cifre
   (`NumericSolver.rootBetween`); i minimi di |f| vicini a zero si verificano con il risolutore (zeri doppi).
 - **Seconda funzione g** (facoltativa): la tabella ha una colonna in più, il grafico la disegna tratteggiata
-  con i punti d'incontro cerchiati (cambi di segno di f − g in double, affinati per bisezione) e l'analisi
+  con i punti d'incontro cerchiati (cambi di segno di f − g in double, affinati per bisezione) e il tracciamento
+  considera entrambe le curve, mostrando f e g alla stessa x. L'analisi
   aggiunge le intersezioni in [a, b], cioè gli zeri di `(f)-(g)` calcolati come quelli di f.
 - L'analisi e lo studio girano in un thread separato su una copia del foglio: il risultato si mostra solo se
   nel frattempo non è cambiato nulla. Ogni modifica mette `FunctionSheet.cancelled = true` sulla copia in corso;
@@ -540,17 +566,17 @@ Non caricare mai il keystore o `keystore.txt` nel repository: il `.gitignore` es
 
 ### Pubblicare una versione
 
-Le compilazioni normali hanno la versione `1.5.<numero dell'esecuzione>`. Per una versione ufficiale si crea un
+Le compilazioni normali hanno la versione `1.7.<numero dell'esecuzione>`. Per una versione ufficiale si crea un
 tag che comincia con `v`: la compilazione usa il numero del tag (senza la v) e pubblica una Release con `nojacalc-X.Y.Z.apk` e `nojacalc-X.Y.Z-source.zip` (sorgente del commit del tag).
 
 ```bash
-git tag v1.5.0
-git push origin v1.5.0
+git tag v1.7.0
+git push origin v1.7.0
 ```
 
-Dal sito: **Releases → Draft a new release → Choose a tag**, scrivi `v1.5.0`, scegli **Create new tag on publish**
-con target `main`, poi **Publish release**. Dopo qualche minuto l'APK firmato `nojacalc-1.5.0.apk` e lo ZIP `nojacalc-1.5.0-source.zip` compaiono tra i file della Release.
-La 1.5.0 è candidata locale (revisione UI), non una release stabile attestata. Eseguire i comandi di pubblicazione soltanto dopo i gate del MASTER e l’autorizzazione dell’autore. Per le versioni successive, allineare la versione locale in Gradle e la serie delle compilazioni normali in `.github/workflows/build.yml`.
+Dal sito: **Releases → Draft a new release → Choose a tag**, scrivi `v1.7.0`, scegli **Create new tag on publish**
+con target `main`, poi **Publish release**. Dopo qualche minuto l'APK firmato `nojacalc-1.7.0.apk` e lo ZIP sorgente `nojacalc-1.7.0-source.zip` compaiono tra i file della Release.
+La 1.7.0 è candidata locale (aritmetica razionale, provenienza, errori e anteprima), non una release stabile attestata. Eseguire i comandi di pubblicazione soltanto dopo i gate del MASTER e l’autorizzazione dell’autore. Per le versioni successive, allineare la versione locale in Gradle e la serie delle compilazioni normali in `.github/workflows/build.yml`.
 
 ## Personalizzare
 

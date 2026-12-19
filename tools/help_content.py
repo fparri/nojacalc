@@ -1,9 +1,9 @@
 # Testi della guida (⋮ e icona "?"): coppie titolo/testo per sezione, in italiano e inglese.
 IT = {
 "help_calculator": [
-("Display", "Tocca l'espressione per spostare il cursore e correggere in quel punto. Le parentesi corrispondenti possono evidenziarsi; dopo =, gli errori sintattici indicano il punto se riconosciuto. Tocca la riga grigia sopra il risultato, o tieni premuto =, per modificare di nuovo il calcolo appena fatto. Tieni premuto il display per copiare il risultato o incollare un numero copiato: se ce ne sono più di uno, scegli tra quelli che compaiono in alto."),
+("Display", "Tocca l'espressione per spostare il cursore e correggere in quel punto. Le parentesi corrispondenti possono evidenziarsi; dopo =, gli errori indicano il punto se riconosciuto. Tocca la riga grigia sopra il risultato, o tieni premuto =, per modificare di nuovo il calcolo appena fatto. Tieni premuto il display per copiare il risultato o incollare un numero copiato: se ce ne sono più di uno, scegli tra quelli che compaiono in alto."),
 ("Cancellare", "⌫ cancella il carattere prima del cursore. AC, o ⌫ tenuto premuto, cancella tutto."),
-("Frazioni e DEG/RAD", "Con il chip Frazioni i risultati sono in forma esatta (3/4, 2√2, (1 + √5)/2, 3π/4, 1/e) invece che decimali. DEG/RAD sceglie gradi o radianti."),
+("Frazioni e DEG/RAD", "Il chip Frazioni mostra le frazioni esatte e le forme con radicali o costanti riconosciute. Le quattro operazioni conservano le frazioni e i periodici entro i limiti del motore, anche con Ans, STO e il richiamo della cronologia. Il simbolo ≈ indica un valore arrotondato o una forma riconosciuta numericamente. DEG/RAD sceglie gradi o radianti."),
 ("Funzioni scientifiche", "La freccia sotto la prima riga mostra tutte le funzioni (girando il telefono sono sempre visibili). INV passa alle inverse: sin⁻¹, cos⁻¹, tan⁻¹, eˣ, 10ˣ. ×10ⁿ scrive i numeri in notazione scientifica: 1,6 ×10ⁿ −19."),
 ("Scrivere le frazioni", "Il tasto ▫/▫ scrive una frazione: numeratore, ▶, denominatore, ▶ per uscire. Le frecce ◀ ▶ accanto all'anteprima spostano tra le parti. Da ⋮ → Scrittura delle frazioni puoi far funzionare ÷ come sulle Casio."),
 ("MATH", "Fattori primi del risultato, divisione con resto (17 ÷R 5 = 3 resto 2), numeri periodici (0,1 Periodo 6 = 0,16̅), valore assoluto, radice n-esima, logaritmo in base b, nCr, nPr, MCD e mcm. Separa i valori con il tasto ;, per esempio nCr(10; 3)."),
@@ -37,7 +37,7 @@ IT = {
 "help_functions": [
 ("Caselle", "Scrivi f(x) con il tasto x; g(x) è facoltativa e serve per confrontare due funzioni. Il valore evidenziato viene sostituito dal primo numero che scrivi. ◀ ▶ passano da una casella all'altra."),
 ("Tabella", "I valori di f (e di g) a partire da «da», con il passo scelto."),
-("Grafico", "Trascina per spostarti, avvicina due dita per ingrandire, doppio tocco per ricentrare, tocca un punto per leggerne le coordinate. g è tratteggiata e i punti d'incontro sono cerchiati."),
+("Grafico", "Tocca la curva o trascinala per seguire un punto e leggerne le coordinate; trascina lo spazio libero per spostare il piano, avvicina due dita per ingrandire. Seleziona una riga della Tabella per mostrare lo stesso punto nel grafico. Il doppio tocco o il pulsante Ripristina vista riportano alla finestra iniziale. Le azioni accessibili e le frecce della tastiera spostano il punto. g è tratteggiata e le intersezioni sono cerchiate."),
 ("Parametri", "Scrivi A, B, C o D dal menu MATH, per esempio f = A·x² + B: sotto il grafico compare un cursore per ognuno. Trascinalo per vedere come cambia la curva; tocca il valore per scriverne uno preciso."),
 ("Analisi", "Imposta il punto x₀ e l’intervallo a, b. Apri il menu Limite e scegli il verso; premi Calcola: valore, derivata, integrale, zeri, intersezioni con g e limite vengono calcolati insieme. Tocca Tastiera per liberare spazio ai risultati; tocca una casella per riaprire i tasti."),
 ("Studio", "Scegli l'intervallo e premi Calcola: dominio, simmetrie, intersezioni, segno, crescenza, massimi e minimi, concavità, flessi e asintoti, segnati anche nel grafico. ≈ indica una ricerca numerica, che può essere incompleta; «da verificare» una stima da confermare con i limiti."),
@@ -51,9 +51,9 @@ IT = {
 }
 EN = {
 "help_calculator": [
-("Display", "Matching parentheses can be highlighted; after =, a syntax error may indicate its location if known. Tap the expression to move the cursor and edit at that point. Tap the grey line above the result, or hold =, to edit the calculation you just did. Hold the display to copy the result or paste a copied number: if there are several, pick one of those shown at the top."),
+("Display", "Matching parentheses can be highlighted; after =, an error may indicate its location if known. Tap the expression to move the cursor and edit at that point. Tap the grey line above the result, or hold =, to edit the calculation you just did. Hold the display to copy the result or paste a copied number: if there are several, pick one of those shown at the top."),
 ("Clearing", "⌫ deletes the character before the cursor. AC, or holding ⌫, clears everything."),
-("Fractions and DEG/RAD", "With the Fractions chip supported forms are recognised (3/4, 2√2, (1 + √5)/2, 3π/4, 1/e) instead of decimals. DEG/RAD chooses degrees or radians."),
+("Fractions and DEG/RAD", "The Fractions chip shows exact fractions and recognized radical or constant forms. Basic arithmetic preserves fractions and repeating decimals within engine limits, including Ans, STO and history recall. The ≈ symbol indicates a rounded value or a numerically recognized form. DEG/RAD chooses degrees or radians."),
 ("Scientific functions", "The arrow below the first row shows all the functions (they are always visible in landscape). INV switches to the inverses: sin⁻¹, cos⁻¹, tan⁻¹, eˣ, 10ˣ. ×10ⁿ writes numbers in scientific notation: 1.6 ×10ⁿ −19."),
 ("Writing fractions", "The ▫/▫ key writes a fraction: numerator, ▶, denominator, ▶ to leave it. The ◀ ▶ arrows next to the preview move between the parts. In ⋮ → Writing fractions you can make ÷ work as on Casio calculators."),
 ("MATH", "Prime factors of the result, division with remainder (17 ÷R 5 = 3 remainder 2), repeating decimals (0.1 Period 6 = 0.16̅), absolute value, n-th root, logarithm in base b, nCr, nPr, GCD and LCM. Separate the values with the ; key, as in nCr(10; 3)."),
@@ -87,7 +87,7 @@ EN = {
 "help_functions": [
 ("Boxes", "Write f(x) with the x key; g(x) is optional and lets you compare two functions. The highlighted value is replaced by the first number you type. ◀ ▶ move between the boxes."),
 ("Table", "The values of f (and g) starting from «from», with the chosen step."),
-("Graph", "Drag to move, pinch to zoom, double tap to recentre, tap a point to read its coordinates. g is dashed and the crossing points are circled."),
+("Graph", "Tap or drag a curve to follow a point and read its coordinates; drag empty space to pan and pinch to zoom. Select a row in Table to show the same point on the graph. Double tap or Reset view restores the initial window. Accessibility actions and keyboard arrows move the point. g is dashed and intersections are circled."),
 ("Parameters", "Write A, B, C or D from the MATH menu, for example f = A·x² + B: a slider for each appears below the graph. Drag it to see how the curve changes; tap the value to type an exact one."),
 ("Analysis", "Set point x₀ and interval a, b. Open the Limit menu and choose the direction; press Calculate: value, derivative, integral, zeros, intersections with g and limit are calculated together. Tap Keyboard to free space for results; tap a field to reopen the keys."),
 ("Study", "Choose the interval and press Calculate: domain, symmetry, intercepts, sign, increasing and decreasing, maxima and minima, concavity, inflection points and asymptotes, also marked on the graph. ≈ marks a numerical search that may be incomplete; «to be checked» marks an estimate to confirm with limits."),

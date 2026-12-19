@@ -23,13 +23,19 @@ object IntegerDivision {
         angleUnit: AngleUnit = AngleUnit.DEGREES,
         ans: BigDecimal? = null,
         variables: Map<Char, BigDecimal> = emptyMap(),
+        ansExact: Fraction? = null,
+        variableExact: Map<Char, Fraction> = emptyMap(),
     ): Result {
         val at = expression.indexOf(OPERATOR)
         if (at < 0 || expression.indexOf(OPERATOR, at + 1) >= 0 || depth(expression, at) != 0) return Result.Failure(CalcError.SYNTAX)
         fun side(text: String): Any = when {
             text.isEmpty() -> CalcError.SYNTAX
-            else -> when (val r = io.github.fparri.nojacalc.engine.evaluate(text, angleUnit, ans, variables)) {
-                is EvalResult.Success -> r.value
+            else -> when (val r = evaluateDetailed(text, angleUnit, ans, variables, ansExact, variableExact)) {
+                is EvalResult.Success -> when {
+                    r.exact == null -> r.value
+                    r.exact.denominator != BigInteger.ONE -> CalcError.REMAINDER
+                    else -> BigDecimal(r.exact.numerator)
+                }
                 is EvalResult.Failure -> r.error
             }
         }

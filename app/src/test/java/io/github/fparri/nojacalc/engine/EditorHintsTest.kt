@@ -19,7 +19,7 @@ class EditorHintsTest {
         assertEquals(EvalResult.Failure(CalcError.SYNTAX, 5..5), evaluate("5+(3*)"))
         assertEquals(EvalResult.Failure(CalcError.SYNTAX, 0..2), evaluate("1.."))
         assertEquals(EvalResult.Failure(CalcError.SYNTAX), evaluate("2+"))
-        assertEquals(EvalResult.Failure(CalcError.DIVISION_BY_ZERO), evaluate("2/0"))
+        assertEquals(EvalResult.Failure(CalcError.DIVISION_BY_ZERO, 2..2), evaluate("2/0"))
         assertEquals(EvalResult.Failure(CalcError.TOO_COMPLEX), evaluate("√".repeat(500) + "1"))
     }
     @Test fun errorState() {

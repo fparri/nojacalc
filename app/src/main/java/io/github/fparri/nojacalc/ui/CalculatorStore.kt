@@ -5,6 +5,7 @@ import io.github.fparri.nojacalc.engine.AngleUnit
 import io.github.fparri.nojacalc.engine.CalculatorSession
 import io.github.fparri.nojacalc.engine.CalculatorState
 import io.github.fparri.nojacalc.engine.HistoryEntry
+import io.github.fparri.nojacalc.engine.RationalMath
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -25,9 +26,12 @@ class CalculatorStore(context: Context, private val settings: Settings) {
     fun restore(): CalculatorSession {
         val saved = runCatching { JSONObject(prefs.getString(PREF_STATE, null) ?: "{}") }.getOrDefault(JSONObject())
         val expression = saved.optString("expression", "")
+        val ans = saved.optString("ans", "").toBigDecimalOrNull()
         val calc = CalculatorState(
             expression = expression,
-            ans = saved.optString("ans", "").toBigDecimalOrNull(),
+            ans = ans,
+            ansExact = RationalMath.restore(saved.optString("ansExact", ""), ans),
+            ansRootOf = RationalMath.restoreRoot(saved.optString("ansRootOf", ""), ans),
             justEvaluated = saved.optBoolean("justEvaluated", false),
             remainder = saved.optString("remainder", "").toBigIntegerOrNull(),
             cursor = saved.optInt("cursor", -1).takeIf { it in 0 until expression.length },
@@ -42,6 +46,8 @@ class CalculatorStore(context: Context, private val settings: Settings) {
             history = decodeHistory(loadHistory()),
             lastExpression = saved.optString("lastExpression", "").ifEmpty { null },
             variables = settings.variables,
+            variableExact = settings.variableExact,
+            deferredPreview = true,
         )
     }
 
@@ -50,6 +56,8 @@ class CalculatorStore(context: Context, private val settings: Settings) {
         val state = JSONObject()
             .put("expression", calc.expression)
             .put("ans", calc.ans?.toString().orEmpty())
+            .put("ansExact", RationalMath.encode(calc.ansExact))
+            .put("ansRootOf", RationalMath.encode(calc.ansRootOf))
             .put("justEvaluated", calc.justEvaluated)
             .put("cursor", calc.cursor ?: -1)
             .put("remainder", calc.remainder?.toString().orEmpty())
@@ -60,7 +68,7 @@ class CalculatorStore(context: Context, private val settings: Settings) {
     }
 
     fun saveVariables(session: CalculatorSession) {
-        settings.variables = session.variables
+        settings.saveVariables(session.variables, session.variableExact)
     }
 
     fun saveHistory(session: CalculatorSession) {
@@ -68,6 +76,8 @@ class CalculatorStore(context: Context, private val settings: Settings) {
         session.history.forEach { entry ->
             val item = JSONObject().put("e", entry.expression).put("r", entry.result).put("t", entry.time)
             entry.remainder?.let { item.put("m", it) }
+            entry.raw?.let { item.put("v", it) }
+            entry.exact?.let { item.put("q", RationalMath.encode(it)) }
             array.put(item)
         }
         historyPrefs.edit().putString(PREF_HISTORY, array.toString()).apply()
@@ -92,7 +102,10 @@ class CalculatorStore(context: Context, private val settings: Settings) {
             val array = JSONArray(json)
             List(array.length()) { i ->
                 val item = array.getJSONObject(i)
-                HistoryEntry(item.getString("e"), item.getString("r"), item.optLong("t", 0), item.optString("m", "").ifEmpty { null })
+                val raw = item.optString("v", "").takeIf { it.toBigDecimalOrNull() != null }
+                HistoryEntry(item.getString("e"), item.getString("r"), item.optLong("t", 0),
+                    item.optString("m", "").ifEmpty { null },
+                    RationalMath.restore(item.optString("q", ""), raw?.toBigDecimalOrNull()), raw)
             }
         }.getOrDefault(emptyList())
     }

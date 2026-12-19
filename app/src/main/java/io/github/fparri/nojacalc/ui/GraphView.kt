@@ -2,6 +2,7 @@ package io.github.fparri.nojacalc.ui
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.os.Bundle
 import android.graphics.Canvas
 import android.graphics.DashPathEffect
 import android.graphics.Color
@@ -9,9 +10,14 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.view.GestureDetector
+import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.ScaleGestureDetector
 import android.view.View
+import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
+import io.github.fparri.nojacalc.R
+import io.github.fparri.nojacalc.engine.GraphInteraction
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -70,6 +76,18 @@ class GraphView(context: Context, private val palette: Palette) : View(context) 
 
     /** Chiamata quando cambia la parte di piano visibile (per l'accessibilità). */
     var onViewportChanged: ((Double, Double) -> Unit)? = null
+
+    /** Chiamata al termine di una selezione del punto; null quando viene azzerata. */
+    var onTraceChanged: ((Double?) -> Unit)? = null
+
+    /** Passo usato dalle frecce e dalle azioni accessibili per spostare il punto. */
+    var traceStep: Double = 1.0
+        set(value) { field = if (value.isFinite() && value > 0.0) value else ((xMax - xMin) / 20.0).coerceAtLeast(1e-12) }
+
+    private enum class TouchMode { PAN, TRACE, MULTI }
+    private var touchMode = TouchMode.PAN
+    private var multiTouch = false
+    private var traceMoved = false
 
     private var xMin = -10.0
     private var xMax = 10.0
@@ -156,7 +174,36 @@ class GraphView(context: Context, private val palette: Palette) : View(context) 
         traceX = null
         fitY()
         invalidate()
+        onTraceChanged?.invoke(null)
         onViewportChanged?.invoke(xMin, xMax)
+    }
+
+    /** Imposta o rimuove il punto condiviso con la tabella, senza cambiare la finestra del grafico. */
+    fun setTraceX(x: Double?, notify: Boolean = false, reveal: Boolean = false) {
+        val selected = x?.takeIf { it.isFinite() }
+        if (reveal && selected != null) {
+            val outsideX = selected < xMin || selected > xMax
+            val firstY = function?.let { evaluator ->
+                try { evaluator(selected) } catch (_: RuntimeException) { null }
+            }
+            val outsideY = firstY != null && firstY.isFinite() && firstY !in yMin..yMax
+            if (outsideX) {
+                val range = xMax - xMin
+                val low = selected - range / 2.0
+                val high = selected + range / 2.0
+                if (low.isFinite() && high.isFinite() && low < high) {
+                    xMin = low
+                    xMax = high
+                }
+            }
+            if (outsideX || outsideY) {
+                fitY()
+                onViewportChanged?.invoke(xMin, xMax)
+            }
+        }
+        traceX = selected
+        invalidate()
+        if (notify) onTraceChanged?.invoke(traceX)
     }
 
     /** Nuove funzioni: si adatta l'asse y la prima volta e quando la curva di f esce del tutto dalla vista. */
@@ -210,23 +257,28 @@ class GraphView(context: Context, private val palette: Palette) : View(context) 
             override fun onDown(e: MotionEvent) = true
 
             override fun onScroll(e1: MotionEvent?, e2: MotionEvent, distanceX: Float, distanceY: Float): Boolean {
-                val dx = distanceX / width * (xMax - xMin)
-                val dy = distanceY / height * (yMax - yMin)
-                xMin += dx
-                xMax += dx
-                yMin -= dy
-                yMax -= dy
-                invalidate()
-                onViewportChanged?.invoke(xMin, xMax)
+                if (touchMode == TouchMode.TRACE) {
+                    traceMoved = true
+                    updateTrace(toGraphX(e2.x), notify = false)
+                } else if (touchMode == TouchMode.PAN && width > 0 && height > 0) {
+                    val dx = distanceX / width * (xMax - xMin)
+                    val dy = distanceY / height * (yMax - yMin)
+                    xMin += dx
+                    xMax += dx
+                    yMin -= dy
+                    yMax -= dy
+                    invalidate()
+                    onViewportChanged?.invoke(xMin, xMax)
+                }
                 return true
             }
 
             // Annuncio esplicito solo al tocco: una "live region" leggerebbe ogni piccolo spostamento del grafico.
             @Suppress("DEPRECATION")
             override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
-                traceX = toGraphX(e.x)
-                invalidate()
-                traceX?.let { x -> traceLabel?.invoke(x)?.let { announceForAccessibility(it) } }
+                if (function == null || width <= 0) return false
+                updateTrace(toGraphX(e.x), notify = true)
+                performClick() // genera l'evento standard richiesto per i tocchi sulle View personalizzate
                 return true
             }
 
@@ -260,12 +312,131 @@ class GraphView(context: Context, private val palette: Palette) : View(context) 
         },
     )
 
+    private fun updateTrace(x: Double, notify: Boolean) {
+        setTraceX(x, notify)
+    }
+
+    /** Un trascinamento iniziato sulla curva segue il punto; iniziato nello spazio libero sposta il piano. */
+    private fun curveHit(x: Float, y: Float): Double? {
+        val first = function ?: return null
+        return GraphInteraction.nearestVisibleCurvePoint(
+            xMin, xMax, yMin, yMax, width, height, x.toDouble(), y.toDouble(), dp(24f).toDouble(),
+            listOfNotNull(first, second),
+        )?.x
+    }
+
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
         parent?.requestDisallowInterceptTouchEvent(true)
-        scaler.onTouchEvent(event)
-        if (!scaler.isInProgress) gestures.onTouchEvent(event)
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                multiTouch = false
+                traceMoved = false
+                touchMode = curveHit(event.x, event.y)?.let { hit ->
+                    setTraceX(hit)
+                    TouchMode.TRACE
+                } ?: TouchMode.PAN
+                scaler.onTouchEvent(event)
+                gestures.onTouchEvent(event)
+            }
+            MotionEvent.ACTION_POINTER_DOWN -> {
+                if (touchMode == TouchMode.TRACE) {
+                    onTraceChanged?.invoke(traceX)
+                    if (traceMoved) sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_SELECTED)
+                }
+                traceMoved = false
+                multiTouch = true
+                touchMode = TouchMode.MULTI
+                scaler.onTouchEvent(event)
+            }
+            MotionEvent.ACTION_MOVE -> {
+                scaler.onTouchEvent(event)
+                if (multiTouch || scaler.isInProgress) {
+                    touchMode = TouchMode.MULTI
+                } else {
+                    gestures.onTouchEvent(event)
+                }
+            }
+            MotionEvent.ACTION_POINTER_UP -> {
+                scaler.onTouchEvent(event)
+                multiTouch = true // dopo un pinch non trasformare il dito rimasto in una panoramica
+                touchMode = TouchMode.MULTI
+            }
+            MotionEvent.ACTION_UP -> {
+                scaler.onTouchEvent(event)
+                if (!multiTouch && !scaler.isInProgress) gestures.onTouchEvent(event)
+                if (touchMode == TouchMode.TRACE && traceMoved) {
+                    onTraceChanged?.invoke(traceX)
+                    sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_SELECTED)
+                }
+                touchMode = TouchMode.PAN
+                traceMoved = false
+                multiTouch = false
+            }
+            MotionEvent.ACTION_CANCEL -> {
+                scaler.onTouchEvent(event)
+                gestures.onTouchEvent(event)
+                if (touchMode == TouchMode.TRACE && traceMoved) {
+                    onTraceChanged?.invoke(traceX)
+                    sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_SELECTED)
+                }
+                touchMode = TouchMode.PAN
+                multiTouch = false
+                traceMoved = false
+            }
+            else -> {
+                scaler.onTouchEvent(event)
+                if (!multiTouch && !scaler.isInProgress) gestures.onTouchEvent(event)
+            }
+        }
         return true
+    }
+
+    private fun moveTrace(direction: Double): Boolean {
+        if (function == null || width <= 0) return false
+        val current = traceX ?: (xMin + xMax) / 2.0
+        val step = traceStep.takeIf { it.isFinite() && it > 0.0 } ?: (xMax - xMin) / 20.0
+        val next = (current + direction * step).coerceIn(xMin, xMax)
+        if (next == current) return false
+        setTraceX(next, notify = true)
+        sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_SELECTED)
+        return true
+    }
+
+    override fun performClick(): Boolean {
+        // Un click accessibile senza coordinate seleziona il centro della finestra, poi le azioni lo spostano.
+        if (traceX == null && function != null) setTraceX((xMin + xMax) / 2.0, notify = true)
+        super.performClick()
+        return true
+    }
+
+    override fun onPopulateAccessibilityEvent(event: AccessibilityEvent) {
+        super.onPopulateAccessibilityEvent(event)
+        if (event.eventType == AccessibilityEvent.TYPE_VIEW_SELECTED || event.eventType == AccessibilityEvent.TYPE_VIEW_CLICKED) {
+            event.text.clear() // le istruzioni restano nella descrizione al focus; qui si legge solo il punto aggiornato
+            traceX?.let { x -> traceLabel?.invoke(x)?.let { event.text.add(it) } }
+        }
+    }
+
+    /** Alternative accessibili al trascinamento: azioni personalizzate e frecce della tastiera fisica. */
+    override fun onInitializeAccessibilityNodeInfo(info: AccessibilityNodeInfo) {
+        super.onInitializeAccessibilityNodeInfo(info)
+        if (function != null) {
+            info.addAction(AccessibilityNodeInfo.AccessibilityAction(R.id.graph_point_previous, context.getString(R.string.graph_point_previous)))
+            info.addAction(AccessibilityNodeInfo.AccessibilityAction(R.id.graph_point_next, context.getString(R.string.graph_point_next)))
+        }
+    }
+
+    override fun performAccessibilityAction(action: Int, arguments: Bundle?): Boolean = when (action) {
+        R.id.graph_point_previous -> moveTrace(-1.0)
+        R.id.graph_point_next -> moveTrace(1.0)
+        else -> super.performAccessibilityAction(action, arguments)
+    }
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean = when (keyCode) {
+        KeyEvent.KEYCODE_DPAD_LEFT -> moveTrace(-1.0)
+        KeyEvent.KEYCODE_DPAD_RIGHT -> moveTrace(1.0)
+        else -> super.onKeyDown(keyCode, event)
     }
 
     // ------------------------------------------------------------ disegno

@@ -26,7 +26,7 @@ class NumericFixesTest {
         assertEquals(EvalResult.Success(BigDecimal.ONE), eval("1^1E400"))
         assertEquals(EvalResult.Success(BigDecimal.ONE), eval("(-1)^1E400"))
         assertEquals(EvalResult.Success(BigDecimal.ONE.negate()), eval("(-1)^(1E30+1)"))
-        assertEquals(EvalResult.Failure(CalcError.UNDEFINED), eval("(-1)^0.5"))
+        assertEquals(EvalResult.Failure(CalcError.UNDEFINED, 0..7), eval("(-1)^0.5"))
     }
 
     // ------------------------------------------------------------ SOLVE

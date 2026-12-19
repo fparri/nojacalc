@@ -137,6 +137,17 @@
     <string name="not_differentiable">non derivabile</string>
     <string name="graph_description">Grafico di f(x) per x da %1$s a %2$s</string>
     <string name="graph_empty">Scrivi una funzione di X per vederne il grafico</string>
+    <string name="graph_reset_view">Ripristina vista</string>
+    <string name="graph_hint">Tocca o trascina la curva</string>
+    <string name="graph_table_hint">Tocca una riga per mostrarla nel grafico</string>
+    <string name="graph_reset_view_description">Ripristina la finestra iniziale del grafico e cancella il punto selezionato</string>
+    <string name="graph_interaction_description">Tocca la curva o trascinala per seguire un punto. Trascina lo spazio libero per spostare il piano; avvicina due dita per ingrandire. Seleziona una riga della tabella per mostrarla qui. Il doppio tocco o il pulsante Ripristina vista riportano all’inizio. Usa le azioni Punto precedente e Punto successivo o le frecce della tastiera per spostare il punto.</string>
+    <string name="graph_point_previous">Punto precedente</string>
+    <string name="graph_point_next">Punto successivo</string>
+    <string name="graph_selected_point">Punto sul grafico: x = %1$s · f(x) = %2$s</string>
+    <string name="graph_selected_point_with_g">Punto sul grafico: x = %1$s · f(x) = %2$s · g(x) = %3$s</string>
+    <string name="graph_table_row_description">x = %1$s, f(x) = %2$s. Tocca per mostrare questo punto sul grafico.</string>
+    <string name="graph_table_row_description_with_g">x = %1$s, f(x) = %2$s, g(x) = %3$s. Tocca per mostrare questo punto sul grafico.</string>
     <string name="key_variable_x">variabile X</string>
     <string name="clear_cell">Cancella la casella. Tieni premuto per ricominciare da capo</string>
 
@@ -415,4 +426,5 @@
     <string name="function_keyboard">Tastiera</string>
     <string name="hide_function_keyboard">Nascondi tastiera</string>
     <string name="show_function_keyboard">Mostra tastiera</string>
+    <string name="error_at_expression">%1$s. Controlla %2$s</string>
 </resources>

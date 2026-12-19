@@ -153,6 +153,17 @@
     <string name="not_differentiable">not differentiable</string>
     <string name="graph_description">Graph of f(x) for x from %1$s to %2$s</string>
     <string name="graph_empty">Write a function of X to see its graph</string>
+    <string name="graph_reset_view">Reset view</string>
+    <string name="graph_hint">Tap or drag a curve</string>
+    <string name="graph_table_hint">Tap a row to show it on the graph</string>
+    <string name="graph_reset_view_description">Restore the initial graph window and clear the selected point</string>
+    <string name="graph_interaction_description">Tap or drag a curve to follow a point. Drag empty space to pan; pinch to zoom. Select a table row to show it here. Double tap or Reset view restores the initial window. Use the Previous point and Next point actions or keyboard arrow keys to move the point.</string>
+    <string name="graph_point_previous">Previous point</string>
+    <string name="graph_point_next">Next point</string>
+    <string name="graph_selected_point">Point on graph: x = %1$s · f(x) = %2$s</string>
+    <string name="graph_selected_point_with_g">Point on graph: x = %1$s · f(x) = %2$s · g(x) = %3$s</string>
+    <string name="graph_table_row_description">x = %1$s, f(x) = %2$s. Tap to show this point on the graph.</string>
+    <string name="graph_table_row_description_with_g">x = %1$s, f(x) = %2$s, g(x) = %3$s. Tap to show this point on the graph.</string>
     <string name="key_variable_x">variable X</string>
     <string name="clear_cell">Clear this box. Hold to reset everything</string>
 
@@ -438,4 +449,5 @@
     <string name="function_keyboard">Keyboard</string>
     <string name="hide_function_keyboard">Hide keyboard</string>
     <string name="show_function_keyboard">Show keyboard</string>
+    <string name="error_at_expression">%1$s. Check %2$s</string>
 </resources>

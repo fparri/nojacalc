@@ -36,7 +36,7 @@ class PrecisionTest {
         check("-0.9396926207859083840541092773247315", "cos(200)", AngleUnit.DEGREES)
         shown("0.5", "sin(30)", AngleUnit.DEGREES)
         exact(0, "sin(π)")
-        assertEquals(EvalResult.Failure(CalcError.UNDEFINED), evaluate("sin(10^20)", AngleUnit.RADIANS))
+        assertEquals(EvalResult.Failure(CalcError.UNDEFINED, 0..9), evaluate("sin(10^20)", AngleUnit.RADIANS))
     }
 
     @Test

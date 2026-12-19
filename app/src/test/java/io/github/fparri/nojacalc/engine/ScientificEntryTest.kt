@@ -53,7 +53,7 @@ class ScientificEntryTest {
 
     @Test
     fun exponentAfterResult() {
-        val after = CalculatorState(expression = "@", ans = BigDecimal("6.02"), justEvaluated = true)
+        val after = CalculatorState(expression = "@", ans = BigDecimal("6.02"), justEvaluated = true, ansExact = RationalMath.decimal(BigDecimal("6.02")))
         assertEquals("6.02E", type(listOf(CalcKey.Exponent), after).expression)
         val negative = CalculatorState(expression = "@", ans = BigDecimal("-2"), justEvaluated = true)
         assertEquals("@*1E", type(listOf(CalcKey.Exponent), negative).expression)

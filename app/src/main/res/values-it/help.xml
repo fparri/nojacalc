@@ -3,11 +3,11 @@
 <resources>
     <string-array name="help_calculator">
         <item>Display</item>
-        <item>Tocca l\'espressione per spostare il cursore e correggere in quel punto. Le parentesi corrispondenti possono evidenziarsi; dopo =, gli errori sintattici indicano il punto se riconosciuto. Tocca la riga grigia sopra il risultato, o tieni premuto =, per modificare di nuovo il calcolo appena fatto. Tieni premuto il display per copiare il risultato o incollare un numero copiato: se ce ne sono più di uno, scegli tra quelli che compaiono in alto.</item>
+        <item>Tocca l\'espressione per spostare il cursore e correggere in quel punto. Le parentesi corrispondenti possono evidenziarsi; dopo =, gli errori indicano il punto se riconosciuto. Tocca la riga grigia sopra il risultato, o tieni premuto =, per modificare di nuovo il calcolo appena fatto. Tieni premuto il display per copiare il risultato o incollare un numero copiato: se ce ne sono più di uno, scegli tra quelli che compaiono in alto.</item>
         <item>Cancellare</item>
         <item>⌫ cancella il carattere prima del cursore. AC, o ⌫ tenuto premuto, cancella tutto.</item>
         <item>Frazioni e DEG/RAD</item>
-        <item>Con il chip Frazioni i risultati sono in forma esatta (3/4, 2√2, (1 + √5)/2, 3π/4, 1/e) invece che decimali. DEG/RAD sceglie gradi o radianti.</item>
+        <item>Il chip Frazioni mostra le frazioni esatte e le forme con radicali o costanti riconosciute. Le quattro operazioni conservano le frazioni e i periodici entro i limiti del motore, anche con Ans, STO e il richiamo della cronologia. Il simbolo ≈ indica un valore arrotondato o una forma riconosciuta numericamente. DEG/RAD sceglie gradi o radianti.</item>
         <item>Funzioni scientifiche</item>
         <item>La freccia sotto la prima riga mostra tutte le funzioni (girando il telefono sono sempre visibili). INV passa alle inverse: sin⁻¹, cos⁻¹, tan⁻¹, eˣ, 10ˣ. ×10ⁿ scrive i numeri in notazione scientifica: 1,6 ×10ⁿ −19.</item>
         <item>Scrivere le frazioni</item>
@@ -69,7 +69,7 @@
         <item>Tabella</item>
         <item>I valori di f (e di g) a partire da «da», con il passo scelto.</item>
         <item>Grafico</item>
-        <item>Trascina per spostarti, avvicina due dita per ingrandire, doppio tocco per ricentrare, tocca un punto per leggerne le coordinate. g è tratteggiata e i punti d\'incontro sono cerchiati.</item>
+        <item>Tocca la curva o trascinala per seguire un punto e leggerne le coordinate; trascina lo spazio libero per spostare il piano, avvicina due dita per ingrandire. Seleziona una riga della Tabella per mostrare lo stesso punto nel grafico. Il doppio tocco o il pulsante Ripristina vista riportano alla finestra iniziale. Le azioni accessibili e le frecce della tastiera spostano il punto. g è tratteggiata e le intersezioni sono cerchiate.</item>
         <item>Parametri</item>
         <item>Scrivi A, B, C o D dal menu MATH, per esempio f = A·x² + B: sotto il grafico compare un cursore per ognuno. Trascinalo per vedere come cambia la curva; tocca il valore per scriverne uno preciso.</item>
         <item>Analisi</item>

@@ -65,12 +65,12 @@ class CalculatorEditorTest {
         val t = type(*digits("6*7"), CalcKey.Equals)
         assertEquals("@", t.state.expression)
         assertEquals("42", t.state.ans?.toPlainString())
-        assertEquals(CompletedCalculation("6*7", "42"), t.completed)
+        assertEquals(CompletedCalculation("6*7", "42", exact = RationalMath.decimal("42".toBigDecimal()), raw = "42"), t.completed)
 
         // Un operatore continua dal risultato
         val cont = type(CalcKey.Operator('+'), CalcKey.Digit('1'), CalcKey.Equals, start = t.state)
         assertEquals("43", cont.state.ans?.toPlainString())
-        assertEquals(CompletedCalculation("42+1", "43"), cont.completed)
+        assertEquals(CompletedCalculation("42+1", "43", exact = RationalMath.decimal("43".toBigDecimal()), raw = "43"), cont.completed)
 
         // Una cifra inizia un nuovo calcolo
         assertEquals("5", type(CalcKey.Digit('5'), start = t.state).state.expression)
@@ -139,7 +139,7 @@ class CalculatorEditorTest {
         assertEquals("(−5)²", DisplayFormatter().format(squared.state.expression, squared.state.ans))
         assertEquals("25", CalculatorEditor.preview(squared.state, AngleUnit.DEGREES)?.toPlainString())
         val done = type(CalcKey.Equals, start = squared.state)
-        assertEquals(CompletedCalculation("(-5)^2", "25"), done.completed)
+        assertEquals(CompletedCalculation("(-5)^2", "25", exact = RationalMath.decimal("25".toBigDecimal()), raw = "25"), done.completed)
         // Da solo o seguito da un operatore il numero resta senza parentesi.
         assertEquals("-5+1", ExpressionText.expandAns("@+1", minusFive.ans!!))
         assertEquals("-5", ExpressionText.expandAns("@", minusFive.ans!!))

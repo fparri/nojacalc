@@ -35,6 +35,7 @@ import io.github.fparri.nojacalc.engine.CalculatorState
 import io.github.fparri.nojacalc.engine.ClipboardNumbers
 import io.github.fparri.nojacalc.engine.DisplayFormatter
 import io.github.fparri.nojacalc.engine.ExpressionText
+import io.github.fparri.nojacalc.engine.EvalResult
 import io.github.fparri.nojacalc.engine.FractionText
 import io.github.fparri.nojacalc.engine.IntegerDivision
 import io.github.fparri.nojacalc.engine.NumberFormat
@@ -88,6 +89,8 @@ import io.github.fparri.nojacalc.ui.showMathMenu
 import io.github.fparri.nojacalc.ui.showNumberFormatDialog
 import java.math.BigDecimal
 import java.text.DecimalFormatSymbols
+import java.util.concurrent.Executors
+import java.util.concurrent.Future
 
 /**
  * Schermata principale, costruita solo con le View del sistema Android (nessuna libreria).
@@ -99,6 +102,10 @@ class MainActivity : Activity() {
     private lateinit var settings: Settings
     private lateinit var store: CalculatorStore
     private lateinit var session: CalculatorSession
+    private val previewExecutor = Executors.newSingleThreadExecutor()
+    private var previewTask: Future<*>? = null
+    private var previewScheduled = -1L
+    private var previewActive = false
     private lateinit var palette: Palette
     private lateinit var keys: KeyFactory
     private lateinit var pad: KeyPad
@@ -194,6 +201,7 @@ class MainActivity : Activity() {
         asFraction = store.asFraction
 
         session = store.restore()
+        session.deferredPreview = true
         fractionKey = !settings.divisionMakesFraction
         session.divisionMakesFraction = !fractionKey
         history = HistoryList(
@@ -234,18 +242,43 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        previewActive = true
+        previewScheduled = -1L
         // Le altre schermate possono aver salvato valori nelle variabili o cambiato il formato.
-        session.setVariables(settings.variables)
+        session.setVariables(settings.variables, settings.variableExact)
         numberFormat = settings.numberFormat
         render()
     }
 
     override fun onPause() {
         closeInlineHistory()
+        previewActive = false
+        previewTask?.cancel(true)
         super.onPause()
         hideCopied()
         blinker.stop()
         saveState()
+    }
+
+    override fun onDestroy() {
+        previewActive = false
+        previewTask?.cancel(true)
+        previewExecutor.shutdownNow()
+        super.onDestroy()
+    }
+
+    private fun schedulePreview() {
+        if (!previewActive || previewScheduled == session.previewRevision) return
+        val request = session.previewRequest()
+        previewScheduled = request.revision
+        previewTask?.cancel(true)
+        if (request.state.justEvaluated || request.state.expression.isEmpty()) return
+        previewTask = previewExecutor.submit {
+            val result = request.compute()
+            runOnUiThread {
+                if (previewActive && session.acceptPreview(request, result)) render()
+            }
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -314,8 +347,16 @@ class MainActivity : Activity() {
             PadAction.Input(CalcKey.Clear) -> if (before.expression.isNotEmpty() || before.error != null) {
                 announce(getString(R.string.announce_cleared))
             }
-            PadAction.Input(CalcKey.Equals) -> if (after.justEvaluated && !before.justEvaluated) {
-                announce(getString(R.string.announce_result, mainView.contentDescription ?: mainView.text))
+            PadAction.Input(CalcKey.Equals) -> if (after.error != null) {
+                val location = after.errorRange?.let { range ->
+                    after.expression.takeIf { range.first >= 0 && range.last < it.length }?.substring(range)
+                }
+                val error = getString(errorMessage(after.error))
+                announce(if (location == null) error else getString(R.string.error_at_expression, error, spoken(formatter.format(location, after.ans))))
+            } else if (after.justEvaluated && !before.justEvaluated) {
+                val approx = after.ans?.let { !SolutionFormatter(formatter, numberFormat).calculator(EvalResult.Success(it, after.ansExact, after.ansRootOf), asFraction).second } == true
+                val result = mainView.contentDescription ?: mainView.text
+                announce(getString(R.string.announce_result, if (approx && after.remainder == null && session.lastExpression != null) spoken("≈") + " " + result else result))
             }
             PadAction.ToggleAngle -> announce(
                 getString(if (session.angleUnit == AngleUnit.DEGREES) R.string.angle_degrees else R.string.angle_radians),
@@ -528,6 +569,7 @@ class MainActivity : Activity() {
     // ---------------------------------------------------------------- disegno
 
     private fun render() {
+        schedulePreview()
         val calc = session.calc
         val solutions = SolutionFormatter(formatter, numberFormat)
         val ans = calc.ans
@@ -537,6 +579,8 @@ class MainActivity : Activity() {
         cursorGlyphAt = -1
         windowShift = 0
         val factors = primeFactors.takeIf { showsResult }
+        val formatted = if (showsResult && calc.remainder == null && factors == null)
+            solutions.calculator(EvalResult.Success(ans, calc.ansExact, calc.ansRootOf), asFraction) else null
         val main: CharSequence = when {
             factors != null -> {
                 windowStart = 0
@@ -548,7 +592,7 @@ class MainActivity : Activity() {
                 displayText(getString(R.string.quotient_remainder, quotient, formatter.format(calc.remainder.toString())), cursorAt = null)
             }
             showsResult -> {
-                val value = solutions.value(ans, asFraction, literal = session.lastExpression)
+                val value = formatted?.let { (text, exact) -> if (!exact && session.lastExpression == null) "≈ $text" else text } ?: ResultFormatter.toInternal(ans)
                 windowStart = 0
                 val shown = displayText(value, cursorAt = null)
                 resultText(shown, asFraction)
@@ -558,16 +602,20 @@ class MainActivity : Activity() {
                 "0"
             }
             else -> {
-                val layout = formatter.layout(calc.expression, ans)
+                val layout = formatter.layout(calc.expression, ans, calc.ansExact)
                 displayPositions = layout.positions
                 // Cursore visibile solo quando non è in fondo.
-                val cursor = calc.cursor?.let { layout.positions[it.coerceIn(0, layout.positions.size - 1)] }
+                val cursor = calc.cursor?.let {
+                    val offsets = ExpressionText.expandedOffsets(calc.expression, ans, calc.ansExact)
+                    layout.positions[offsets[it.coerceIn(0, offsets.lastIndex)]]
+                }
                 shownExpression = cursor?.let { layout.text to it }
-                if ('@' !in calc.expression) {
+                run {
                     val positions = layout.positions
+                    val offsets = ExpressionText.expandedOffsets(calc.expression, ans, calc.ansExact)
                     fun mark(range: IntRange, color: Int) {
-                        if (range.first >= 0 && range.last < positions.lastIndex) {
-                            val start = positions[range.first]; val end = positions[range.last + 1]
+                        if (range.first >= 0 && range.last < offsets.lastIndex) {
+                            val start = positions[offsets[range.first]]; val end = positions[offsets[range.last + 1]]
                             if (end > start) editorMarks = editorMarks + ((start until end) to color)
                         }
                     }
@@ -575,7 +623,7 @@ class MainActivity : Activity() {
                     pair?.let { (a, b) ->
                         // Il token funzione mappa tutto il nome e la parentesi: evidenzia solo '('.
                         for (i in listOf(a, b)) {
-                            val end = positions[i+1]
+                            val end = positions[offsets[i+1]]
                             if (end > 0 && layout.text[end-1] in "()") editorMarks = editorMarks + ((end-1..end-1) to palette.accent)
                         }
                     }
@@ -592,15 +640,17 @@ class MainActivity : Activity() {
 
         val last = session.lastExpression
         // Anche la riga del calcolo precedente mostra le frazioni su due livelli.
-        val previous = last?.let { formatter.layout(it).text + " =" }
+        val relation = if (formatted?.second == false) "≈" else "="
+        val previous = last?.let { formatter.layout(it).text + " " + relation }
         previousView.text = previous?.let { operatorSpans(mathSpans(it), palette.symbol) } ?: ""
         previousView.contentDescription = previous?.let(::spoken)
         previousView.visibility = if (previous == null) View.GONE else View.VISIBLE
 
         val error = calc.error?.let { getString(errorMessage(it)) }
-        val preview = session.preview
-            ?.let { solutions.value(it, asFraction, literal = calc.expression) }
-            ?.takeIf { it != main.toString() }
+        val preview = session.previewResult
+            ?.let { solutions.calculator(it, asFraction) }
+            ?.takeIf { it.first != main.toString() }
+            ?.let { (value, isExact) -> if (isExact) value else "≈ $value" }
         // Sotto i fattori: il numero scomposto, oppure "numero primo"; se non si può scomporre, perché.
         val factorsNote = when {
             factors != null && factors.size == 1 && factors[0].second == 1 -> getString(R.string.prime_number)
@@ -645,7 +695,7 @@ class MainActivity : Activity() {
      * poi si mostra la parte attorno al cursore (o la fine), con "…" dove l'espressione è tagliata.
      */
     private fun displayText(text: String, cursorAt: Int?, operators: Boolean = false, cursorVisible: Boolean = blinker.visible): CharSequence {
-        val focus = cursorAt ?: text.length
+        val focus = editorMarks.firstOrNull { it.second == palette.displayError }?.first?.first ?: cursorAt ?: text.length
         val window = mainView.fittingWindow(text, focus, windowStart, extra = if (cursorAt != null) CURSOR else "")
         // Il taglio non spezza mai una frazione su due livelli.
         val start = FractionText.outside(text, window?.start ?: 0, forward = false)
@@ -1109,7 +1159,7 @@ class MainActivity : Activity() {
         }
         val canStore = session.canStore
         for (name in VARIABLES) {
-            val value = formatter.format(ResultFormatter.toInternal(session.variables[name] ?: BigDecimal.ZERO))
+            val value = SolutionFormatter(formatter, numberFormat).calculator(EvalResult.Success(session.variables[name] ?: BigDecimal.ZERO, session.variableExact[name]), asFraction).first
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL

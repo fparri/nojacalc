@@ -16,7 +16,7 @@ enum class CalcError { DIVISION_BY_ZERO, UNDEFINED, OVERFLOW, SYNTAX, NO_SOLUTIO
 const val VARIABLES = "ABCDXY"
 
 sealed interface EvalResult {
-    data class Success(val value: BigDecimal) : EvalResult
+    data class Success(val value: BigDecimal, val exact: Fraction? = null, val rootOf: Fraction? = null) : EvalResult
     data class Failure(val error: CalcError, val range: IntRange? = null) : EvalResult
 }
 
@@ -46,8 +46,26 @@ fun evaluate(
     angleUnit: AngleUnit = AngleUnit.DEGREES,
     ans: BigDecimal? = null,
     variables: Map<Char, BigDecimal> = emptyMap(),
+): EvalResult = when (val r = evaluateDetailed(expression, angleUnit, ans, variables)) {
+    is EvalResult.Success -> EvalResult.Success(r.value)
+    is EvalResult.Failure -> r
+}
+
+/** Lo stesso parser, con provenienza razionale opzionale per i risultati interattivi. */
+internal fun evaluateDetailed(
+    expression: String,
+    angleUnit: AngleUnit = AngleUnit.DEGREES,
+    ans: BigDecimal? = null,
+    variables: Map<Char, BigDecimal> = emptyMap(),
+    ansExact: Fraction? = null,
+    variableExact: Map<Char, Fraction> = emptyMap(),
+    budget: EvaluationBudget = EvaluationBudget.explicit(),
 ): EvalResult = try {
-    EvalResult.Success(Evaluation(angleUnit, ans, variables).result(ExpressionParser.parse(expression)))
+    budget.check()
+    val locations = java.util.IdentityHashMap<Expr, IntRange>()
+    val root = ExpressionParser.parse(expression, locations)
+    val evaluation = Evaluation(angleUnit, ans, variables, true, ansExact, variableExact, locations, budget)
+    evaluation.detailed(root)
 } catch (e: CalcException) {
     EvalResult.Failure(e.error, e.range)
 } catch (e: ArithmeticException) {
@@ -57,7 +75,7 @@ fun evaluate(
 }
 
 internal sealed interface Token {
-    data class Number(val value: BigDecimal) : Token
+    data class Number(val value: BigDecimal, val periodic: String? = null) : Token
     data class Operator(val symbol: Char) : Token
     data class Postfix(val symbol: Char) : Token
     data class Function(val name: String) : Token
@@ -126,7 +144,7 @@ internal object Tokenizer {
                     if (i < input.length && input[i] == ExpressionText.PERIOD) {
                         i++
                         while (i < input.length && input[i].isDigit()) i++
-                        tokens += try { Token.Number(periodic(input.substring(start, i))) } catch (e: CalcException) { throw CalcException(e.error, start until i) }
+                        tokens += try { Token.Number(periodic(input.substring(start, i)), input.substring(start, i)) } catch (e: CalcException) { throw CalcException(e.error, start until i) }
                         ranges?.add(start until i)
                         continue
                     }
@@ -137,6 +155,8 @@ internal object Tokenizer {
                     }
                     val value = input.substring(start, i).toBigDecimalOrNull()
                         ?: throw CalcException(CalcError.SYNTAX, start until i)
+                    if (value.signum() != 0 && kotlin.math.abs(value.precision().toLong() - value.scale().toLong() - 1) > 20_000)
+                        throw CalcException(CalcError.OVERFLOW, start until i)
                     tokens += Token.Number(value)
                     ranges?.add(start until i)
                     continue
@@ -179,7 +199,7 @@ internal object Tokenizer {
  * delle percentuali e della moltiplicazione implicita stanno solo nel parser.
  */
 internal sealed interface Expr {
-    data class Num(val value: BigDecimal) : Expr
+    data class Num(val value: BigDecimal, val periodic: String? = null) : Expr
 
     /** `π`, `e` oppure `@` (risultato precedente). */
     data class Const(val symbol: Char) : Expr
@@ -224,7 +244,7 @@ internal fun Expr.uses(name: Char): Boolean = when (this) {
  *
  * Le parentesi lasciate aperte vengono chiuse alla fine.
  */
-internal class ExpressionParser private constructor(private val tokens: List<Token>, private val ranges: List<IntRange> = emptyList()) {
+internal class ExpressionParser private constructor(private val tokens: List<Token>, private val ranges: List<IntRange> = emptyList(), private val locations: MutableMap<Expr, IntRange>? = null) {
     private var pos = 0
 
     /** True se l'ultimo postfisso letto è `%`. */
@@ -237,13 +257,13 @@ internal class ExpressionParser private constructor(private val tokens: List<Tok
         /** Annidamento massimo: molto più di quanto serva a mano, molto meno di quanto regga lo stack. */
         const val MAX_DEPTH = 150
 
-        fun parse(text: String): Expr {
+        fun parse(text: String, locations: MutableMap<Expr, IntRange>? = null): Expr {
             val ranges = mutableListOf<IntRange>()
-            return parse(Tokenizer.tokenize(text, ranges), ranges)
+            return parse(Tokenizer.tokenize(text, ranges), ranges, locations)
         }
 
-        fun parse(tokens: List<Token>, ranges: List<IntRange> = emptyList()): Expr {
-            val parser = ExpressionParser(tokens, ranges)
+        fun parse(tokens: List<Token>, ranges: List<IntRange> = emptyList(), locations: MutableMap<Expr, IntRange>? = null): Expr {
+            val parser = ExpressionParser(tokens, ranges, locations)
             val root = parser.expression()
             if (parser.pos != tokens.size) throw CalcException(CalcError.SYNTAX, ranges.getOrNull(parser.pos))
             return root
@@ -254,18 +274,27 @@ internal class ExpressionParser private constructor(private val tokens: List<Tok
     private fun next(): Token? = tokens.getOrNull(pos++)
     private fun isOperator(t: Token?, symbol: Char) = t is Token.Operator && t.symbol == symbol
 
+    private fun located(start: Int, expression: Expr): Expr {
+        val a = ranges.getOrNull(start)
+        val b = ranges.getOrNull(pos - 1)
+        if (a != null && b != null && a.first <= b.last) locations?.put(expression, a.first..b.last)
+        return expression
+    }
+
     private fun expression(): Expr {
+        val start = pos
         var left = term()
         while (true) {
             val t = peek()
             if (!isOperator(t, '+') && !isOperator(t, '-')) return left
             pos++
             val right = term()
-            left = Expr.Sum(left, right, subtract = isOperator(t, '-'), percentOfLeft = termIsPercent)
+            left = located(start, Expr.Sum(left, right, subtract = isOperator(t, '-'), percentOfLeft = termIsPercent))
         }
     }
 
     private fun term(): Expr {
+        val start = pos
         var left = unary()
         var percent = postfixWasPercent
         while (true) {
@@ -285,6 +314,7 @@ internal class ExpressionParser private constructor(private val tokens: List<Tok
                     return left
                 }
             }
+            left = located(start, left)
             percent = false
         }
     }
@@ -296,19 +326,20 @@ internal class ExpressionParser private constructor(private val tokens: List<Tok
     private var depth = 0
 
     private fun unary(): Expr {
+        val start = pos
         // Oltre un certo annidamento ci si ferma con un errore invece di esaurire lo stack (crash).
         if (++depth > MAX_DEPTH) throw CalcException(CalcError.TOO_COMPLEX)
         try {
             val t = peek()
             if (isOperator(t, '-')) {
                 pos++
-                return Expr.Neg(unary())
+                return located(start, Expr.Neg(unary()))
             }
             if (isOperator(t, '+')) {
                 pos++
                 return unary()
             }
-            return power()
+            return located(start, power())
         } finally {
             depth--
         }
@@ -324,20 +355,23 @@ internal class ExpressionParser private constructor(private val tokens: List<Tok
     }
 
     private fun postfix(): Expr {
+        val start = pos
         var value = primary()
         var percent = false
         while (true) {
             val t = peek() as? Token.Postfix ?: break
             pos++
             percent = t.symbol == '%'
-            value = if (percent) Expr.Percent(value) else Expr.Factorial(value)
+            value = located(start, if (percent) Expr.Percent(value) else Expr.Factorial(value))
         }
         postfixWasPercent = percent
         return value
     }
 
-    private fun primary(): Expr = when (val t = next()) {
-        is Token.Number -> Expr.Num(t.value)
+    private fun primary(): Expr {
+        val start = pos
+        return located(start, when (val t = next()) {
+        is Token.Number -> Expr.Num(t.value, t.periodic)
         is Token.Constant -> Expr.Const(t.symbol)
         is Token.Variable -> Expr.Var(t.name)
         Token.OpenParen -> expression().also { expectCloseParen() }
@@ -361,6 +395,7 @@ internal class ExpressionParser private constructor(private val tokens: List<Tok
             Expr.Quotient(numerator, denominator)
         }
         else -> throw CalcException(CalcError.SYNTAX, ranges.getOrNull(pos - 1))
+        })
     }
 
     /** Operando di √: solo il numero, la costante o il blocco tra parentesi che lo segue. */
@@ -401,6 +436,11 @@ internal class Evaluation(
     private val angleUnit: AngleUnit,
     private val ans: BigDecimal?,
     private val variables: Map<Char, BigDecimal> = emptyMap(),
+    private val trackExact: Boolean = false,
+    private val ansExact: Fraction? = null,
+    private val variableExact: Map<Char, Fraction> = emptyMap(),
+    private val locations: Map<Expr, IntRange> = emptyMap(),
+    private val budget: EvaluationBudget? = null,
 ) {
     private val mc = MathSupport.MC
 
@@ -411,45 +451,117 @@ internal class Evaluation(
     var magnitude: BigDecimal = BigDecimal.ZERO
         private set
 
-    /** Il risultato finale: controllato e arrotondato a 34 cifre. */
-    fun result(root: Expr): BigDecimal = MathSupport.checked(value(root)).let {
-        if (it.signum() == 0) BigDecimal.ZERO else it.round(mc).stripTrailingZeros()
+    private data class Number(val decimal: BigDecimal, val exact: Fraction? = null, val rootOf: Fraction? = null)
+
+    fun result(root: Expr): BigDecimal = detailed(root).value
+
+    fun detailed(root: Expr): EvalResult.Success {
+        val number = number(root)
+        val checked = MathSupport.checked(number.decimal)
+        val value = if (checked.signum() == 0) BigDecimal.ZERO else checked.round(mc).stripTrailingZeros()
+        return EvalResult.Success(value, number.exact, number.rootOf)
     }
 
-    fun value(e: Expr): BigDecimal = when (e) {
-        is Expr.Num -> e.value
-        is Expr.Const -> when (e.symbol) {
-            'π' -> MathSupport.PI
-            'e' -> MathSupport.E
-            else -> ans ?: throw CalcException(CalcError.SYNTAX)
+    fun value(e: Expr): BigDecimal = number(e).decimal
+
+    private fun exact(f: Fraction?, fallback: () -> BigDecimal): Number =
+        if (f != null) Number(MathSupport.checked(RationalMath.value(f)), f)
+        else Number(MathSupport.checked(fallback()))
+
+    private fun both(a: Number, b: Number, operation: (Fraction, Fraction) -> Fraction?): Fraction? =
+        if (a.exact != null && b.exact != null) operation(a.exact, b.exact) else null
+
+    private fun number(e: Expr): Number {
+        budget?.check()
+        try {
+            val result = compute(e)
+            budget?.check()
+            return result
+        } catch (ex: CalcException) {
+            if (ex.range != null || ex.error == CalcError.TOO_COMPLEX) throw ex
+            val location = if (ex.error == CalcError.DIVISION_BY_ZERO && e is Expr.Quotient)
+                locations[e.right] ?: locations[e] else locations[e]
+            throw CalcException(ex.error, location)
         }
-        is Expr.Var -> variables[e.name] ?: BigDecimal.ZERO
-        is Expr.Neg -> value(e.operand).negate()
+    }
+
+    private fun compute(e: Expr): Number = when (e) {
+        is Expr.Num -> {
+            val f = if (!trackExact) null else if (e.periodic != null)
+                RationalMath.periodic(e.periodic) else RationalMath.decimal(e.value)
+            Number(if (f != null && e.periodic != null) RationalMath.value(f) else e.value, f)
+        }
+        is Expr.Const -> when (e.symbol) {
+            'π' -> Number(MathSupport.PI)
+            'e' -> Number(MathSupport.E)
+            else -> Number(ans ?: throw CalcException(CalcError.SYNTAX), if (trackExact) ansExact else null)
+        }
+        is Expr.Var -> Number(variables[e.name] ?: BigDecimal.ZERO,
+            if (!trackExact) null else variableExact[e.name] ?: if (e.name !in variables) RationalMath.ZERO else null)
+        is Expr.Neg -> number(e.operand).let { Number(it.decimal.negate(), it.exact?.let(RationalMath::negate)) }
         is Expr.Sum -> {
-            val left = value(e.left)
-            var right = value(e.right)
-            if (e.percentOfLeft) right = left.multiply(right, mc)
-            magnitude = magnitude.max(left.abs()).max(right.abs())
-            MathSupport.checked(if (e.subtract) left.subtract(right, mc) else left.add(right, mc))
+            val left = number(e.left)
+            var right = number(e.right)
+            if (e.percentOfLeft) {
+                val r = right
+                right = exact(both(left, r, RationalMath::multiply)) { left.decimal.multiply(r.decimal, mc) }
+            }
+            magnitude = magnitude.max(left.decimal.abs()).max(right.decimal.abs())
+            exact(both(left, right) { a, b -> RationalMath.add(a, b, e.subtract) }) {
+                if (e.subtract) left.decimal.subtract(right.decimal, mc) else left.decimal.add(right.decimal, mc)
+            }
         }
         is Expr.Product -> {
-            val left = value(e.left)
-            MathSupport.checked(left.multiply(value(e.right), mc))
+            val a = number(e.left); val b = number(e.right)
+            exact(both(a, b, RationalMath::multiply)) { a.decimal.multiply(b.decimal, mc) }
         }
         is Expr.Quotient -> {
-            val left = value(e.left)
-            val divisor = value(e.right)
-            if (divisor.signum() == 0) throw CalcException(CalcError.DIVISION_BY_ZERO)
-            MathSupport.checked(left.divide(divisor, mc))
+            val a = number(e.left); val b = number(e.right)
+            if (b.decimal.signum() == 0) throw CalcException(CalcError.DIVISION_BY_ZERO)
+            exact(both(a, b, RationalMath::divide)) { a.decimal.divide(b.decimal, mc) }
         }
         is Expr.Power -> {
-            val base = value(e.base)
-            MathSupport.power(base, value(e.exponent))
+            val a = number(e.base); val b = number(e.exponent)
+            if (a.decimal.signum() < 0 && b.exact != null && b.exact.denominator != java.math.BigInteger.ONE)
+                throw CalcException(CalcError.UNDEFINED)
+            exact(both(a, b, RationalMath::power)) { MathSupport.power(a.decimal, b.decimal) }
         }
-        is Expr.Factorial -> MathSupport.factorial(value(e.operand))
-        is Expr.Percent -> value(e.operand).divide(BigDecimal(100), mc)
-        is Expr.Sqrt -> MathSupport.sqrt(value(e.operand))
-        is Expr.Call -> call(e.name, e.args.map(::value))
+        is Expr.Factorial -> {
+            val a = number(e.operand)
+            if (a.exact != null && a.exact.denominator != java.math.BigInteger.ONE) throw CalcException(CalcError.UNDEFINED)
+            val integer = MathSupport.factorialInteger(a.decimal, budget)
+            val f = if (a.exact?.denominator == java.math.BigInteger.ONE)
+                RationalMath.of(integer, java.math.BigInteger.ONE) else null
+            exact(f) { BigDecimal(integer).round(mc) }
+        }
+        is Expr.Percent -> {
+            val a = number(e.operand)
+            exact(a.exact?.let { RationalMath.divide(it, RationalMath.HUNDRED) }) { a.decimal.divide(BigDecimal(100), mc) }
+        }
+        is Expr.Sqrt -> {
+            val a = number(e.operand)
+            val squareRoot = exact(a.exact?.let(RationalMath::sqrt)) { MathSupport.sqrt(a.decimal) }
+            if (squareRoot.exact == null && a.exact != null && a.exact.numerator.signum() > 0)
+                squareRoot.copy(rootOf = a.exact) else squareRoot
+        }
+        is Expr.Call -> {
+            val args = e.args.map(::number)
+            if (e.name == "abs") {
+                val a = args[0]
+                Number(a.decimal.abs(), a.exact?.let { if (it.numerator.signum() < 0) RationalMath.negate(it) else it })
+            } else {
+                val integerFunction = e.name in setOf("gcd", "lcm", "ncr", "npr")
+                if (integerFunction && args.any { it.exact != null && it.exact.denominator != java.math.BigInteger.ONE })
+                    throw CalcException(CalcError.UNDEFINED)
+                val values = args.map { if (integerFunction && it.exact != null) BigDecimal(it.exact.numerator) else it.decimal }
+                val computed = call(e.name, values)
+                // MCD calcola l'intero esatto, e per i risultati piccoli anche le operazioni combinatorie
+                // e mcm non hanno subito arrotondamento (meno di 34 cifre significative).
+                val proved = if (integerFunction && args.all { it.exact != null } &&
+                    (e.name == "gcd" || MathSupport.exponentOf(computed) < 33)) RationalMath.decimal(computed) else null
+                Number(computed, proved)
+            }
+        }
     }
 
     private fun call(name: String, args: List<BigDecimal>): BigDecimal {
@@ -461,8 +573,8 @@ internal class Evaluation(
             "log" -> if (args.size == 1) MathSupport.logarithm(name, x) else MoreMath.logBase(x, args[1])
             "abs" -> x.abs()
             "root" -> MoreMath.root(x, args[1])
-            "ncr" -> MoreMath.combinations(x, args[1])
-            "npr" -> MoreMath.permutations(x, args[1])
+            "ncr" -> MoreMath.combinations(x, args[1], budget)
+            "npr" -> MoreMath.permutations(x, args[1], budget)
             "gcd" -> MoreMath.gcd(args)
             "lcm" -> MoreMath.lcm(args)
             else -> throw CalcException(CalcError.SYNTAX)

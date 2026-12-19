@@ -58,10 +58,12 @@ data class CalculatorState(
     /** Resto della divisione con resto (÷R): il risultato è "[ans] resto [remainder]". */
     val remainder: BigInteger? = null,
     val errorRange: IntRange? = null,
+    val ansExact: Fraction? = null,
+    val ansRootOf: Fraction? = null,
 )
 
 /** Calcolo completato con "=", da salvare nella cronologia (formato interno). */
-data class CompletedCalculation(val expression: String, val result: String, val remainder: String? = null)
+data class CompletedCalculation(val expression: String, val result: String, val remainder: String? = null, val exact: Fraction? = null, val raw: String? = null)
 
 data class Transition(val state: CalculatorState, val completed: CompletedCalculation? = null)
 
@@ -133,10 +135,11 @@ object ExpressionText {
      * Sostituisce `@` con il valore di Ans. Un valore negativo va tra parentesi se non è in prima posizione
      * o se è seguito da `^ ! %`: altrimenti `−5^2` si leggerebbe −(5²) invece di (−5)².
      */
-    fun expandAns(expression: String, ans: BigDecimal): String {
+    fun expandAns(expression: String, ans: BigDecimal, exact: Fraction? = null): String {
         if ('@' !in expression) return expression
         // Un periodico resta esatto: 1/3 diventa 0.3_ e non 0.333333333333333.
-        val text = ResultFormatter.periodic(ans) ?: ResultFormatter.toInternal(ans)
+        val text = exact?.let { ResultFormatter.periodic(it) ?: RationalMath.expression(it) }
+            ?: ResultFormatter.periodic(ans) ?: ResultFormatter.toInternal(ans)
         val out = StringBuilder()
         expression.forEachIndexed { index, c ->
             if (c == '@') {
@@ -148,6 +151,20 @@ object ExpressionText {
             }
         }
         return out.toString()
+    }
+
+    /** Offset nella forma espansa, per sottolineare l'errore anche quando l'espressione contiene Ans. */
+    internal fun expandedOffsets(expression: String, ans: BigDecimal?, exact: Fraction?): IntArray {
+        val offsets = IntArray(expression.length + 1)
+        if (ans == null || '@' !in expression) return IntArray(expression.length + 1) { it }
+        val text = expandAns("@", ans, exact)
+        expression.forEachIndexed { i, c ->
+            offsets[i + 1] = offsets[i] + if (c != '@') 1 else {
+                val wrap = text.startsWith('-') && (i > 0 || expression.getOrNull(i + 1)?.let { it in "^!%" } == true)
+                text.length + if (wrap) 2 else 0
+            }
+        }
+        return offsets
     }
 
     /**
@@ -271,8 +288,9 @@ object CalculatorEditor {
         variables: Map<Char, BigDecimal> = emptyMap(),
         /** Modalità "come Casio": il tasto ÷ scrive una frazione su due livelli. */
         divisionMakesFraction: Boolean = false,
+        variableExact: Map<Char, Fraction> = emptyMap(),
     ): Transition {
-        if (key == CalcKey.Equals) return equals(state, angleUnit, variables)
+        if (key == CalcKey.Equals) return equals(state, angleUnit, variables, variableExact)
         if (key == CalcKey.Clear) return Transition(CalculatorState())
 
         // Le regole guardano il testo prima del cursore; quello dopo resta com'è.
@@ -288,7 +306,7 @@ object CalculatorEditor {
             rest.startsWith(ExpressionText.FRACTION_CLOSE) && ExpressionText.finishedDenominator(s)
         ) {
             val after = position + 1
-            return onKey(state.copy(cursor = after.takeIf { it < full.length }), key, angleUnit, variables, divisionMakesFraction)
+            return onKey(state.copy(cursor = after.takeIf { it < full.length }), key, angleUnit, variables, divisionMakesFraction, variableExact)
         }
         fractionKey(state, s, rest, key, divisionMakesFraction)?.let { return Transition(it) }
         // Dentro un esponente appena aperto ("1E", "1E-") vanno bene solo cifre, il segno meno e la cancellazione.
@@ -309,13 +327,13 @@ object CalculatorEditor {
             is CalcKey.Variable -> operandStart(s, key.name.toString(), fresh)
             CalcKey.ExpE -> operandStart(s, "e^(", fresh)
             CalcKey.Exp10 -> operandStart(s, "10^(", fresh)
-            CalcKey.Exponent -> if (fresh) exponentAfterResult(state.ans) else exponent(s)
+            CalcKey.Exponent -> if (fresh) exponentAfterResult(state.ans, state.ansExact) else exponent(s)
             CalcKey.Fraction -> s // gestito da fractionKey
             CalcKey.Parentheses -> if (fresh) "(" else parentheses(s)
             CalcKey.Separator -> if (fresh) s else separator(s)
             CalcKey.OpenParen -> operandStart(s, "(", fresh)
             CalcKey.CloseParen -> if (fresh) s else closeParen(s)
-            CalcKey.Backspace -> backspace(s, state.ans)
+            CalcKey.Backspace -> backspace(s, state.ans, state.ansExact)
             CalcKey.Clear, CalcKey.Equals -> s
         }
         val keepRest = !fresh && rest.isNotEmpty()
@@ -388,17 +406,18 @@ object CalculatorEditor {
     }
 
     /** Inserisce un valore (per esempio dalla cronologia) nella posizione del cursore. */
-    fun insertValue(state: CalculatorState, value: String): CalculatorState {
+    fun insertValue(state: CalculatorState, value: String, exact: Fraction? = null, raw: BigDecimal? = null): CalculatorState {
         val s = state.expression
         if (state.justEvaluated || s.isEmpty()) {
             // Come dopo "=": il valore diventa Ans, quindi x², ! e % si applicano al numero intero
             // (anche negativo) e una cifra digitata subito dopo lo sostituisce.
-            val number = if (ExpressionText.PERIOD in value) runCatching { Tokenizer.periodic(value) }.getOrNull() else value.toBigDecimalOrNull()
-            if (number != null) return CalculatorState(expression = "@", ans = number, justEvaluated = true)
+            val number = raw ?: exact?.let(RationalMath::value) ?: if (ExpressionText.PERIOD in value) runCatching { Tokenizer.periodic(value) }.getOrNull() else value.toBigDecimalOrNull()
+            if (number != null) return CalculatorState(expression = "@", ans = number, justEvaluated = true, ansExact = exact)
         }
         // A metà espressione il valore resta un blocco unico: negativi e notazione E vanno tra parentesi,
         // altrimenti x² agirebbe senza il segno o una cifra digitata dopo finirebbe nell'esponente.
-        val text = if (value.startsWith('-') || 'E' in value || ExpressionText.PERIOD in value) "($value)" else value
+        val inserted = exact?.let(RationalMath::expression) ?: raw?.toString()?.replace("E+", "E") ?: value
+        val text = if (inserted.startsWith('-') || 'E' in inserted || ExpressionText.PERIOD in inserted) "($inserted)" else inserted
         val position = (state.cursor ?: s.length).coerceIn(0, s.length)
         val before = s.substring(0, position)
         val after = s.substring(position)
@@ -421,10 +440,18 @@ object CalculatorEditor {
         state: CalculatorState,
         angleUnit: AngleUnit,
         variables: Map<Char, BigDecimal> = emptyMap(),
-    ): BigDecimal? {
+    ): BigDecimal? = previewResult(state, angleUnit, variables)?.value
+
+    internal fun previewResult(
+        state: CalculatorState,
+        angleUnit: AngleUnit,
+        variables: Map<Char, BigDecimal>,
+        variableExact: Map<Char, Fraction> = emptyMap(),
+    ): EvalResult.Success? {
         val s = state.expression
-        if (state.justEvaluated || s.isEmpty() || ExpressionText.isSingleNumber(s)) return null
-        return (evaluate(s, angleUnit, state.ans, variables) as? EvalResult.Success)?.value
+        if (state.justEvaluated || s.isEmpty() || ExpressionText.isSingleNumber(s) || s.length > 2048) return null
+        return evaluateDetailed(s, angleUnit, state.ans, variables, state.ansExact, variableExact,
+            EvaluationBudget.preview()) as? EvalResult.Success
     }
 
     /**
@@ -450,38 +477,38 @@ object CalculatorEditor {
     private fun editable(state: CalculatorState): CalculatorState {
         val ans = state.ans
         val text = if ('@' in state.expression && ans != null) {
-            ExpressionText.expandAns(state.expression, ans)
+            ExpressionText.expandAns(state.expression, ans, state.ansExact)
         } else {
             state.expression
         }
         return state.copy(expression = text, justEvaluated = false)
     }
 
-    private fun equals(state: CalculatorState, angleUnit: AngleUnit, variables: Map<Char, BigDecimal>): Transition {
+    private fun equals(state: CalculatorState, angleUnit: AngleUnit, variables: Map<Char, BigDecimal>, variableExact: Map<Char, Fraction>): Transition {
         val s = state.expression
         if (s.isEmpty() || state.justEvaluated) return Transition(state)
         if (IntegerDivision.OPERATOR in s) {
-            return when (val result = IntegerDivision.evaluate(s, angleUnit, state.ans, variables)) {
+            return when (val result = IntegerDivision.evaluate(s, angleUnit, state.ans, variables, state.ansExact, variableExact)) {
                 is IntegerDivision.Result.Success -> {
-                    val expanded = state.ans?.let { ExpressionText.expandAns(s, it) } ?: s
+                    val expanded = state.ans?.let { ExpressionText.expandAns(s, it, state.ansExact) } ?: s
                     val quotient = BigDecimal(result.quotient)
                     Transition(
-                        state = CalculatorState(expression = "@", ans = quotient, justEvaluated = true, remainder = result.remainder),
-                        completed = CompletedCalculation(expanded, result.quotient.toString(), result.remainder.toString()),
+                        state = CalculatorState(expression = "@", ans = quotient, justEvaluated = true, remainder = result.remainder, ansExact = RationalMath.decimal(quotient)),
+                        completed = CompletedCalculation(expanded, result.quotient.toString(), result.remainder.toString(), RationalMath.decimal(quotient), quotient.toString()),
                     )
                 }
                 is IntegerDivision.Result.Failure -> Transition(state.copy(error = result.error, errorRange = null))
             }
         }
-        return when (val result = evaluate(s, angleUnit, state.ans, variables)) {
+        return when (val result = evaluateDetailed(s, angleUnit, state.ans, variables, state.ansExact, variableExact)) {
             is EvalResult.Success -> {
-                val expanded = state.ans?.let { ExpressionText.expandAns(s, it) } ?: s
+                val expanded = state.ans?.let { ExpressionText.expandAns(s, it, state.ansExact) } ?: s
                 Transition(
-                    state = CalculatorState(expression = "@", ans = result.value, justEvaluated = true),
+                    state = CalculatorState(expression = "@", ans = result.value, justEvaluated = true, ansExact = result.exact, ansRootOf = result.rootOf),
                     completed = if (ExpressionText.isSingleNumber(expanded)) {
                         null
                     } else {
-                        CompletedCalculation(expanded, ResultFormatter.periodic(result.value) ?: ResultFormatter.toInternal(result.value))
+                        CompletedCalculation(expanded, result.exact?.let(ResultFormatter::periodic) ?: ResultFormatter.toInternal(result.value), exact = result.exact, raw = result.value.toString())
                     },
                 )
             }
@@ -556,9 +583,10 @@ object CalculatorEditor {
     }
 
     /** ×10ⁿ subito dopo "=": il risultato (se è un numero semplice) diventa la mantissa, altrimenti Ans×1×10ⁿ. */
-    private fun exponentAfterResult(ans: BigDecimal?): String {
+    private fun exponentAfterResult(ans: BigDecimal?, exact: Fraction?): String {
         val text = ans?.let { ResultFormatter.toInternal(it) } ?: return "1E"
-        return if (text.all { it.isDigit() || it == '.' }) "${text}E" else "@*1E"
+        return if (text.all { it.isDigit() || it == '.' } && exact != null &&
+            RationalMath.decimal(text.toBigDecimal()) == exact) "${text}E" else "@*1E"
     }
 
     private fun postfix(s: String, suffix: String, fresh: Boolean): String = when {
@@ -598,10 +626,10 @@ object CalculatorEditor {
         return if (open > close && ExpressionText.endsWithOperand(s)) "$s)" else s
     }
 
-    private fun backspace(prefix: String, ans: BigDecimal?): String {
+    private fun backspace(prefix: String, ans: BigDecimal?, exact: Fraction?): String {
         var s = prefix
         // Dopo "=" si può modificare il risultato: Ans diventa il suo testo.
-        if (s.endsWith('@') && ans != null) s = ExpressionText.expandAns(s, ans)
+        if (s.endsWith('@') && ans != null) s = ExpressionText.expandAns(s, ans, exact)
         val function = ExpressionText.endsWithFunctionToken(s)
         s = if (function != null) s.dropLast(function.length) else s.dropLast(1)
         // Un esponente rimasto vuoto ("1.5E-" o "1.5E") sparisce insieme alla E, così la cifra

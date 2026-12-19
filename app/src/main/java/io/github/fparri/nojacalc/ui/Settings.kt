@@ -3,6 +3,8 @@ package io.github.fparri.nojacalc.ui
 import android.content.Context
 import android.content.SharedPreferences
 import io.github.fparri.nojacalc.engine.NumberFormat
+import io.github.fparri.nojacalc.engine.Fraction
+import io.github.fparri.nojacalc.engine.RationalMath
 import io.github.fparri.nojacalc.engine.VARIABLES
 import org.json.JSONObject
 import java.math.BigDecimal
@@ -50,14 +52,32 @@ class Settings(context: Context) {
                 json.optString(name.toString(), "").toBigDecimalOrNull()?.let { name to it }
             }.toMap()
         }.getOrDefault(emptyMap())
-        set(value) {
-            val json = JSONObject()
-            value.forEach { (name, number) -> json.put(name.toString(), number.toString()) }
-            prefs.edit().putString(KEY_VARIABLES, json.toString()).apply()
+        set(value) { saveVariables(value, emptyMap()) }
+
+    /** Metadati opzionali nello stesso JSON: gli aggiornamenti precedenti leggono ancora A...Y. */
+    val variableExact: Map<Char, Fraction>
+        get() = runCatching {
+            val json = JSONObject(prefs.getString(KEY_VARIABLES, null) ?: return emptyMap())
+            val exact = json.optJSONObject("_exact") ?: return emptyMap()
+            val values = variables
+            VARIABLES.mapNotNull { name ->
+                RationalMath.restore(exact.optString(name.toString(), ""), values[name])?.let { name to it }
+            }.toMap()
+        }.getOrDefault(emptyMap())
+
+    fun saveVariables(values: Map<Char, BigDecimal>, exact: Map<Char, Fraction>) {
+        val json = JSONObject()
+        val metadata = JSONObject()
+        values.forEach { (name, number) ->
+            json.put(name.toString(), number.toString())
+            exact[name]?.let { metadata.put(name.toString(), RationalMath.encode(it)) }
         }
+        json.put("_exact", metadata)
+        prefs.edit().putString(KEY_VARIABLES, json.toString()).apply()
+    }
 
     fun storeVariable(name: Char, value: BigDecimal) {
-        variables = variables + (name to value)
+        saveVariables(variables + (name to value), variableExact - name)
     }
 
     companion object {

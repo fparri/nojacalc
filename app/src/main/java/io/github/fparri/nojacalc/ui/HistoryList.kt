@@ -21,6 +21,8 @@ import io.github.fparri.nojacalc.engine.HistoryDays
 import io.github.fparri.nojacalc.engine.HistoryEntry
 import io.github.fparri.nojacalc.engine.NumberFormat
 import io.github.fparri.nojacalc.engine.ResultFormatter
+import io.github.fparri.nojacalc.engine.EvalResult
+import io.github.fparri.nojacalc.engine.SolutionFormatter
 import java.text.DateFormat
 import java.util.Date
 
@@ -192,9 +194,18 @@ class HistoryList(
     private fun historyResult(entry: HistoryEntry): String {
         val remainder = entry.remainder
         if (remainder != null) return getString(R.string.quotient_remainder, formatter().format(entry.result), formatter().format(remainder))
+        entry.raw?.toBigDecimalOrNull()?.let { value ->
+            return SolutionFormatter(formatter(), numberFormat()).calculator(EvalResult.Success(value, entry.exact), false).first
+        }
         if (numberFormat() == NumberFormat.Normal) return formatter().format(entry.result)
         val value = entry.result.toBigDecimalOrNull() ?: return formatter().format(entry.result)
         return formatter().format(ResultFormatter.format(value, numberFormat()))
+    }
+
+    private fun relation(entry: HistoryEntry): String {
+        if (entry.remainder != null) return "="
+        val raw = entry.raw?.toBigDecimalOrNull() ?: return "≈"
+        return if (SolutionFormatter(formatter(), numberFormat()).calculator(EvalResult.Success(raw, entry.exact), false).second) "=" else "≈"
     }
 
     private fun historyItem(entry: HistoryEntry): View {
@@ -234,7 +245,7 @@ class HistoryList(
             LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT),
         )
         item.addView(
-            part(periodSpans("= $resultText"), 24f, palette.onBackground, R.string.insert_result, spoken("= $resultText")) {
+            part(periodSpans("${relation(entry)} $resultText"), 24f, palette.onBackground, R.string.insert_result, spoken("${relation(entry)} $resultText")) {
                 session.useHistoryValue(entry)
             },
             LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT),
@@ -254,8 +265,8 @@ class HistoryList(
             }
 
             override fun performAccessibilityAction(host: View, action: Int, args: Bundle?): Boolean = when (action) {
-                R.id.action_copy -> true.also { activity.copyText(getString(R.string.app_name), "$expression = $result") }
-                R.id.action_share -> true.also { share("$expression = $result") }
+                R.id.action_copy -> true.also { activity.copyText(getString(R.string.app_name), "$expression ${relation(entry)} $result") }
+                R.id.action_share -> true.also { share("$expression ${relation(entry)} $result") }
                 R.id.action_delete -> true.also { deleteHistory(entry) }
                 else -> super.performAccessibilityAction(host, action, args)
             }
@@ -268,8 +279,8 @@ class HistoryList(
             menu.add(0, 3, 2, R.string.delete)
             setOnMenuItemClickListener { item ->
                 when (item.itemId) {
-                    1 -> activity.copyText(getString(R.string.app_name), "$expression = $result")
-                    2 -> share("$expression = $result")
+                    1 -> activity.copyText(getString(R.string.app_name), "$expression ${relation(entry)} $result")
+                    2 -> share("$expression ${relation(entry)} $result")
                     else -> deleteHistory(entry)
                 }
                 true
