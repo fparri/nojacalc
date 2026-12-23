@@ -97,7 +97,7 @@
     </string-array>
     <string-array name="help_topic_calc">
         <item>Calculate</item>
-        <item>Enter an expression and press =. Tap the expression to edit it. AC clears everything.</item>
+        <item>Enter an expression and press =. Tap the expression to edit it. After =, tap the result to edit it; supported exact forms remain editable. AC clears everything.</item>
         <item>Fractions and angles</item>
         <item>Fractions shows supported exact forms. DEG/RAD selects the angle unit. In DEG, sin(30) = 1/2.</item>
         <item>Other commands</item>

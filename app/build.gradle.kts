@@ -18,7 +18,7 @@ android {
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = ciVersionCode ?: 1
-        versionName = ciVersionName ?: "1.8.0"
+        versionName = ciVersionName ?: "1.9.0"
     }
 
     signingConfigs {

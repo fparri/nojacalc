@@ -114,11 +114,11 @@ EN["help_statistics"] = [
 # Guida rapida: solo i comandi della scheda in uso; la guida completa resta accessibile su richiesta.
 TOPICS = {
     "calc": (
-        [("Calcolare", "Scrivi il calcolo e premi =. Per correggere, tocca l'espressione. AC cancella tutto."),
+        [("Calcolare", "Scrivi il calcolo e premi =. Per correggere, tocca l'espressione. Dopo =, tocca il risultato per modificarlo; le forme esatte supportate restano modificabili. AC cancella tutto."),
          ("Frazioni e angoli", "Con Frazioni ottieni le forme esatte supportate. DEG/RAD cambia l'unità dell'angolo. In DEG, sin(30) = 1/2."),
          ("Altri comandi", "La freccia apre le funzioni scientifiche, MATH le altre operazioni, l'orologio la cronologia. Tocca una voce per riprenderla."),
          ("Calcolo in corso", "Premi Annulla sul messaggio o = per fermare l'elaborazione.")],
-        [("Calculate", "Enter an expression and press =. Tap the expression to edit it. AC clears everything."),
+        [("Calculate", "Enter an expression and press =. Tap the expression to edit it. After =, tap the result to edit it; supported exact forms remain editable. AC clears everything."),
          ("Fractions and angles", "Fractions shows supported exact forms. DEG/RAD selects the angle unit. In DEG, sin(30) = 1/2."),
          ("Other commands", "The arrow opens scientific functions, MATH additional operations, the clock history. Tap an entry to reuse it."),
          ("Calculating", "Tap Cancel on the status or press = to stop the calculation.")]),

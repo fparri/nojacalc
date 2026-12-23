@@ -416,7 +416,7 @@ class MainActivity : Activity() {
                     after.expression.takeIf { range.first >= 0 && range.last < it.length }?.substring(range)
                 }
                 val error = getString(contextualErrorMessage(after))
-                announce(if (location == null) error else getString(R.string.error_at_expression, error, spoken(formatter.format(location, after.ans))))
+                announce(if (location == null) error else getString(R.string.error_at_expression, error, spoken(formatter.format(after.ans?.let { ExpressionText.expandHistoryAns(location, after, it) } ?: location))))
             } else if (after.justEvaluated && !before.justEvaluated) {
                 val approx = after.ans?.let { !SolutionFormatter(formatter, numberFormat).calculator(EvalResult.Success(it, after.ansExact, after.ansRootOf, after.ansPiMultiple), asFraction).second } == true
                 val result = mainView.contentDescription ?: mainView.text
@@ -609,7 +609,7 @@ class MainActivity : Activity() {
             preview != null -> ResultFormatter.toInternal(preview)
             else -> calc.expression.ifEmpty { "0" }
         }
-        copyText(getString(R.string.app_name), plainFormatter.format(value, ans))
+        copyText(getString(R.string.app_name), plainFormatter.format(ans?.let { ExpressionText.expandHistoryAns(value, calc, it) } ?: value))
     }
 
     /** Tocco sul display: sposta il cursore nel punto toccato. */
@@ -670,17 +670,17 @@ class MainActivity : Activity() {
                 "0"
             }
             else -> {
-                val layout = formatter.layout(calc.expression, ans, calc.ansExact)
+                val layout = formatter.layout(calc.expression, ans, calc.ansExact, calc.ansRootOf, calc.ansPiMultiple)
                 displayPositions = layout.positions
                 // Cursore visibile solo quando non è in fondo.
                 val cursor = calc.cursor?.let {
-                    val offsets = ExpressionText.expandedOffsets(calc.expression, ans, calc.ansExact)
+                    val offsets = ExpressionText.expandedOffsets(calc.expression, ans, calc.ansExact, calc.ansRootOf, calc.ansPiMultiple)
                     layout.positions[offsets[it.coerceIn(0, offsets.lastIndex)]]
                 }
                 shownExpression = cursor?.let { layout.text to it }
                 run {
                     val positions = layout.positions
-                    val offsets = ExpressionText.expandedOffsets(calc.expression, ans, calc.ansExact)
+                    val offsets = ExpressionText.expandedOffsets(calc.expression, ans, calc.ansExact, calc.ansRootOf, calc.ansPiMultiple)
                     fun mark(range: IntRange, color: Int) {
                         if (range.first >= 0 && range.last < offsets.lastIndex) {
                             val start = positions[offsets[range.first]]; val end = positions[offsets[range.last + 1]]

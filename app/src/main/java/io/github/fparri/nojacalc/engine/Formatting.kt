@@ -180,8 +180,8 @@ class DisplayFormatter(
     /** Testo su una riga (le frazioni su due livelli diventano `a/b`): cronologia, appunti, risultati. */
     fun format(internal: String, ans: BigDecimal? = null): String = FractionText.linearize(layout(internal, ans).text)
 
-    fun layout(internal: String, ans: BigDecimal? = null, exact: Fraction? = null): Layout {
-        val s = if (ans != null) ExpressionText.expandAns(internal, ans, exact) else internal
+    fun layout(internal: String, ans: BigDecimal? = null, exact: Fraction? = null, rootOf: Fraction? = null, piMultiple: Fraction? = null): Layout {
+        val s = if (ans != null) ExpressionText.expandAns(internal, ans, exact, rootOf, piMultiple) else internal
         val out = StringBuilder()
         val positions = IntArray(s.length + 1)
         var i = 0

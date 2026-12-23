@@ -97,7 +97,7 @@
     </string-array>
     <string-array name="help_topic_calc">
         <item>Calcolare</item>
-        <item>Scrivi il calcolo e premi =. Per correggere, tocca l\'espressione. AC cancella tutto.</item>
+        <item>Scrivi il calcolo e premi =. Per correggere, tocca l\'espressione. Dopo =, tocca il risultato per modificarlo; le forme esatte supportate restano modificabili. AC cancella tutto.</item>
         <item>Frazioni e angoli</item>
         <item>Con Frazioni ottieni le forme esatte supportate. DEG/RAD cambia l\'unità dell\'angolo. In DEG, sin(30) = 1/2.</item>
         <item>Altri comandi</item>
