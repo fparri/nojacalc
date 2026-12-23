@@ -9,7 +9,7 @@ IT = {
 ("MATH", "Fattori primi del risultato, divisione con resto (17 ÷R 5 = 3 resto 2), numeri periodici (0,1 Periodo 6 = 0,16̅), valore assoluto, radice n-esima, logaritmo in base b, nCr, nPr, MCD e mcm. Separa i valori con il tasto ;, per esempio nCr(10; 3)."),
 ("Percentuali e sconti", "Sconto del 20% su 35 €: 35 − 20% = 28. Aumento del 15% su 80: 80 + 15% = 92. Il 30% di 250: 250 × 30% = 75. Da solo, 10% vale 0,1."),
 ("Variabili", "VAR mostra A, B, C, D, X e Y: tocca una variabile per scriverla nel calcolo, STO per salvarci il risultato. Equazioni e funzioni possono salvarci i loro risultati."),
-("Cronologia", "L'icona con l'orologio apre i calcoli fatti, divisi per giorno, nel display se c’è spazio o in un dialogo. Tocca l'espressione per modificarla e il risultato per inserirlo. Tieni premuto per Copia, Condividi o Elimina; trascina una voce verso sinistra per eliminarla."),
+("Cronologia", "L'icona con l'orologio apre i calcoli fatti, divisi per giorno, nel display se c’è spazio o in un dialogo. Tocca l'espressione per modificarla e il risultato per inserirlo. Nei calcoli trigonometrici viene ripristinata la modalità DEG/RAD originale, se salvata. Tieni premuto per Copia, Condividi o Elimina; trascina una voce verso sinistra per eliminarla."),
 ("Strumenti e menu", "I nove quadratini aprono Equazioni e sistemi, Piano cartesiano, Funzioni e grafici, Statistica e il convertitore di Unità. Nel menu ⋮: variabili, formato dei numeri (normale, decimali fissi, notazione scientifica, cifre significative), scrittura delle frazioni, colori, schermo sempre acceso e informazioni."),
 ],
 "help_equations": [
@@ -59,7 +59,7 @@ EN = {
 ("MATH", "Prime factors of the result, division with remainder (17 ÷R 5 = 3 remainder 2), repeating decimals (0.1 Period 6 = 0.16̅), absolute value, n-th root, logarithm in base b, nCr, nPr, GCD and LCM. Separate the values with the ; key, as in nCr(10; 3)."),
 ("Percentages and discounts", "20% off 35 €: 35 − 20% = 28. A 15% increase on 80: 80 + 15% = 92. 30% of 250: 250 × 30% = 75. On its own, 10% is 0.1."),
 ("Variables", "VAR shows A, B, C, D, X and Y: tap a variable to write it in the calculation, STO to store the result in it. Equations and functions can store their results there too."),
-("History", "The clock icon opens your calculations, grouped by day, in the display when space permits or in a dialog. Tap the expression to edit it and the result to insert it. Hold for Copy, Share or Delete; drag an item to the left to delete it."),
+("History", "The clock icon opens your calculations, grouped by day, in the display when space permits or in a dialog. Tap the expression to edit it and the result to insert it. Trigonometric calculations restore the original DEG/RAD mode when saved. Hold for Copy, Share or Delete; drag an item to the left to delete it."),
 ("Tools and menu", "The nine squares open Equations and systems, Cartesian plane, Functions and graphs, Statistics and the Units converter. In the ⋮ menu: variables, number format (normal, fixed decimals, scientific, significant figures), writing fractions, colours, keep screen on and about."),
 ],
 "help_equations": [
@@ -110,6 +110,134 @@ EN["help_statistics"] = [
 ("Example", "5 with frequency 1, 6 with frequency 2, 7 with frequency 1: n = 4, mean = 6, median = 6, mode = 6, variance = 0.5. The frequency-weighted mean equals the mean of the repeated observations."),
 ("Frequencies and charts", "In the table: xᵢ = value, nᵢ = absolute frequency, fᵢ = nᵢ/n, % = 100·nᵢ/n, Nᵢ = cumulative frequency. Scroll horizontally if needed. Bar and pie charts (up to 12 distinct values for pie). Population variance = Σnᵢ(xᵢ−mean)²/n; standard deviation = square root of variance. No prevailing mode if all distinct values have the same frequency."),
 ]
+
+# Guida rapida: solo i comandi della scheda in uso; la guida completa resta accessibile su richiesta.
+TOPICS = {
+    "calc": (
+        [("Calcolare", "Scrivi il calcolo e premi =. Per correggere, tocca l'espressione. AC cancella tutto."),
+         ("Frazioni e angoli", "Con Frazioni ottieni le forme esatte supportate. DEG/RAD cambia l'unità dell'angolo. In DEG, sin(30) = 1/2."),
+         ("Altri comandi", "La freccia apre le funzioni scientifiche, MATH le altre operazioni, l'orologio la cronologia. Tocca una voce per riprenderla."),
+         ("Calcolo in corso", "Premi Annulla sul messaggio o = per fermare l'elaborazione.")],
+        [("Calculate", "Enter an expression and press =. Tap the expression to edit it. AC clears everything."),
+         ("Fractions and angles", "Fractions shows supported exact forms. DEG/RAD selects the angle unit. In DEG, sin(30) = 1/2."),
+         ("Other commands", "The arrow opens scientific functions, MATH additional operations, the clock history. Tap an entry to reuse it."),
+         ("Calculating", "Tap Cancel on the status or press = to stop the calculation.")]),
+    "equation": (
+        [("Scrivi l'equazione", "Inserisci i due membri usando x; premi =. Per una proporzione usa le frazioni."),
+         ("Esempio", "3/4 = x/12 → x = 9. Controlla il residuo; per le ricerche numeriche possono mancare soluzioni.")],
+        [("Enter an equation", "Enter both sides using x; press =. For a proportion use fractions."),
+         ("Example", "3/4 = x/12 → x = 9. Check the residual; numerical searches may miss solutions.")]),
+    "quadratic": (
+        [("Coefficienti", "Inserisci a, b, c di ax² + bx + c = 0 e premi =."),
+         ("Esempio", "1, −5, 6 → x = 2 e x = 3. Frazioni mostra le forme esatte supportate.")],
+        [("Coefficients", "Enter a, b, c of ax² + bx + c = 0 and press =."),
+         ("Example", "1, −5, 6 → x = 2 and x = 3. Fractions shows supported exact forms.")]),
+    "system": (
+        [("Righe", "Scrivi i coefficienti e il termine noto, una riga per equazione. Premi =."),
+         ("Esempio 2×2", "x + y = 5, x − y = 1: righe 1, 1, 5 e 1, −1, 1 → x = 3, y = 2.")],
+        [("Rows", "Enter coefficients and the constant, one row per equation. Press =."),
+         ("2×2 example", "x + y = 5, x − y = 1: rows 1, 1, 5 and 1, −1, 1 → x = 3, y = 2.")]),
+    "system3": (
+        [("Righe", "Scrivi i coefficienti di x, y, z e il termine noto, una riga per equazione. Premi =."),
+         ("Esempio", "x + y + z = 6, x − y = −1, z = 3: righe 1, 1, 1, 6; 1, −1, 0, −1; 0, 0, 1, 3 → x = 1, y = 2, z = 3.")],
+        [("Rows", "Enter coefficients of x, y, z and the constant, one row per equation. Press =."),
+         ("Example", "x + y + z = 6, x − y = −1, z = 3: rows 1, 1, 1, 6; 1, −1, 0, −1; 0, 0, 1, 3 → x = 1, y = 2, z = 3.")]),
+    "inequality": (
+        [("Disequazione", "Inserisci a, b, c; tocca il segno per scegliere >, ≥, < o ≤. Le altre righe sono facoltative."),
+         ("Esempio", "x² − 4 > 0: 1, 0, −4 e > → x < −2 oppure x > 2.")],
+        [("Inequality", "Enter a, b, c; tap the sign to choose >, ≥, < or ≤. Additional rows are optional."),
+         ("Example", "x² − 4 > 0: 1, 0, −4 and > → x < −2 or x > 2.")]),
+    "rational": (
+        [("Numeratore e denominatore", "Inserisci i coefficienti delle due righe e il segno. Premi =."),
+         ("Esempio", "(x − 1)/(x + 2) > 0 → x < −2 oppure x > 1. Il denominatore non può essere zero.")],
+        [("Numerator and denominator", "Enter the coefficients in both rows and choose the sign. Press =."),
+         ("Example", "(x − 1)/(x + 2) > 0 → x < −2 or x > 1. The denominator cannot be zero.")]),
+    "factor": (
+        [("Polinomio", "Inserisci i coefficienti fino al quarto grado. Lascia vuoti i gradi mancanti."),
+         ("Esempio", "x² − 5x + 6 → (x − 2)(x − 3).")],
+        [("Polynomial", "Enter coefficients up to degree four. Leave unused degrees blank."),
+         ("Example", "x² − 5x + 6 → (x − 2)(x − 3).")]),
+    "segment": (
+        [("Punti A e B", "Scrivi le coordinate di A e B, poi premi =."),
+         ("Esempio", "A(0; 0), B(3; 4) → lunghezza 5, punto medio (1,5; 2).")],
+        [("Points A and B", "Enter coordinates of A and B, then press =."),
+         ("Example", "A(0; 0), B(3; 4) → length 5, midpoint (1.5; 2).")]),
+    "line": (
+        [("Retta", "Inserisci a, b, c di ax + by + c = 0. Punto P e seconda retta s sono facoltativi."),
+         ("Esempio", "y = 2x − 1: a = 2, b = −1, c = −1.")],
+        [("Line", "Enter a, b, c of ax + by + c = 0. Point P and line s are optional."),
+         ("Example", "y = 2x − 1: a = 2, b = −1, c = −1.")]),
+    "parabola": (
+        [("Coefficienti", "Inserisci a, b, c di y = ax² + bx + c; premi =. Retta e punto sono facoltativi."),
+         ("Esempio", "y = x² − 4x + 3 → vertice (2; −1).")],
+        [("Coefficients", "Enter a, b, c of y = ax² + bx + c; press =. Line and point are optional."),
+         ("Example", "y = x² − 4x + 3 → vertex (2; −1).")]),
+    "circle": (
+        [("Circonferenza", "Compila la riga dell'equazione oppure centro e raggio. Premi =."),
+         ("Esempio", "x² + y² − 4 = 0 → centro (0; 0), raggio 2.")],
+        [("Circle", "Fill in the equation row or centre and radius. Press =."),
+         ("Example", "x² + y² − 4 = 0 → centre (0; 0), radius 2.")]),
+    "ellipse": (
+        [("Ellisse", "Inserisci i denominatori a² e b²; premi =. Retta e punto sono facoltativi."),
+         ("Esempio", "x²/25 + y²/9 = 1 → semiassi 5 e 3.")],
+        [("Ellipse", "Enter denominators a² and b²; press =. Line and point are optional."),
+         ("Example", "x²/25 + y²/9 = 1 → semi-axes 5 and 3.")]),
+    "hyperbola": (
+        [("Iperbole", "Inserisci a², b² e il secondo membro; se vuoto vale 1. Premi =."),
+         ("Esempio", "x²/9 − y²/4 = 1 → asintoti y = ±2x/3.")],
+        [("Hyperbola", "Enter a², b² and the right side; if blank it is 1. Press =."),
+         ("Example", "x²/9 − y²/4 = 1 → asymptotes y = ±2x/3.")]),
+    "table": (
+        [("Tabella", "Scrivi f(x), poi il valore iniziale e il passo. g(x) è facoltativa."),
+         ("Esempio", "f(x) = x², da −2, passo 1: 4, 1, 0, 1, 4. Tocca una riga per ritrovarla sul grafico.")],
+        [("Table", "Enter f(x), then the starting value and step. g(x) is optional."),
+         ("Example", "f(x) = x², from −2, step 1: 4, 1, 0, 1, 4. Tap a row to locate it on the graph.")]),
+    "graph": (
+        [("Grafico", "Scrivi f(x), facoltativamente g(x). Trascina una curva per leggere le coordinate."),
+         ("Esplorare", "Trascina lo spazio libero per spostare il piano; usa due dita per ingrandire. Ripristina la vista con il comando dedicato."),
+         ("Esempio", "f(x) = x² e g(x) = 4: cerca le intersezioni a x = −2 e x = 2.")],
+        [("Graph", "Enter f(x), optionally g(x). Drag a curve to read coordinates."),
+         ("Explore", "Drag empty space to pan; pinch to zoom. Use Reset view to return."),
+         ("Example", "f(x) = x² and g(x) = 4: look for intersections at x = −2 and x = 2.")]),
+    "analysis": (
+        [("Punto e intervallo", "Scrivi f(x). Imposta x₀ per valore, derivata e limite, a e b per l'intervallo. Apri Limite per scegliere il verso; premi Calcola."),
+         ("Esempio", "f(x) = x², x₀ = 2, a = 0, b = 3: f(2) = 4, derivata 4, integrale 9. Limite bilaterale 4."),
+         ("Risultati", "Tastiera libera spazio. Le stime numeriche non sono dimostrazioni.")],
+        [("Point and interval", "Enter f(x). Set x₀ for value, derivative and limit, a and b for the interval. Use Limit to choose direction; press Calculate."),
+         ("Example", "f(x) = x², x₀ = 2, a = 0, b = 3: f(2) = 4, derivative 4, integral 9. Two-sided limit 4."),
+         ("Results", "Keyboard frees space. Numerical estimates are not proofs.")]),
+    "study": (
+        [("Studio", "Scrivi f(x), scegli l'intervallo e premi Calcola."),
+         ("Esempio", "f(x) = x² − 1: cerca gli zeri −1 e 1 e il minimo (0; −1)."),
+         ("Interpretare", "Lo studio è numerico e può essere incompleto. Verifica dominio e proprietà sul quaderno.")],
+        [("Study", "Enter f(x), choose the interval and press Calculate."),
+         ("Example", "f(x) = x² − 1: look for zeros −1 and 1 and minimum (0; −1)."),
+         ("Interpret", "The numerical study can be incomplete. Verify domain and properties on paper.")]),
+    "units": (
+        [("Convertire", "Scegli una grandezza. Tocca l'unità di partenza nella tabella e scrivi il valore. Le altre righe si aggiornano subito."),
+         ("Esempio", "Lunghezza, km, 2,5 → 2500 m. Tocca m: lo stesso valore passa a metri.")],
+        [("Convert", "Choose a quantity. Tap the starting unit in the table and enter a value. Other rows update immediately."),
+         ("Example", "Length, km, 2.5 → 2500 m. Tap m to express the same value in metres.")]),
+    "stats_results": (
+        [("Dati e frequenze", "Scrivi i valori; per dati singoli lascia frequenza 1. Premi Calcola."),
+         ("Esempio", "5, 6, 6, 7: media 6, mediana 6, moda 6, varianza 0,5.")],
+        [("Values and frequencies", "Enter values; leave frequency 1 for individual data. Press Calculate."),
+         ("Example", "5, 6, 6, 7: mean 6, median 6, mode 6, variance 0.5.")]),
+    "stats_frequencies": (
+        [("Tabella", "nᵢ è la frequenza assoluta, fᵢ quella relativa, % la percentuale, Nᵢ la cumulata."),
+         ("Esempio", "5, 6, 6, 7: per 6 la frequenza è 2 su 4, ossia 50%.")],
+        [("Table", "nᵢ is absolute frequency, fᵢ relative frequency, % percentage, Nᵢ cumulative frequency."),
+         ("Example", "5, 6, 6, 7: for 6 the frequency is 2 of 4, or 50%.")]),
+    "stats_graph": (
+        [("Grafici", "Dopo Calcola, osserva le frequenze nel diagramma a barre o circolare quando disponibile."),
+         ("Esempio", "Con 5, 6, 6, 7 la barra del 6 è alta 2, le altre 1.")],
+        [("Charts", "After Calculate, view frequencies in the bar chart or pie chart when available."),
+         ("Example", "With 5, 6, 6, 7 the bar for 6 has height 2, the others 1.")]),
+}
+for key, (it, en) in TOPICS.items():
+    IT["help_topic_" + key] = it
+    EN["help_topic_" + key] = en
+
 
 def esc(t):
     return t.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;').replace("'", "\\'").replace('"', '\\"')

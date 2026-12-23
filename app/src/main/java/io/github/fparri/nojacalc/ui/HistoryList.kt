@@ -195,7 +195,7 @@ class HistoryList(
         val remainder = entry.remainder
         if (remainder != null) return getString(R.string.quotient_remainder, formatter().format(entry.result), formatter().format(remainder))
         entry.raw?.toBigDecimalOrNull()?.let { value ->
-            return SolutionFormatter(formatter(), numberFormat()).calculator(EvalResult.Success(value, entry.exact), false).first
+            return SolutionFormatter(formatter(), numberFormat()).calculator(EvalResult.Success(value, entry.exact, entry.rootOf, entry.piMultiple), false).first
         }
         if (numberFormat() == NumberFormat.Normal) return formatter().format(entry.result)
         val value = entry.result.toBigDecimalOrNull() ?: return formatter().format(entry.result)
@@ -205,11 +205,14 @@ class HistoryList(
     private fun relation(entry: HistoryEntry): String {
         if (entry.remainder != null) return "="
         val raw = entry.raw?.toBigDecimalOrNull() ?: return "≈"
-        return if (SolutionFormatter(formatter(), numberFormat()).calculator(EvalResult.Success(raw, entry.exact), false).second) "=" else "≈"
+        return if (SolutionFormatter(formatter(), numberFormat()).calculator(EvalResult.Success(raw, entry.exact, entry.rootOf, entry.piMultiple), false).second) "=" else "≈"
     }
 
     private fun historyItem(entry: HistoryEntry): View {
         val expressionText = formatter().format(entry.expression)
+        val angleLabel = entry.angle?.takeIf { entry.usesAngle }?.let {
+            if (it == io.github.fparri.nojacalc.engine.AngleUnit.DEGREES) "DEG" else "RAD"
+        }
         val resultText = historyResult(entry)
         val item = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
@@ -239,9 +242,9 @@ class HistoryList(
         }
         item.addView(
             part(
-                operatorSpans(periodSpans(expressionText), palette.symbol), 15f, palette.onBackgroundVariant,
-                R.string.edit_calculation, spoken(expressionText),
-            ) { session.editExpression(entry.expression) },
+                operatorSpans(periodSpans(listOfNotNull(angleLabel, expressionText).joinToString(" · ")), palette.symbol), 15f, palette.onBackgroundVariant,
+                R.string.edit_calculation, listOfNotNull(angleLabel,spoken(expressionText)).joinToString(" "),
+            ) { session.editHistory(entry) },
             LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT),
         )
         item.addView(

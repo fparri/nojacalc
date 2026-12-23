@@ -450,4 +450,11 @@
     <string name="hide_function_keyboard">Hide keyboard</string>
     <string name="show_function_keyboard">Show keyboard</string>
     <string name="error_at_expression">%1$s. Check %2$s</string>
+    <string name="calculation_cancel">Calculating · Cancel</string>
+    <string name="error_sqrt_domain">Square root: use a non-negative number</string>
+    <string name="error_log_domain">Logarithm: positive argument, positive base other than 1</string>
+    <string name="error_ln_domain">Natural logarithm: use a positive argument</string>
+    <string name="error_inverse_domain">Argument between −1 and 1</string>
+    <string name="unit_source">Starting unit</string>
+    <string name="help_full_section">Section guide</string>
 </resources>

@@ -75,6 +75,12 @@ import java.math.RoundingMode
 class FunctionActivity : SheetActivity() {
 
     override val helpSection = HelpSection.FUNCTIONS
+    override fun helpTopic() = when (sheet.tab) {
+        FunctionTab.TABLE -> io.github.fparri.nojacalc.ui.HelpTopic(R.string.tab_table,R.array.help_topic_table)
+        FunctionTab.GRAPH -> io.github.fparri.nojacalc.ui.HelpTopic(R.string.tab_graph,R.array.help_topic_graph)
+        FunctionTab.ANALYSIS -> io.github.fparri.nojacalc.ui.HelpTopic(R.string.tab_analysis,R.array.help_topic_analysis)
+        FunctionTab.STUDY -> io.github.fparri.nojacalc.ui.HelpTopic(R.string.tab_study,R.array.help_topic_study)
+    }
     override val prefsName = PREFS_NAME
     override val clipboardLabel = R.string.functions
 

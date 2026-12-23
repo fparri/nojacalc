@@ -427,4 +427,11 @@
     <string name="hide_function_keyboard">Nascondi tastiera</string>
     <string name="show_function_keyboard">Mostra tastiera</string>
     <string name="error_at_expression">%1$s. Controlla %2$s</string>
+    <string name="calculation_cancel">Calcolo in corso · Annulla</string>
+    <string name="error_sqrt_domain">Radice quadrata: serve un numero non negativo</string>
+    <string name="error_log_domain">Logaritmo: argomento positivo, base positiva e diversa da 1</string>
+    <string name="error_ln_domain">Logaritmo naturale: serve un argomento positivo</string>
+    <string name="error_inverse_domain">Argomento tra −1 e 1</string>
+    <string name="unit_source">Unità di partenza</string>
+    <string name="help_full_section">Guida della sezione</string>
 </resources>

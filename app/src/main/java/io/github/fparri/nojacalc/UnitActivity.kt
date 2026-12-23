@@ -17,7 +17,6 @@ import io.github.fparri.nojacalc.engine.Conversion
 import io.github.fparri.nojacalc.engine.EvalResult
 import io.github.fparri.nojacalc.engine.MeasureUnit
 import io.github.fparri.nojacalc.engine.Quantity
-import io.github.fparri.nojacalc.engine.ResultFormatter
 import io.github.fparri.nojacalc.engine.Units
 import io.github.fparri.nojacalc.engine.evaluate
 import io.github.fparri.nojacalc.ui.Chip
@@ -58,7 +57,8 @@ class UnitActivity : SheetActivity() {
     private lateinit var unitView: TextView
     private lateinit var noteView: TextView
     private lateinit var table: LinearLayout
-    private var rows: List<Triple<MeasureUnit, View, TextView>> = emptyList()
+    private data class UnitRow(val unit: MeasureUnit, val row: View, val value: TextView, val label: TextView)
+    private var rows: List<UnitRow> = emptyList()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -86,7 +86,7 @@ class UnitActivity : SheetActivity() {
             is PadAction.Input -> when (action.key) {
                 // = sostituisce l'espressione con il suo valore.
                 CalcKey.Equals -> {
-                    value()?.let { expression = ResultFormatter.toInternal(it) }
+                    value()?.let { expression = it.stripTrailingZeros().toString().replace("E+", "E") }
                     fresh = true
                 }
                 CalcKey.Clear -> expression = ""
@@ -134,7 +134,11 @@ class UnitActivity : SheetActivity() {
 
     private fun render() {
         chips.forEachIndexed { i, chip -> chip.update(quantityName(Quantity.entries[i]), Quantity.entries[i] == quantity) }
-        val shown = if (expression.isEmpty()) "" else display.format(expression)
+        val shown = if (expression.isEmpty()) "" else if (fresh && expression.toBigDecimalOrNull() != null) {
+            val value = expression.toBigDecimal()
+            val rounded = io.github.fparri.nojacalc.engine.ResultFormatter.toInternal(value)
+            (if (rounded.toBigDecimalOrNull()?.compareTo(value) == 0) "" else "≈ ") + display.format(rounded)
+        } else display.format(expression)
         valueView.text = when {
             shown.isEmpty() -> getString(R.string.unit_value_hint)
             fresh -> replaceableText(operatorSpans(periodSpans(shown), palette.symbol), palette.accent)
@@ -157,14 +161,16 @@ class UnitActivity : SheetActivity() {
         noteView.setTextColor(if (evaluation is EvalResult.Failure || below) palette.error else palette.onBackgroundVariant)
         noteView.visibility = if (noteView.text.isEmpty()) View.GONE else View.VISIBLE
 
-        for ((unit, row, view) in rows) {
+        for ((unit, row, view, label) in rows) {
             val result = v?.takeIf { !below }?.let { converted(it, unit) }
             val text = result?.let(::numberText) ?: "—"
             view.text = periodSpans(text)
             val isFrom = unit === from
             row.background = if (isFrom) roundedDrawable(palette.selectedContainer, dp(16).toFloat()) else rippleDrawable(palette.onBackground, dp(16).toFloat())
             view.setTextColor(if (isFrom) palette.onSelectedContainer else palette.onBackground)
-            row.contentDescription = getString(R.string.unit_row_description, unit.name(language), spoken(text))
+            label.text = if (isFrom) unit.name(language) + " · " + getString(R.string.unit_source) else unit.name(language)
+            label.setTextColor(if (isFrom) palette.onSelectedContainer else palette.onBackgroundVariant)
+            row.contentDescription = getString(R.string.unit_row_description, label.text, spoken(text))
             row.isSelected = isFrom
         }
     }
@@ -229,7 +235,7 @@ class UnitActivity : SheetActivity() {
             }
         }
         chipScroll = HorizontalScrollView(this).apply {
-            isHorizontalScrollBarEnabled = false
+            isHorizontalScrollBarEnabled = true
             addView(chipRow)
         }
         editor.addView(chipScroll, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
@@ -242,8 +248,8 @@ class UnitActivity : SheetActivity() {
         valueView = TextView(this).apply {
             textSize = 18f
             gravity = Gravity.END or Gravity.CENTER_VERTICAL
-            maxLines = 1
-            ellipsize = TextUtils.TruncateAt.START
+            maxLines = 2
+            ellipsize = TextUtils.TruncateAt.END
             minHeight = dp(48)
             setPadding(dp(16), dp(8), dp(16), dp(8))
         }
@@ -256,7 +262,7 @@ class UnitActivity : SheetActivity() {
         }
         valueRow.addView(valueView, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
         valueRow.addView(unitView, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
-        editor.addView(valueRow, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(10) })
+        editor.addView(valueRow, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(12) })
         noteView = TextView(this).apply {
             textSize = 16f
             gravity = Gravity.END
@@ -275,7 +281,7 @@ class UnitActivity : SheetActivity() {
             clipToOutline = true
             setPadding(dp(4), dp(4), dp(4), dp(4))
         }
-        editor.addView(scroll, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f).apply { topMargin = dp(10) })
+        editor.addView(scroll, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f).apply { topMargin = dp(12) })
 
         val keypad = keypad(listOf(keys.unitTools()), keys.unitMain(decimalSeparator), 24f)
         return scaffold(editor, keypad)
@@ -297,7 +303,7 @@ class UnitActivity : SheetActivity() {
         if (unit === from) return
         val v = value()
         val result = v?.let { converted(it, unit) }
-        if (result != null) expression = ResultFormatter.toInternal(result)
+        if (result != null) expression = result.stripTrailingZeros().toString().replace("E+", "E")
         from = unit
         fresh = true
         render()
@@ -315,6 +321,7 @@ class UnitActivity : SheetActivity() {
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(16), dp(8), dp(16), dp(8))
+                minimumHeight = dp(48)
                 isClickable = true
                 isFocusable = true
                 setOnClickListener { chooseUnit(unit) }
@@ -342,17 +349,16 @@ class UnitActivity : SheetActivity() {
                 LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT),
             )
             row.addView(line, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-            row.addView(
-                TextView(this).apply {
-                    text = unit.name(language)
-                    textSize = 13f
-                    setTextColor(palette.onBackgroundVariant)
-                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                },
-                LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT),
-            )
+            val label = TextView(this).apply {
+                text = unit.name(language)
+                textSize = 16f
+                setTextColor(palette.onBackgroundVariant)
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                setPadding(0,dp(4),0,0)
+            }
+            row.addView(label, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             table.addView(row, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(2) })
-            Triple(unit, row, valueText)
+            UnitRow(unit, row, valueText, label)
         }
         // La grandezza scelta resta visibile nella fila delle chip.
         chipScroll.post { chipScroll.smoothScrollTo((chips[quantity.ordinal].left - dp(16)).coerceAtLeast(0), 0) }

@@ -16,7 +16,7 @@ enum class CalcError { DIVISION_BY_ZERO, UNDEFINED, OVERFLOW, SYNTAX, NO_SOLUTIO
 const val VARIABLES = "ABCDXY"
 
 sealed interface EvalResult {
-    data class Success(val value: BigDecimal, val exact: Fraction? = null, val rootOf: Fraction? = null) : EvalResult
+    data class Success(val value: BigDecimal, val exact: Fraction? = null, val rootOf: Fraction? = null, val piMultiple: Fraction? = null) : EvalResult
     data class Failure(val error: CalcError, val range: IntRange? = null) : EvalResult
 }
 
@@ -60,11 +60,13 @@ internal fun evaluateDetailed(
     ansExact: Fraction? = null,
     variableExact: Map<Char, Fraction> = emptyMap(),
     budget: EvaluationBudget = EvaluationBudget.explicit(),
+    ansRootOf: Fraction? = null,
+    ansPiMultiple: Fraction? = null,
 ): EvalResult = try {
     budget.check()
     val locations = java.util.IdentityHashMap<Expr, IntRange>()
     val root = ExpressionParser.parse(expression, locations)
-    val evaluation = Evaluation(angleUnit, ans, variables, true, ansExact, variableExact, locations, budget)
+    val evaluation = Evaluation(angleUnit, ans, variables, true, ansExact, variableExact, locations, budget, ansRootOf, ansPiMultiple)
     evaluation.detailed(root)
 } catch (e: CalcException) {
     EvalResult.Failure(e.error, e.range)
@@ -441,6 +443,8 @@ internal class Evaluation(
     private val variableExact: Map<Char, Fraction> = emptyMap(),
     private val locations: Map<Expr, IntRange> = emptyMap(),
     private val budget: EvaluationBudget? = null,
+    private val ansRootOf: Fraction? = null,
+    private val ansPiMultiple: Fraction? = null,
 ) {
     private val mc = MathSupport.MC
 
@@ -451,7 +455,7 @@ internal class Evaluation(
     var magnitude: BigDecimal = BigDecimal.ZERO
         private set
 
-    private data class Number(val decimal: BigDecimal, val exact: Fraction? = null, val rootOf: Fraction? = null)
+    private data class Number(val decimal: BigDecimal, val exact: Fraction? = null, val rootOf: Fraction? = null, val pi: Fraction? = null)
 
     fun result(root: Expr): BigDecimal = detailed(root).value
 
@@ -459,7 +463,7 @@ internal class Evaluation(
         val number = number(root)
         val checked = MathSupport.checked(number.decimal)
         val value = if (checked.signum() == 0) BigDecimal.ZERO else checked.round(mc).stripTrailingZeros()
-        return EvalResult.Success(value, number.exact, number.rootOf)
+        return EvalResult.Success(value, number.exact, number.rootOf, number.pi)
     }
 
     fun value(e: Expr): BigDecimal = number(e).decimal
@@ -470,6 +474,68 @@ internal class Evaluation(
 
     private fun both(a: Number, b: Number, operation: (Fraction, Fraction) -> Fraction?): Fraction? =
         if (a.exact != null && b.exact != null) operation(a.exact, b.exact) else null
+
+    private fun root(q: Fraction, sign: Int): Number {
+        if (sign == 0) return Number(BigDecimal.ZERO, RationalMath.ZERO)
+        val f = RationalMath.sqrt(q)?.let { if (sign < 0) RationalMath.negate(it) else it }
+        if (f != null) return exact(f) { error("radicale razionale") }
+        val value = MathSupport.sqrt(RationalMath.value(q))
+        return Number(if (sign < 0) value.negate() else value, rootOf=q)
+    }
+
+    private fun pi(q: Fraction): Number = if (q.numerator.signum()==0) Number(BigDecimal.ZERO,RationalMath.ZERO)
+        else Number(ProvenMath.piValue(q), pi=q)
+
+    private fun square(a: Number): Fraction? = a.rootOf ?: a.exact?.let(ProvenMath::square)
+
+    private fun sumProof(a: Number, b: Number, subtract: Boolean): Number? {
+        val sign = if (subtract) -1 else 1
+        if (a.pi != null && b.pi != null) return RationalMath.add(a.pi,b.pi,subtract)?.let(::pi)
+        if (a.exact == RationalMath.ZERO) return if (subtract) negate(b) else b
+        if (b.exact == RationalMath.ZERO) return a
+        if (a.rootOf != null && b.rootOf != null) {
+            val ratio = RationalMath.divide(b.rootOf,a.rootOf)?.let(RationalMath::sqrt) ?: return null
+            val signed = if (a.decimal.signum()*b.decimal.signum()*sign<0) RationalMath.negate(ratio) else ratio
+            val factor=RationalMath.add(RationalMath.ONE,signed) ?: return null
+            val q=ProvenMath.square(factor)?.let { RationalMath.multiply(a.rootOf,it) } ?: return null
+            return root(q,a.decimal.signum()*factor.numerator.signum())
+        }
+        return null
+    }
+
+    private fun negate(a: Number) = a.copy(decimal=a.decimal.negate(),
+        exact=a.exact?.let(RationalMath::negate), pi=a.pi?.let(RationalMath::negate))
+
+    private fun productProof(a: Number, b: Number, divide: Boolean): Number? {
+        fun op(x: Fraction,y: Fraction)=if (divide) RationalMath.divide(x,y) else RationalMath.multiply(x,y)
+        if (a.pi!=null && b.exact!=null) return op(a.pi,b.exact)?.let(::pi)
+        if (!divide && b.pi!=null && a.exact!=null) return op(a.exact,b.pi)?.let(::pi)
+        if (divide && a.pi!=null && b.pi!=null) return op(a.pi,b.pi)?.let { exact(it) { error("rapporto π") } }
+        if (a.rootOf==null && b.rootOf==null) return null
+        val x=square(a) ?: return null
+        val y=square(b) ?: return null
+        return op(x,y)?.let { root(it,a.decimal.signum()*b.decimal.signum()) }
+    }
+
+    private fun trigProof(name: String, a: Number): Number? {
+        val angle = if (angleUnit == AngleUnit.DEGREES) a.exact
+            else a.pi?.let { RationalMath.multiply(it,Fraction(java.math.BigInteger.valueOf(180),java.math.BigInteger.ONE)) }
+        if (angle!=null) {
+            ProvenMath.trig(name,angle)?.let { proof ->
+                return proof.exact?.let { exact(it) { error("valore trigonometrico") } } ?: root(proof.root!!,proof.sign)
+            }
+            // Riduzione esatta prima di convertire in decimale: evita la cancellazione vicino a 90°.
+            val reduced=ProvenMath.degrees(angle)
+            if (reduced!=null) {
+                val n=reduced.numerator; val d=reduced.denominator
+                val quarter=d*java.math.BigInteger.valueOf(90)
+                val quadrant=(n+quarter/ java.math.BigInteger.valueOf(2))/quarter
+                val delta=BigDecimal(n-quadrant*quarter).divide(BigDecimal(d),BigMath.WORK)
+                return Number(MathSupport.trigOffset(name,quadrant.toInt(),delta))
+            }
+        }
+        return null
+    }
 
     private fun number(e: Expr): Number {
         budget?.check()
@@ -492,39 +558,41 @@ internal class Evaluation(
             Number(if (f != null && e.periodic != null) RationalMath.value(f) else e.value, f)
         }
         is Expr.Const -> when (e.symbol) {
-            'π' -> Number(MathSupport.PI)
+            'π' -> if (trackExact) pi(RationalMath.ONE) else Number(MathSupport.PI)
             'e' -> Number(MathSupport.E)
-            else -> Number(ans ?: throw CalcException(CalcError.SYNTAX), if (trackExact) ansExact else null)
+            else -> Number(ans ?: throw CalcException(CalcError.SYNTAX), if (trackExact) ansExact else null, if (trackExact) ansRootOf else null, if (trackExact) ansPiMultiple else null)
         }
         is Expr.Var -> Number(variables[e.name] ?: BigDecimal.ZERO,
             if (!trackExact) null else variableExact[e.name] ?: if (e.name !in variables) RationalMath.ZERO else null)
-        is Expr.Neg -> number(e.operand).let { Number(it.decimal.negate(), it.exact?.let(RationalMath::negate)) }
+        is Expr.Neg -> negate(number(e.operand))
         is Expr.Sum -> {
             val left = number(e.left)
             var right = number(e.right)
             if (e.percentOfLeft) {
                 val r = right
-                right = exact(both(left, r, RationalMath::multiply)) { left.decimal.multiply(r.decimal, mc) }
+                right = productProof(left,r,false) ?: exact(both(left, r, RationalMath::multiply)) { left.decimal.multiply(r.decimal, mc) }
             }
             magnitude = magnitude.max(left.decimal.abs()).max(right.decimal.abs())
-            exact(both(left, right) { a, b -> RationalMath.add(a, b, e.subtract) }) {
+            sumProof(left,right,e.subtract) ?: exact(both(left, right) { a, b -> RationalMath.add(a, b, e.subtract) }) {
                 if (e.subtract) left.decimal.subtract(right.decimal, mc) else left.decimal.add(right.decimal, mc)
             }
         }
         is Expr.Product -> {
             val a = number(e.left); val b = number(e.right)
-            exact(both(a, b, RationalMath::multiply)) { a.decimal.multiply(b.decimal, mc) }
+            productProof(a,b,false) ?: exact(both(a, b, RationalMath::multiply)) { a.decimal.multiply(b.decimal, mc) }
         }
         is Expr.Quotient -> {
             val a = number(e.left); val b = number(e.right)
             if (b.decimal.signum() == 0) throw CalcException(CalcError.DIVISION_BY_ZERO)
-            exact(both(a, b, RationalMath::divide)) { a.decimal.divide(b.decimal, mc) }
+            productProof(a,b,true) ?: exact(both(a, b, RationalMath::divide)) { a.decimal.divide(b.decimal, mc) }
         }
         is Expr.Power -> {
             val a = number(e.base); val b = number(e.exponent)
             if (a.decimal.signum() < 0 && b.exact != null && b.exact.denominator != java.math.BigInteger.ONE)
                 throw CalcException(CalcError.UNDEFINED)
-            exact(both(a, b, RationalMath::power)) { MathSupport.power(a.decimal, b.decimal) }
+            val squarePower = if (a.rootOf != null && b.exact != null && b.exact.denominator == java.math.BigInteger.ONE &&
+                !b.exact.numerator.testBit(0)) RationalMath.power(a.rootOf, Fraction(b.exact.numerator.shiftRight(1),java.math.BigInteger.ONE)) else null
+            exact(squarePower ?: both(a, b, RationalMath::power)) { MathSupport.power(a.decimal, b.decimal) }
         }
         is Expr.Factorial -> {
             val a = number(e.operand)
@@ -540,26 +608,37 @@ internal class Evaluation(
         }
         is Expr.Sqrt -> {
             val a = number(e.operand)
-            val squareRoot = exact(a.exact?.let(RationalMath::sqrt)) { MathSupport.sqrt(a.decimal) }
-            if (squareRoot.exact == null && a.exact != null && a.exact.numerator.signum() > 0)
-                squareRoot.copy(rootOf = a.exact) else squareRoot
+            if (a.exact != null && a.exact.numerator.signum() >= 0)
+                root(a.exact, a.exact.numerator.signum())
+            else exact(null) { MathSupport.sqrt(a.decimal) }
         }
         is Expr.Call -> {
             val args = e.args.map(::number)
             if (e.name == "abs") {
                 val a = args[0]
-                Number(a.decimal.abs(), a.exact?.let { if (it.numerator.signum() < 0) RationalMath.negate(it) else it })
+                if (a.decimal.signum()<0) negate(a) else a
             } else {
                 val integerFunction = e.name in setOf("gcd", "lcm", "ncr", "npr")
                 if (integerFunction && args.any { it.exact != null && it.exact.denominator != java.math.BigInteger.ONE })
                     throw CalcException(CalcError.UNDEFINED)
                 val values = args.map { if (integerFunction && it.exact != null) BigDecimal(it.exact.numerator) else it.decimal }
+                val trig = if (e.name in setOf("sin","cos","tan")) trigProof(e.name,args[0]) else null
+                val perfectRoot = if (e.name == "root" && args[0].exact != null && args[1].exact != null)
+                    ProvenMath.root(args[0].exact!!,args[1].exact!!) else null
+                if (trig != null) trig else if (perfectRoot != null) exact(perfectRoot) { error("radice perfetta") } else {
                 val computed = call(e.name, values)
                 // MCD calcola l'intero esatto, e per i risultati piccoli anche le operazioni combinatorie
                 // e mcm non hanno subito arrotondamento (meno di 34 cifre significative).
                 val proved = if (integerFunction && args.all { it.exact != null } &&
                     (e.name == "gcd" || MathSupport.exponentOf(computed) < 33)) RationalMath.decimal(computed) else null
-                Number(computed, proved)
+                val logarithm = when {
+                    e.name == "log" && args.size == 2 && args[0].exact != null && args[1].exact != null -> ProvenMath.logarithm(args[0].exact!!,args[1].exact!!,computed)
+                    e.name == "log" && args.size == 1 && args[0].exact != null -> ProvenMath.logarithm(RationalMath.decimal(BigDecimal.TEN)!!,args[0].exact!!,computed)
+                    e.name == "ln" && args[0].exact == RationalMath.ONE -> RationalMath.ZERO
+                    else -> null
+                }
+                exact(proved ?: logarithm) { computed }
+                }
             }
         }
     }
@@ -567,7 +646,7 @@ internal class Evaluation(
     private fun call(name: String, args: List<BigDecimal>): BigDecimal {
         val x = args[0]
         return when (name) {
-            "sin", "cos", "tan" -> MathSupport.trig(name, x, angleUnit)
+            "sin", "cos", "tan" -> MathSupport.trig(name, x, angleUnit, preciseRadians = trackExact)
             "asin", "acos", "atan" -> MathSupport.inverseTrig(name, x, angleUnit)
             "ln" -> MathSupport.logarithm(name, x)
             "log" -> if (args.size == 1) MathSupport.logarithm(name, x) else MoreMath.logBase(x, args[1])

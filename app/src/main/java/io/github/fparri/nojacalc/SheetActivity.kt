@@ -71,6 +71,8 @@ abstract class SheetActivity : Activity() {
 
     /** La sezione della guida che si apre con l'icona "?" in alto a destra. */
     protected abstract val helpSection: HelpSection
+    protected open fun helpTopic(): io.github.fparri.nojacalc.ui.HelpTopic? = if (helpSection == HelpSection.UNITS)
+        io.github.fparri.nojacalc.ui.HelpTopic(R.string.units,R.array.help_topic_units) else null
 
     /** Testo da copiare (Ctrl+C o pressione prolungata sui risultati); null se non c'è nulla. */
     protected abstract fun resultsText(): CharSequence?
@@ -83,7 +85,7 @@ abstract class SheetActivity : Activity() {
         settings = Settings(this)
         palette = Palette(this)
         keys = KeyFactory(this)
-        pad = KeyPad(this, palette) { if (it == PadAction.ShowHelp) showHelp(palette, helpSection) else onAction(it) }
+        pad = KeyPad(this, palette) { if (it == PadAction.ShowHelp) showHelp(palette, helpSection, helpTopic()) else onAction(it) }
         val symbols = DecimalFormatSymbols.getInstance(resources.configuration.locales[0])
         decimalSeparator = symbols.decimalSeparator
         display = DisplayFormatter(symbols.decimalSeparator, symbols.groupingSeparator, localFunctionNames())
@@ -178,7 +180,7 @@ abstract class SheetActivity : Activity() {
         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         setPadding(dp(4), 0, dp(4), 0)
         gravity = Gravity.CENTER_VERTICAL
-        maxLines = 2
+        maxLines = if (resources.configuration.fontScale >= 1.3f) 3 else 2
         ellipsize = TextUtils.TruncateAt.END
         textSize = 22f
     }

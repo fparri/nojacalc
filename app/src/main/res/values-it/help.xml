@@ -19,7 +19,7 @@
         <item>Variabili</item>
         <item>VAR mostra A, B, C, D, X e Y: tocca una variabile per scriverla nel calcolo, STO per salvarci il risultato. Equazioni e funzioni possono salvarci i loro risultati.</item>
         <item>Cronologia</item>
-        <item>L\'icona con l\'orologio apre i calcoli fatti, divisi per giorno, nel display se c’è spazio o in un dialogo. Tocca l\'espressione per modificarla e il risultato per inserirlo. Tieni premuto per Copia, Condividi o Elimina; trascina una voce verso sinistra per eliminarla.</item>
+        <item>L\'icona con l\'orologio apre i calcoli fatti, divisi per giorno, nel display se c’è spazio o in un dialogo. Tocca l\'espressione per modificarla e il risultato per inserirlo. Nei calcoli trigonometrici viene ripristinata la modalità DEG/RAD originale, se salvata. Tieni premuto per Copia, Condividi o Elimina; trascina una voce verso sinistra per eliminarla.</item>
         <item>Strumenti e menu</item>
         <item>I nove quadratini aprono Equazioni e sistemi, Piano cartesiano, Funzioni e grafici, Statistica e il convertitore di Unità. Nel menu ⋮: variabili, formato dei numeri (normale, decimali fissi, notazione scientifica, cifre significative), scrittura delle frazioni, colori, schermo sempre acceso e informazioni.</item>
     </string-array>
@@ -94,5 +94,147 @@
         <item>5 con frequenza 1, 6 con frequenza 2, 7 con frequenza 1: n = 4, media = 6, mediana = 6, moda = 6, varianza = 0,5. La media ponderata per frequenze coincide con la media dei dati ripetuti.</item>
         <item>Frequenze e grafici</item>
         <item>Nella tabella: xᵢ = valore, nᵢ = frequenza assoluta, fᵢ = nᵢ/n, % = 100·nᵢ/n, Nᵢ = cumulata. Scorri in orizzontale se necessario. Diagramma a barre e circolare (fino a 12 valori distinti). Varianza della popolazione = Σnᵢ(xᵢ−media)²/n; deviazione standard = radice della varianza. Nessuna moda prevalente se tutti i valori distinti hanno uguale frequenza.</item>
+    </string-array>
+    <string-array name="help_topic_calc">
+        <item>Calcolare</item>
+        <item>Scrivi il calcolo e premi =. Per correggere, tocca l\'espressione. AC cancella tutto.</item>
+        <item>Frazioni e angoli</item>
+        <item>Con Frazioni ottieni le forme esatte supportate. DEG/RAD cambia l\'unità dell\'angolo. In DEG, sin(30) = 1/2.</item>
+        <item>Altri comandi</item>
+        <item>La freccia apre le funzioni scientifiche, MATH le altre operazioni, l\'orologio la cronologia. Tocca una voce per riprenderla.</item>
+        <item>Calcolo in corso</item>
+        <item>Premi Annulla sul messaggio o = per fermare l\'elaborazione.</item>
+    </string-array>
+    <string-array name="help_topic_equation">
+        <item>Scrivi l\'equazione</item>
+        <item>Inserisci i due membri usando x; premi =. Per una proporzione usa le frazioni.</item>
+        <item>Esempio</item>
+        <item>3/4 = x/12 → x = 9. Controlla il residuo; per le ricerche numeriche possono mancare soluzioni.</item>
+    </string-array>
+    <string-array name="help_topic_quadratic">
+        <item>Coefficienti</item>
+        <item>Inserisci a, b, c di ax² + bx + c = 0 e premi =.</item>
+        <item>Esempio</item>
+        <item>1, −5, 6 → x = 2 e x = 3. Frazioni mostra le forme esatte supportate.</item>
+    </string-array>
+    <string-array name="help_topic_system">
+        <item>Righe</item>
+        <item>Scrivi i coefficienti e il termine noto, una riga per equazione. Premi =.</item>
+        <item>Esempio 2×2</item>
+        <item>x + y = 5, x − y = 1: righe 1, 1, 5 e 1, −1, 1 → x = 3, y = 2.</item>
+    </string-array>
+    <string-array name="help_topic_system3">
+        <item>Righe</item>
+        <item>Scrivi i coefficienti di x, y, z e il termine noto, una riga per equazione. Premi =.</item>
+        <item>Esempio</item>
+        <item>x + y + z = 6, x − y = −1, z = 3: righe 1, 1, 1, 6; 1, −1, 0, −1; 0, 0, 1, 3 → x = 1, y = 2, z = 3.</item>
+    </string-array>
+    <string-array name="help_topic_inequality">
+        <item>Disequazione</item>
+        <item>Inserisci a, b, c; tocca il segno per scegliere &gt;, ≥, &lt; o ≤. Le altre righe sono facoltative.</item>
+        <item>Esempio</item>
+        <item>x² − 4 &gt; 0: 1, 0, −4 e &gt; → x &lt; −2 oppure x &gt; 2.</item>
+    </string-array>
+    <string-array name="help_topic_rational">
+        <item>Numeratore e denominatore</item>
+        <item>Inserisci i coefficienti delle due righe e il segno. Premi =.</item>
+        <item>Esempio</item>
+        <item>(x − 1)/(x + 2) &gt; 0 → x &lt; −2 oppure x &gt; 1. Il denominatore non può essere zero.</item>
+    </string-array>
+    <string-array name="help_topic_factor">
+        <item>Polinomio</item>
+        <item>Inserisci i coefficienti fino al quarto grado. Lascia vuoti i gradi mancanti.</item>
+        <item>Esempio</item>
+        <item>x² − 5x + 6 → (x − 2)(x − 3).</item>
+    </string-array>
+    <string-array name="help_topic_segment">
+        <item>Punti A e B</item>
+        <item>Scrivi le coordinate di A e B, poi premi =.</item>
+        <item>Esempio</item>
+        <item>A(0; 0), B(3; 4) → lunghezza 5, punto medio (1,5; 2).</item>
+    </string-array>
+    <string-array name="help_topic_line">
+        <item>Retta</item>
+        <item>Inserisci a, b, c di ax + by + c = 0. Punto P e seconda retta s sono facoltativi.</item>
+        <item>Esempio</item>
+        <item>y = 2x − 1: a = 2, b = −1, c = −1.</item>
+    </string-array>
+    <string-array name="help_topic_parabola">
+        <item>Coefficienti</item>
+        <item>Inserisci a, b, c di y = ax² + bx + c; premi =. Retta e punto sono facoltativi.</item>
+        <item>Esempio</item>
+        <item>y = x² − 4x + 3 → vertice (2; −1).</item>
+    </string-array>
+    <string-array name="help_topic_circle">
+        <item>Circonferenza</item>
+        <item>Compila la riga dell\'equazione oppure centro e raggio. Premi =.</item>
+        <item>Esempio</item>
+        <item>x² + y² − 4 = 0 → centro (0; 0), raggio 2.</item>
+    </string-array>
+    <string-array name="help_topic_ellipse">
+        <item>Ellisse</item>
+        <item>Inserisci i denominatori a² e b²; premi =. Retta e punto sono facoltativi.</item>
+        <item>Esempio</item>
+        <item>x²/25 + y²/9 = 1 → semiassi 5 e 3.</item>
+    </string-array>
+    <string-array name="help_topic_hyperbola">
+        <item>Iperbole</item>
+        <item>Inserisci a², b² e il secondo membro; se vuoto vale 1. Premi =.</item>
+        <item>Esempio</item>
+        <item>x²/9 − y²/4 = 1 → asintoti y = ±2x/3.</item>
+    </string-array>
+    <string-array name="help_topic_table">
+        <item>Tabella</item>
+        <item>Scrivi f(x), poi il valore iniziale e il passo. g(x) è facoltativa.</item>
+        <item>Esempio</item>
+        <item>f(x) = x², da −2, passo 1: 4, 1, 0, 1, 4. Tocca una riga per ritrovarla sul grafico.</item>
+    </string-array>
+    <string-array name="help_topic_graph">
+        <item>Grafico</item>
+        <item>Scrivi f(x), facoltativamente g(x). Trascina una curva per leggere le coordinate.</item>
+        <item>Esplorare</item>
+        <item>Trascina lo spazio libero per spostare il piano; usa due dita per ingrandire. Ripristina la vista con il comando dedicato.</item>
+        <item>Esempio</item>
+        <item>f(x) = x² e g(x) = 4: cerca le intersezioni a x = −2 e x = 2.</item>
+    </string-array>
+    <string-array name="help_topic_analysis">
+        <item>Punto e intervallo</item>
+        <item>Scrivi f(x). Imposta x₀ per valore, derivata e limite, a e b per l\'intervallo. Apri Limite per scegliere il verso; premi Calcola.</item>
+        <item>Esempio</item>
+        <item>f(x) = x², x₀ = 2, a = 0, b = 3: f(2) = 4, derivata 4, integrale 9. Limite bilaterale 4.</item>
+        <item>Risultati</item>
+        <item>Tastiera libera spazio. Le stime numeriche non sono dimostrazioni.</item>
+    </string-array>
+    <string-array name="help_topic_study">
+        <item>Studio</item>
+        <item>Scrivi f(x), scegli l\'intervallo e premi Calcola.</item>
+        <item>Esempio</item>
+        <item>f(x) = x² − 1: cerca gli zeri −1 e 1 e il minimo (0; −1).</item>
+        <item>Interpretare</item>
+        <item>Lo studio è numerico e può essere incompleto. Verifica dominio e proprietà sul quaderno.</item>
+    </string-array>
+    <string-array name="help_topic_units">
+        <item>Convertire</item>
+        <item>Scegli una grandezza. Tocca l\'unità di partenza nella tabella e scrivi il valore. Le altre righe si aggiornano subito.</item>
+        <item>Esempio</item>
+        <item>Lunghezza, km, 2,5 → 2500 m. Tocca m: lo stesso valore passa a metri.</item>
+    </string-array>
+    <string-array name="help_topic_stats_results">
+        <item>Dati e frequenze</item>
+        <item>Scrivi i valori; per dati singoli lascia frequenza 1. Premi Calcola.</item>
+        <item>Esempio</item>
+        <item>5, 6, 6, 7: media 6, mediana 6, moda 6, varianza 0,5.</item>
+    </string-array>
+    <string-array name="help_topic_stats_frequencies">
+        <item>Tabella</item>
+        <item>nᵢ è la frequenza assoluta, fᵢ quella relativa, % la percentuale, Nᵢ la cumulata.</item>
+        <item>Esempio</item>
+        <item>5, 6, 6, 7: per 6 la frequenza è 2 su 4, ossia 50%.</item>
+    </string-array>
+    <string-array name="help_topic_stats_graph">
+        <item>Grafici</item>
+        <item>Dopo Calcola, osserva le frequenze nel diagramma a barre o circolare quando disponibile.</item>
+        <item>Esempio</item>
+        <item>Con 5, 6, 6, 7 la barra del 6 è alta 2, le altre 1.</item>
     </string-array>
 </resources>

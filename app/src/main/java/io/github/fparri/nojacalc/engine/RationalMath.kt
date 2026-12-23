@@ -107,7 +107,10 @@ internal object RationalMath {
 
     fun restoreRoot(text: String?, value: BigDecimal?): Fraction? =
         decode(text)?.takeIf { value != null && it.numerator.signum() > 0 &&
-            MathSupport.sqrt(RationalMath.value(it)).compareTo(value) == 0 }
+            MathSupport.sqrt(RationalMath.value(it)).compareTo(value.abs()) == 0 }
+
+    fun restorePi(text: String?, value: BigDecimal?): Fraction? =
+        decode(text)?.takeIf { value != null && ProvenMath.piValue(it).compareTo(value) == 0 }
 
     fun expression(f: Fraction): String = if (f.denominator == one) f.numerator.toString()
         else "{${f.numerator}~${f.denominator}}"

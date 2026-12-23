@@ -26,7 +26,7 @@ Funziona su **Android 8.0 o successivo**, su telefoni, tablet e Chromebook.
 - **Menu MATH:** valore assoluto, radice n-esima, logaritmo in qualunque base, combinazioni e disposizioni,
   MCD e mcm, **scomposizione in fattori primi** (360 = 2³ × 3² × 5), **numeri periodici** (0,16̅…) e
   **divisione con resto** (17 ÷R 5 = 3 resto 2).
-- **Frazioni esatte e precisione a 34 cifre**: le operazioni razionali conservano il valore esatto entro i limiti del motore, anche con Ans, STO e cronologia. Le funzioni scientifiche usano l’aritmetica decimale quando necessario. Derivate, integrali, limiti e studio di
+- **Frazioni esatte e precisione a 34 cifre**: le operazioni razionali conservano il valore esatto entro i limiti del motore, anche con Ans, STO e cronologia. Angoli notevoli, multipli di π, radicali compatibili e alcune radici/logaritmi conservano anche la forma esatta quando dimostrabile. Le funzioni scientifiche usano l’aritmetica decimale quando necessario. Derivate, integrali, limiti e studio di
   funzione sono calcoli numerici e lo dicono (vedi [Precisione](#precisione)).
 - **Statistica descrittiva:** dati singoli o frequenze, media, mediana, moda, campo di variazione, varianza e deviazione standard della popolazione, tabelle e diagrammi.
 - **Variabili** A, B, C, D, X e Y, per riusare i risultati nei problemi a più passaggi.
@@ -67,8 +67,7 @@ Funziona su **Android 8.0 o successivo**, su telefoni, tablet e Chromebook.
 - **Tre scelte di colori:** **corallo** e **azzurro**, chiari o scuri secondo il tema del telefono, e
   **Classica**, come una calcolatrice vera (corpo grafite, display LCD, AC arancione), sempre uguale.
   L'icona dell'app segue il colore scelto (con Classica è grigio grafite).
-- **Guida sempre a portata:** l'icona **?** in alto spiega la schermata in cui ti trovi (calcolatrice,
-  equazioni, funzioni, unità).
+- **Guida sempre a portata:** l'icona **?** mostra una spiegazione breve della scheda attiva, con esempi. Per approfondire tocca **Guida della sezione**.
 - **Caselle facili da correggere:** quando selezioni una casella, il primo numero che scrivi sostituisce quello
   che c'era (evidenziato); +, ×, ÷ e le potenze invece lo continuano.
 - **Layout adattivo:** sugli schermi ampi la cronologia resta visibile a fianco; sui telefoni, se il display ha spazio sufficiente, si apre nel display mantenendo la tastiera. Altrimenti si apre un dialogo.
@@ -94,13 +93,13 @@ Funziona su **Android 8.0 o successivo**, su telefoni, tablet e Chromebook.
 | Cambiare il formato dei numeri | Tocca **⋮ → Formato dei numeri** (vedi [Formato dei numeri](#formato-dei-numeri)). |
 | Cambiare i colori | Tocca **⋮ → Colori**: corallo, azzurro o Classica. Cambia anche l'icona dell'app: su alcuni telefoni sparisce dalla Home e va riaggiunta dall'elenco delle app. |
 | Correggere l'ultimo calcolo | Tocca la riga grigia sopra il risultato, oppure tieni premuto **=**: l'espressione torna modificabile. |
-| Riusare un calcolo precedente | Tocca l'icona della cronologia in alto a destra. Tocca l'**espressione** per modificarla, il **risultato** per inserirlo nel calcolo. Tieni premuto per **Copia**, **Condividi** o **Elimina**; trascina una voce verso sinistra per eliminarla. |
+| Riusare un calcolo precedente | Tocca l'icona della cronologia in alto a destra. Tocca l'**espressione** per modificarla (per i calcoli trigonometrici recupera anche DEG/RAD, se noto), il **risultato** per inserirlo nel calcolo. Tieni premuto per **Copia**, **Condividi** o **Elimina**; trascina una voce verso sinistra per eliminarla. |
 | Aprire equazioni, funzioni, statistica e unità | Tocca l'icona degli **strumenti** (i nove quadratini) in alto a destra. Per gli altri strumenti già dotati di scorciatoia, puoi anche tenere premuta l'icona dell'app sulla schermata Home. |
 | Cambiare le impostazioni (variabili, formato, frazioni, colori) | Tocca **⋮** in alto a destra. |
 | Tenere lo schermo acceso | **⋮ → Schermo sempre acceso** (spento all'inizio): utile durante una verifica o un compito lungo. |
 | Copiare il risultato | Tieni premuto sul display → **Copia**. |
 | Cancellare tutto | Tocca **AC**, oppure tieni premuto ⌫: il display si cancella da sinistra a destra, come una lavagnetta magnetica. |
-| Leggere la guida | Tocca l'icona **?** in alto: si apre la spiegazione della schermata in cui ti trovi, con esempi (sconti, proporzioni, equivalenze). |
+| Leggere la guida | Tocca l'icona **?** in alto: si apre la spiegazione breve della scheda attiva, con esempi; puoi consultare anche la guida della sezione. |
 | Sapere a cosa serve un'icona | Tienila premuta: compare il suo nome. |
 | Usare un numero copiato | Copia un testo in un'altra app (un messaggio, un PDF, il registro) e apri NoJaCalc entro un minuto: in cima al display compaiono i numeri e i calcoli trovati, da toccare per inserirli. Date, orari e numeri di telefono si saltano. Più tardi: tieni premuto sul display → **Incolla** (o `Ctrl + V`). |
 
@@ -213,7 +212,7 @@ Vale anche per l'anteprima, la cronologia e le altre schermate.
 
 ### Precisione
 
-Frazioni, decimali finiti e periodici rimangono razionali esatti tramite numeratori e denominatori interi fino a 4096 bit ciascuno, nelle operazioni supportate. Se necessario si usa il calcolo decimale a 34 cifre significative; a schermo ne vedi normalmente al massimo 15. Il simbolo ≈ indica un valore mostrato arrotondato o una forma riconosciuta numericamente. Per esempio 1 ÷ 3 × 3 − 1 dà esattamente 0, anche dopo aver usato Ans. L’anteprima può essere omessa per espressioni costose: premi = per calcolarle. Oltre questo limite, o per numeri molto piccoli, si passa alla notazione
+Frazioni, decimali finiti e periodici rimangono razionali esatti tramite numeratori e denominatori interi fino a 4096 bit ciascuno, nelle operazioni supportate. Se necessario si usa il calcolo decimale a 34 cifre significative; a schermo ne vedi normalmente al massimo 15. Il simbolo ≈ indica un valore mostrato arrotondato o una forma riconosciuta numericamente. Per esempio 1 ÷ 3 × 3 − 1 dà esattamente 0, anche dopo aver usato Ans. L’anteprima può essere omessa per espressioni costose: premi = per calcolarle in background. Per annullare, tocca Annulla o premi nuovamente =. Oltre questo limite, o per numeri molto piccoli, si passa alla notazione
 scientifica (per esempio `1,5×10²⁰`). La calcolatrice gestisce numeri fino a 10⁹⁹⁹⁹. Copiando un
 risultato in notazione scientifica si ottiene la forma con la E (`1,5E20`), che le altre app capiscono.
 

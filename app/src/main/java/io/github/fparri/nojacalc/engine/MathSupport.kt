@@ -104,43 +104,49 @@ internal object MathSupport {
         return if (r.signum() < 0) r.add(DEG_360) else r
     }
 
-    fun trig(name: String, x: BigDecimal, unit: AngleUnit): BigDecimal {
-        val radians: BigDecimal
-        if (unit == AngleUnit.DEGREES) {
+    fun trig(name: String, x: BigDecimal, unit: AngleUnit, preciseRadians: Boolean = false): BigDecimal {
+        val (sin, cos) = if (unit == AngleUnit.DEGREES) {
             val angle = normalizeDegrees(x)
-            // Valori esatti per i multipli di 90°.
-            if (isInteger(angle) && angle.toInt() % 90 == 0) {
-                val quadrant = angle.toInt() / 90
-                return when (name) {
-                    "sin" -> intArrayOf(0, 1, 0, -1)[quadrant].toBigDecimal()
-                    "cos" -> intArrayOf(1, 0, -1, 0)[quadrant].toBigDecimal()
-                    else -> if (quadrant % 2 == 1) {
-                        throw CalcException(CalcError.UNDEFINED)
-                    } else {
-                        BigDecimal.ZERO
-                    }
-                }
-            }
-            radians = BigMath.toRadians(angle)
+            val quadrant = angle.divide(BigDecimal(90), 0, RoundingMode.HALF_EVEN).toInt()
+            val delta = angle.subtract(BigDecimal(90 * quadrant))
+            if (delta.signum() == 0) quadrantValues(quadrant, BigDecimal.ZERO, BigDecimal.ONE)
+            else BigMath.sinCos(BigMath.toRadians(delta)).let { quadrantValues(quadrant, it.first, it.second) }
         } else {
             if (x.abs() >= MAX_RADIANS) throw CalcException(CalcError.UNDEFINED)
-            radians = x
+            BigMath.sinCos(x)
         }
-        val (sin, cos) = BigMath.sinCos(radians)
         val value = when (name) {
             "sin" -> sin
             "cos" -> cos
             else -> {
-                // Multipli dispari di π/2: il coseno è zero a meno dei residui di π.
-                if (cos.abs() < TAN_POLE) throw CalcException(CalcError.UNDEFINED)
+                if (cos.signum() == 0 || (unit == AngleUnit.RADIANS && !preciseRadians && cos.abs() < TAN_POLE))
+                    throw CalcException(CalcError.UNDEFINED)
                 sin.divide(cos, BigMath.WORK)
             }
         }
-        if (radians.abs() >= BigDecimal.ONE && value.abs() < radians.abs().multiply(TRIG_RESIDUE)) {
-            return BigDecimal.ZERO
-        }
-        return value.round(MC)
+        // Solo nel percorso numerico legacy: i campioni in radianti non hanno provenienza di π.
+        if (unit == AngleUnit.RADIANS && !preciseRadians && x.abs() >= BigDecimal.ONE &&
+            value.abs() < x.abs().multiply(TRIG_RESIDUE)) return BigDecimal.ZERO
+        return checked(value.round(MC))
     }
+
+    /** La distanza dal quadrante è già stata calcolata come frazione esatta. */
+    fun trigOffset(name: String, quadrant: Int, delta: BigDecimal): BigDecimal {
+        val (s,c) = BigMath.sinCos(BigMath.toRadians(delta)).let { quadrantValues(quadrant,it.first,it.second) }
+        return checked(when(name) {
+            "sin" -> s
+            "cos" -> c
+            else -> if (c.signum()==0) throw CalcException(CalcError.UNDEFINED) else s.divide(c,BigMath.WORK)
+        }.round(MC))
+    }
+
+    private fun quadrantValues(q: Int, s: BigDecimal, c: BigDecimal): Pair<BigDecimal, BigDecimal> =
+        when (q and 3) {
+            0 -> s to c
+            1 -> c to s.negate()
+            2 -> s.negate() to c.negate()
+            else -> c.negate() to s
+        }
 
     fun inverseTrig(name: String, x: BigDecimal, unit: AngleUnit): BigDecimal {
         if (name != "atan" && x.abs() > BigDecimal.ONE) throw CalcException(CalcError.UNDEFINED)

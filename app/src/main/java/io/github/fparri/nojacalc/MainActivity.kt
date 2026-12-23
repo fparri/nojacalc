@@ -104,6 +104,8 @@ class MainActivity : Activity() {
     private lateinit var session: CalculatorSession
     private val previewExecutor = Executors.newSingleThreadExecutor()
     private var previewTask: Future<*>? = null
+    private var completionTask: Future<*>? = null
+    private var pendingCompletion: CalculatorSession.CompletionRequest? = null
     private var previewScheduled = -1L
     private var previewActive = false
     private lateinit var palette: Palette
@@ -210,7 +212,7 @@ class MainActivity : Activity() {
                 saveHistory()
                 render()
             },
-            onUsed = { closeInlineHistory(); render() },
+            onUsed = { store.saveAngle(session.angleUnit); closeInlineHistory(); render() },
         )
         scientificExpanded = savedInstanceState?.getBoolean(KEY_SCIENTIFIC_EXPANDED) ?: false
         windowLayout = layoutPolicy()
@@ -253,6 +255,7 @@ class MainActivity : Activity() {
     override fun onPause() {
         closeInlineHistory()
         previewActive = false
+        cancelCompletion()
         previewTask?.cancel(true)
         super.onPause()
         hideCopied()
@@ -262,13 +265,14 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         previewActive = false
+        cancelCompletion()
         previewTask?.cancel(true)
         previewExecutor.shutdownNow()
         super.onDestroy()
     }
 
     private fun schedulePreview() {
-        if (!previewActive || previewScheduled == session.previewRevision) return
+        if (!previewActive || pendingCompletion != null || previewScheduled == session.previewRevision) return
         val request = session.previewRequest()
         previewScheduled = request.revision
         previewTask?.cancel(true)
@@ -276,7 +280,45 @@ class MainActivity : Activity() {
         previewTask = previewExecutor.submit {
             val result = request.compute()
             runOnUiThread {
-                if (previewActive && session.acceptPreview(request, result)) render()
+                if (previewActive && pendingCompletion == null && session.acceptPreview(request, result)) render()
+            }
+        }
+    }
+
+    private fun cancelCompletion() {
+        if (pendingCompletion == null) return
+        pendingCompletion = null
+        completionTask?.cancel(true)
+        completionTask = null
+        previewScheduled = -1L
+    }
+
+    private fun completeInBackground(after: (() -> Unit)? = null) {
+        if (session.calc.justEvaluated || session.calc.expression.isEmpty()) {
+            after?.invoke()
+            render()
+            return
+        }
+        cancelCompletion()
+        previewTask?.cancel(true)
+        val request = session.completionRequest()
+        pendingCompletion = request
+        hideCopied()
+        render()
+        completionTask = previewExecutor.submit {
+            val result = request.compute()
+            runOnUiThread {
+                if (!previewActive || pendingCompletion !== request) return@runOnUiThread
+                pendingCompletion = null
+                completionTask = null
+                previewScheduled = -1L
+                val changed = session.acceptCompletion(request,result)
+                if (changed != null) {
+                    if (changed) saveHistory()
+                    if (session.calc.justEvaluated) after?.invoke()
+                    render()
+                    announceChange(PadAction.Input(CalcKey.Equals),request.state)
+                } else render()
             }
         }
     }
@@ -289,6 +331,10 @@ class MainActivity : Activity() {
     // ---------------------------------------------------------------- azioni
 
     private fun onAction(action: PadAction) {
+        if (pendingCompletion != null) {
+            cancelCompletion()
+            if (action == PadAction.Input(CalcKey.Equals)) { render(); return }
+        }
         if (action != PadAction.ShowHistory) closeInlineHistory()
         // La scomposizione in fattori primi resta finché non si tocca il calcolo.
         if (action is PadAction.Input || action is PadAction.MoveCursor || action == PadAction.EditLast) clearPrimeFactors()
@@ -298,7 +344,10 @@ class MainActivity : Activity() {
         val before = session.calc
         when (action) {
             PadAction.EditLast -> session.editLast()
-            is PadAction.Input -> if (session.onKey(action.key)) saveHistory()
+            is PadAction.Input -> {
+                if (action.key == CalcKey.Equals) { completeInBackground(); return }
+                if (session.onKey(action.key)) saveHistory()
+            }
             PadAction.ToggleInverse -> session.inverse = !session.inverse
             PadAction.ToggleAngle -> {
                 session.toggleAngleUnit()
@@ -328,6 +377,21 @@ class MainActivity : Activity() {
 
     // ---------------------------------------------------------------- TalkBack
 
+    private fun contextualErrorMessage(state: CalculatorState): Int {
+        val error = state.error ?: return R.string.error_undefined
+        if (error != io.github.fparri.nojacalc.engine.CalcError.UNDEFINED) return errorMessage(error)
+        val range=state.errorRange ?: return errorMessage(error)
+        if(range.first<0 || range.last>=state.expression.length) return errorMessage(error)
+        val text=state.expression.substring(range)
+        return when {
+            text.startsWith("√") -> R.string.error_sqrt_domain
+            text.startsWith("log(") -> R.string.error_log_domain
+            text.startsWith("ln(") -> R.string.error_ln_domain
+            text.startsWith("asin(") || text.startsWith("acos(") -> R.string.error_inverse_domain
+            else -> errorMessage(error)
+        }
+    }
+
     private fun talkBackOn() = getSystemService(AccessibilityManager::class.java)?.isTouchExplorationEnabled == true
 
     @Suppress("DEPRECATION")
@@ -351,10 +415,10 @@ class MainActivity : Activity() {
                 val location = after.errorRange?.let { range ->
                     after.expression.takeIf { range.first >= 0 && range.last < it.length }?.substring(range)
                 }
-                val error = getString(errorMessage(after.error))
+                val error = getString(contextualErrorMessage(after))
                 announce(if (location == null) error else getString(R.string.error_at_expression, error, spoken(formatter.format(location, after.ans))))
             } else if (after.justEvaluated && !before.justEvaluated) {
-                val approx = after.ans?.let { !SolutionFormatter(formatter, numberFormat).calculator(EvalResult.Success(it, after.ansExact, after.ansRootOf), asFraction).second } == true
+                val approx = after.ans?.let { !SolutionFormatter(formatter, numberFormat).calculator(EvalResult.Success(it, after.ansExact, after.ansRootOf, after.ansPiMultiple), asFraction).second } == true
                 val result = mainView.contentDescription ?: mainView.text
                 announce(getString(R.string.announce_result, if (approx && after.remainder == null && session.lastExpression != null) spoken("≈") + " " + result else result))
             }
@@ -463,7 +527,10 @@ class MainActivity : Activity() {
 
     /** Fattori primi del risultato mostrato (prima si calcola, se serve), come il tasto FACT delle Casio. */
     private fun showPrimeFactors() {
-        if (!session.calc.justEvaluated && session.onKey(CalcKey.Equals)) saveHistory()
+        if (!session.calc.justEvaluated && session.calc.expression.isNotEmpty()) {
+            completeInBackground { showPrimeFactors() }
+            return
+        }
         val calc = session.calc
         val ans = calc.ans
         clearPrimeFactors()
@@ -569,6 +636,7 @@ class MainActivity : Activity() {
     // ---------------------------------------------------------------- disegno
 
     private fun render() {
+        if (pendingCompletion?.revision?.let { it != session.previewRevision } == true) cancelCompletion()
         schedulePreview()
         val calc = session.calc
         val solutions = SolutionFormatter(formatter, numberFormat)
@@ -580,7 +648,7 @@ class MainActivity : Activity() {
         windowShift = 0
         val factors = primeFactors.takeIf { showsResult }
         val formatted = if (showsResult && calc.remainder == null && factors == null)
-            solutions.calculator(EvalResult.Success(ans, calc.ansExact, calc.ansRootOf), asFraction) else null
+            solutions.calculator(EvalResult.Success(ans, calc.ansExact, calc.ansRootOf, calc.ansPiMultiple), asFraction) else null
         val main: CharSequence = when {
             factors != null -> {
                 windowStart = 0
@@ -646,7 +714,7 @@ class MainActivity : Activity() {
         previousView.contentDescription = previous?.let(::spoken)
         previousView.visibility = if (previous == null) View.GONE else View.VISIBLE
 
-        val error = calc.error?.let { getString(errorMessage(it)) }
+        val error = calc.error?.let { getString(contextualErrorMessage(calc)) }
         val preview = session.previewResult
             ?.let { solutions.calculator(it, asFraction) }
             ?.takeIf { it.first != main.toString() }
@@ -658,7 +726,11 @@ class MainActivity : Activity() {
             primeFactorsUnavailable -> getString(R.string.prime_factors_unavailable)
             else -> null
         }
-        secondaryView.text = error ?: factorsNote ?: preview?.let { resultText(it, asFraction) } ?: ""
+        val busy = pendingCompletion != null
+        secondaryView.text = if (busy) getString(R.string.calculation_cancel) else error ?: factorsNote ?: preview?.let { resultText(it, asFraction) } ?: ""
+        secondaryView.setOnClickListener(if (busy) View.OnClickListener { cancelCompletion(); render() } else null)
+        secondaryView.isClickable = busy
+        secondaryView.isFocusable = busy
         secondaryView.setTextColor(if (error != null || primeFactorsUnavailable) palette.displayError else palette.onDisplayVariant)
         secondaryView.contentDescription = spoken(secondaryView.text)
         cursorKeys.visibility =
@@ -1209,9 +1281,10 @@ class MainActivity : Activity() {
                     isFocusable = true
                     setOnClickListener {
                         dialog?.dismiss()
-                        if (session.store(name)) saveHistory()
-                        saveVariables()
-                        render()
+                        completeInBackground {
+                            if (session.store(name)) saveHistory()
+                            saveVariables()
+                        }
                     }
                 },
                 LinearLayout.LayoutParams(dp(64), dp(48)),

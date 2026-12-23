@@ -7,7 +7,9 @@ import java.math.BigDecimal
  * @property time quando è stato fatto (millisecondi; 0 = sconosciuto, per la cronologia delle versioni precedenti).
  * @property remainder resto della divisione con resto: allora [result] è il quoziente.
  */
-data class HistoryEntry(val expression: String, val result: String, val time: Long = 0, val remainder: String? = null, val exact: Fraction? = null, val raw: String? = null)
+data class HistoryEntry(val expression: String, val result: String, val time: Long = 0, val remainder: String? = null, val exact: Fraction? = null, val raw: String? = null, val angle: AngleUnit? = null, val rootOf: Fraction? = null, val piMultiple: Fraction? = null) {
+    val usesAngle: Boolean get() = listOf("sin(", "cos(", "tan(").any(expression::contains)
+}
 
 /**
  * Stato completo della calcolatrice, indipendente da Android.
@@ -70,6 +72,10 @@ class CalculatorSession(
     /** Applica un tasto. Restituisce true se la cronologia è cambiata (va salvata). */
     fun onKey(key: CalcKey): Boolean {
         val transition = CalculatorEditor.onKey(calc, key, angleUnit, variables, divisionMakesFraction, variableExact)
+        return applyTransition(transition)
+    }
+
+    private fun applyTransition(transition: Transition): Boolean {
         val completed = transition.completed
         calc = transition.state
         lastExpression = when {
@@ -78,11 +84,25 @@ class CalculatorSession(
             else -> lastExpression
         }
         if (completed != null) {
-            val entry = HistoryEntry(completed.expression, completed.result, clock(), completed.remainder, completed.exact, completed.raw)
+            val entry = HistoryEntry(completed.expression, completed.result, clock(), completed.remainder, completed.exact, completed.raw, angleUnit, completed.rootOf, completed.piMultiple)
             history = (listOf(entry) + history).take(MAX_HISTORY)
         }
         updatePreview()
         return completed != null
+    }
+
+    internal data class CompletionRequest(val revision: Long, val state: CalculatorState, val angle: AngleUnit,
+        val variables: Map<Char,BigDecimal>, val exact: Map<Char,Fraction>) {
+        fun compute() = CalculatorEditor.onKey(state, CalcKey.Equals, angle, variables, variableExact = exact)
+    }
+    internal fun completionRequest() = CompletionRequest(previewRevision,calc,angleUnit,variables,variableExact)
+    internal fun acceptCompletion(request: CompletionRequest, transition: Transition): Boolean? =
+        if(request.revision != previewRevision) null else applyTransition(transition)
+
+    /** Ripristina la modalità originale se nota; per le voci legacy resta la modalità corrente. */
+    fun editHistory(entry: HistoryEntry) {
+        if (entry.usesAngle) entry.angle?.let { angleUnit=it }
+        editExpression(entry.expression)
     }
 
     fun toggleAngleUnit() {
@@ -91,7 +111,7 @@ class CalculatorSession(
     }
 
     fun useHistoryValue(entry: HistoryEntry) {
-        calc = CalculatorEditor.insertValue(calc, entry.result, entry.exact, entry.raw?.toBigDecimalOrNull())
+        calc = CalculatorEditor.insertValue(calc, entry.result, entry.exact, entry.raw?.toBigDecimalOrNull(), entry.rootOf, entry.piMultiple)
         lastExpression = null
         updatePreview()
     }
@@ -118,7 +138,7 @@ class CalculatorSession(
      */
     fun editExpression(expression: String) {
         if (expression.isEmpty()) return
-        calc = CalculatorState(expression = expression, ans = calc.ans, ansExact = calc.ansExact)
+        calc = CalculatorState(expression = expression, ans = calc.ans, ansExact = calc.ansExact, ansRootOf = calc.ansRootOf, ansPiMultiple = calc.ansPiMultiple)
         lastExpression = null
         updatePreview()
     }

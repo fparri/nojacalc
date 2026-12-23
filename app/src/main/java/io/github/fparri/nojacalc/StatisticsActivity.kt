@@ -45,6 +45,11 @@ class StatisticsActivity : SheetActivity() {
     override val prefsName = "statistics_v1"
     override val clipboardLabel = R.string.statistics
     override val helpSection = HelpSection.STATISTICS
+    override fun helpTopic() = when(section) {
+        1 -> io.github.fparri.nojacalc.ui.HelpTopic(R.string.stats_frequencies,R.array.help_topic_stats_frequencies)
+        2 -> io.github.fparri.nojacalc.ui.HelpTopic(R.string.stats_graph,R.array.help_topic_stats_graph)
+        else -> io.github.fparri.nojacalc.ui.HelpTopic(R.string.stats_results,R.array.help_topic_stats_results)
+    }
     private data class Row(val value: EditText, val frequency: EditText)
     private val rows = mutableListOf<Row>()
     private lateinit var inputs: LinearLayout

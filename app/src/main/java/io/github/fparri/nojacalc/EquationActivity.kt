@@ -73,6 +73,21 @@ import java.math.BigInteger
 open class EquationActivity : SheetActivity() {
 
     override val helpSection = HelpSection.EQUATIONS
+    override fun helpTopic() = when (sheet.mode) {
+        EquationMode.EQUATION -> io.github.fparri.nojacalc.ui.HelpTopic(R.string.mode_equation,R.array.help_topic_equation)
+        EquationMode.QUADRATIC -> io.github.fparri.nojacalc.ui.HelpTopic(R.string.mode_quadratic,R.array.help_topic_quadratic)
+        EquationMode.SYSTEM_2 -> io.github.fparri.nojacalc.ui.HelpTopic(R.string.mode_system_2,R.array.help_topic_system)
+        EquationMode.SYSTEM_3 -> io.github.fparri.nojacalc.ui.HelpTopic(R.string.mode_system_3,R.array.help_topic_system3)
+        EquationMode.INEQUALITY -> io.github.fparri.nojacalc.ui.HelpTopic(R.string.mode_inequality,R.array.help_topic_inequality)
+        EquationMode.RATIONAL -> io.github.fparri.nojacalc.ui.HelpTopic(R.string.mode_rational,R.array.help_topic_rational)
+        EquationMode.FACTOR -> io.github.fparri.nojacalc.ui.HelpTopic(R.string.mode_factor,R.array.help_topic_factor)
+        EquationMode.SEGMENT -> io.github.fparri.nojacalc.ui.HelpTopic(R.string.mode_segment,R.array.help_topic_segment)
+        EquationMode.STRAIGHT_LINE -> io.github.fparri.nojacalc.ui.HelpTopic(R.string.mode_line,R.array.help_topic_line)
+        EquationMode.PARABOLA -> io.github.fparri.nojacalc.ui.HelpTopic(R.string.mode_parabola,R.array.help_topic_parabola)
+        EquationMode.CIRCLE -> io.github.fparri.nojacalc.ui.HelpTopic(R.string.mode_circle,R.array.help_topic_circle)
+        EquationMode.ELLIPSE -> io.github.fparri.nojacalc.ui.HelpTopic(R.string.mode_ellipse,R.array.help_topic_ellipse)
+        EquationMode.HYPERBOLA -> io.github.fparri.nojacalc.ui.HelpTopic(R.string.mode_hyperbola,R.array.help_topic_hyperbola)
+    }
     override val prefsName = PREFS_NAME
     override val clipboardLabel = R.string.equations
 

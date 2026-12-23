@@ -60,10 +60,11 @@ data class CalculatorState(
     val errorRange: IntRange? = null,
     val ansExact: Fraction? = null,
     val ansRootOf: Fraction? = null,
+    val ansPiMultiple: Fraction? = null,
 )
 
 /** Calcolo completato con "=", da salvare nella cronologia (formato interno). */
-data class CompletedCalculation(val expression: String, val result: String, val remainder: String? = null, val exact: Fraction? = null, val raw: String? = null)
+data class CompletedCalculation(val expression: String, val result: String, val remainder: String? = null, val exact: Fraction? = null, val raw: String? = null, val rootOf: Fraction? = null, val piMultiple: Fraction? = null)
 
 data class Transition(val state: CalculatorState, val completed: CompletedCalculation? = null)
 
@@ -154,6 +155,13 @@ object ExpressionText {
     }
 
     /** Offset nella forma espansa, per sottolineare l'errore anche quando l'espressione contiene Ans. */
+    /** Solo per la cronologia: conserva una forma esatta al posto del decimale di Ans. */
+    fun expandHistoryAns(expression: String, state: CalculatorState, value: BigDecimal): String {
+        val form = state.ansPiMultiple?.let { "("+RationalMath.expression(it)+"*π)" }
+            ?: state.ansRootOf?.let { "("+(if(value.signum()<0) "-" else "")+"√("+RationalMath.expression(it)+"))" }
+        return if(form == null) expandAns(expression,value,state.ansExact) else expression.replace("@",form)
+    }
+
     internal fun expandedOffsets(expression: String, ans: BigDecimal?, exact: Fraction?): IntArray {
         val offsets = IntArray(expression.length + 1)
         if (ans == null || '@' !in expression) return IntArray(expression.length + 1) { it }
@@ -406,17 +414,18 @@ object CalculatorEditor {
     }
 
     /** Inserisce un valore (per esempio dalla cronologia) nella posizione del cursore. */
-    fun insertValue(state: CalculatorState, value: String, exact: Fraction? = null, raw: BigDecimal? = null): CalculatorState {
+    fun insertValue(state: CalculatorState, value: String, exact: Fraction? = null, raw: BigDecimal? = null, rootOf: Fraction? = null, piMultiple: Fraction? = null): CalculatorState {
         val s = state.expression
         if (state.justEvaluated || s.isEmpty()) {
             // Come dopo "=": il valore diventa Ans, quindi x², ! e % si applicano al numero intero
             // (anche negativo) e una cifra digitata subito dopo lo sostituisce.
             val number = raw ?: exact?.let(RationalMath::value) ?: if (ExpressionText.PERIOD in value) runCatching { Tokenizer.periodic(value) }.getOrNull() else value.toBigDecimalOrNull()
-            if (number != null) return CalculatorState(expression = "@", ans = number, justEvaluated = true, ansExact = exact)
+            if (number != null) return CalculatorState(expression = "@", ans = number, justEvaluated = true, ansExact = exact, ansRootOf = rootOf, ansPiMultiple = piMultiple)
         }
         // A metà espressione il valore resta un blocco unico: negativi e notazione E vanno tra parentesi,
         // altrimenti x² agirebbe senza il segno o una cifra digitata dopo finirebbe nell'esponente.
-        val inserted = exact?.let(RationalMath::expression) ?: raw?.toString()?.replace("E+", "E") ?: value
+        val inserted = exact?.let(RationalMath::expression) ?: piMultiple?.let { "("+RationalMath.expression(it)+"*π)" }
+            ?: rootOf?.takeIf { raw != null }?.let { "("+(if(raw!!.signum()<0) "-" else "")+"√("+RationalMath.expression(it)+"))" } ?: raw?.toString()?.replace("E+", "E") ?: value
         val text = if (inserted.startsWith('-') || 'E' in inserted || ExpressionText.PERIOD in inserted) "($inserted)" else inserted
         val position = (state.cursor ?: s.length).coerceIn(0, s.length)
         val before = s.substring(0, position)
@@ -451,7 +460,7 @@ object CalculatorEditor {
         val s = state.expression
         if (state.justEvaluated || s.isEmpty() || ExpressionText.isSingleNumber(s) || s.length > 2048) return null
         return evaluateDetailed(s, angleUnit, state.ans, variables, state.ansExact, variableExact,
-            EvaluationBudget.preview()) as? EvalResult.Success
+            EvaluationBudget.preview(), state.ansRootOf, state.ansPiMultiple) as? EvalResult.Success
     }
 
     /**
@@ -490,7 +499,7 @@ object CalculatorEditor {
         if (IntegerDivision.OPERATOR in s) {
             return when (val result = IntegerDivision.evaluate(s, angleUnit, state.ans, variables, state.ansExact, variableExact)) {
                 is IntegerDivision.Result.Success -> {
-                    val expanded = state.ans?.let { ExpressionText.expandAns(s, it, state.ansExact) } ?: s
+                    val expanded = state.ans?.let { ExpressionText.expandHistoryAns(s, state, it) } ?: s
                     val quotient = BigDecimal(result.quotient)
                     Transition(
                         state = CalculatorState(expression = "@", ans = quotient, justEvaluated = true, remainder = result.remainder, ansExact = RationalMath.decimal(quotient)),
@@ -500,15 +509,15 @@ object CalculatorEditor {
                 is IntegerDivision.Result.Failure -> Transition(state.copy(error = result.error, errorRange = null))
             }
         }
-        return when (val result = evaluateDetailed(s, angleUnit, state.ans, variables, state.ansExact, variableExact)) {
+        return when (val result = evaluateDetailed(s, angleUnit, state.ans, variables, state.ansExact, variableExact, ansRootOf = state.ansRootOf, ansPiMultiple = state.ansPiMultiple)) {
             is EvalResult.Success -> {
-                val expanded = state.ans?.let { ExpressionText.expandAns(s, it, state.ansExact) } ?: s
+                val expanded = state.ans?.let { ExpressionText.expandHistoryAns(s, state, it) } ?: s
                 Transition(
-                    state = CalculatorState(expression = "@", ans = result.value, justEvaluated = true, ansExact = result.exact, ansRootOf = result.rootOf),
+                    state = CalculatorState(expression = "@", ans = result.value, justEvaluated = true, ansExact = result.exact, ansRootOf = result.rootOf, ansPiMultiple = result.piMultiple),
                     completed = if (ExpressionText.isSingleNumber(expanded)) {
                         null
                     } else {
-                        CompletedCalculation(expanded, result.exact?.let(ResultFormatter::periodic) ?: ResultFormatter.toInternal(result.value), exact = result.exact, raw = result.value.toString())
+                        CompletedCalculation(expanded, result.exact?.let(ResultFormatter::periodic) ?: ResultFormatter.toInternal(result.value), exact = result.exact, raw = result.value.toString(), rootOf = result.rootOf, piMultiple = result.piMultiple)
                     },
                 )
             }

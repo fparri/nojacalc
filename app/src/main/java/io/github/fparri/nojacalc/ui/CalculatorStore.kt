@@ -32,6 +32,7 @@ class CalculatorStore(context: Context, private val settings: Settings) {
             ans = ans,
             ansExact = RationalMath.restore(saved.optString("ansExact", ""), ans),
             ansRootOf = RationalMath.restoreRoot(saved.optString("ansRootOf", ""), ans),
+            ansPiMultiple = RationalMath.restorePi(saved.optString("ansPiMultiple", ""), ans),
             justEvaluated = saved.optBoolean("justEvaluated", false),
             remainder = saved.optString("remainder", "").toBigIntegerOrNull(),
             cursor = saved.optInt("cursor", -1).takeIf { it in 0 until expression.length },
@@ -58,6 +59,7 @@ class CalculatorStore(context: Context, private val settings: Settings) {
             .put("ans", calc.ans?.toString().orEmpty())
             .put("ansExact", RationalMath.encode(calc.ansExact))
             .put("ansRootOf", RationalMath.encode(calc.ansRootOf))
+            .put("ansPiMultiple", RationalMath.encode(calc.ansPiMultiple))
             .put("justEvaluated", calc.justEvaluated)
             .put("cursor", calc.cursor ?: -1)
             .put("remainder", calc.remainder?.toString().orEmpty())
@@ -78,6 +80,9 @@ class CalculatorStore(context: Context, private val settings: Settings) {
             entry.remainder?.let { item.put("m", it) }
             entry.raw?.let { item.put("v", it) }
             entry.exact?.let { item.put("q", RationalMath.encode(it)) }
+            entry.angle?.let { item.put("a", it.name) }
+            entry.rootOf?.let { item.put("root", RationalMath.encode(it)) }
+            entry.piMultiple?.let { item.put("pi", RationalMath.encode(it)) }
             array.put(item)
         }
         historyPrefs.edit().putString(PREF_HISTORY, array.toString()).apply()
@@ -100,13 +105,19 @@ class CalculatorStore(context: Context, private val settings: Settings) {
         if (json == null) return emptyList()
         return runCatching {
             val array = JSONArray(json)
-            List(array.length()) { i ->
-                val item = array.getJSONObject(i)
-                val raw = item.optString("v", "").takeIf { it.toBigDecimalOrNull() != null }
-                HistoryEntry(item.getString("e"), item.getString("r"), item.optLong("t", 0),
-                    item.optString("m", "").ifEmpty { null },
-                    RationalMath.restore(item.optString("q", ""), raw?.toBigDecimalOrNull()), raw)
-            }
+            (0 until array.length()).mapNotNull { i ->
+                runCatching {
+                    val item = array.getJSONObject(i)
+                    val raw = item.optString("v", "").takeIf { it.toBigDecimalOrNull() != null }
+                    val value=raw?.toBigDecimalOrNull()
+                    HistoryEntry(item.getString("e"), item.getString("r"), item.optLong("t", 0),
+                        item.optString("m", "").ifEmpty { null },
+                        RationalMath.restore(item.optString("q", ""), value), raw,
+                        AngleUnit.entries.firstOrNull { it.name == item.optString("a") },
+                        RationalMath.restoreRoot(item.optString("root"),value),
+                        RationalMath.restorePi(item.optString("pi"),value))
+                }.getOrNull()
+            }.take(CalculatorSession.MAX_HISTORY)
         }.getOrDefault(emptyList())
     }
 

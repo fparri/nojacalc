@@ -355,9 +355,14 @@ class SolutionFormatter(
         }
         // Una radice diretta ha una prova semplice: il quadrato della forma riconosciuta
         // deve coincidere esattamente con il radicando razionale e il segno deve essere positivo.
+        if (asFraction && result.piMultiple != null) {
+            val q = result.piMultiple
+            if (q.numerator.abs().toString().length <= 15 && q.denominator.toString().length <= 15)
+                return ratio(q.numerator,"π",q.denominator) to true
+        }
         if (asFraction && result.rootOf != null) {
             val form = ExactForms.recognize(result.value, compound = false, strict = true)
-            if (form is ExactForm.Radical && form.coefficient.numerator.signum() > 0) {
+            if (form is ExactForm.Radical && form.coefficient.numerator.signum() == result.value.signum()) {
                 val square = RationalMath.multiply(form.coefficient, form.coefficient)?.let {
                     RationalMath.multiply(it, Fraction(BigInteger.valueOf(form.radicand), BigInteger.ONE))
                 }

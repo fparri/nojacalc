@@ -82,7 +82,7 @@ app/src/main/java/io/github/fparri/nojacalc/
     ├── ParameterSliders.kt        Cursori dei parametri A–D sotto il grafico, regolabili anche con TalkBack
     ├── CursorBlinker.kt           Cursore lampeggiante: fermo mentre si scrive, spento senza animazioni
     ├── SwipeToDelete.kt           Voce della cronologia da eliminare trascinandola a sinistra
-    ├── Help.kt                    Guida dell'icona "?": una sezione per schermata (testi in res/values*/help.xml)
+    ├── Help.kt                    Guida dell'icona "?": scheda attiva e guida della sezione (testi in res/values*/help.xml)
     ├── HistoryList.kt             Cronologia: dialogo e pannello fisso, voci per giorno, menu, eliminazione
     ├── WipeView.kt                Cancellazione di AC come su una lavagnetta magnetica
     └── ViewUtils.kt               Edge-to-edge, insets, sfondi e altre utilità condivise
@@ -137,18 +137,18 @@ Il motore mantiene il percorso BigDecimal a 34 cifre e, nella valutazione delle 
 arrotondano il risultato: π con la formula di Machin, eˣ dimezzando l'argomento (serie di Taylor e
 quadrati successivi), ln con passi di Halley su eˣ, seno e coseno riducendo l'angolo a [−π/4, π/4],
 arcotangente dimezzando l'angolo. Le potenze non intere sono `e^(y·ln x)`; `e^x` usa direttamente
-l'esponenziale. Residui come sin(π) ≈ 3·10⁻³⁴ (π stesso ha 34 cifre) vengono azzerati.
+l'esponenziale. Il percorso numerico RAD legacy dei campioni conserva tolleranze dedicate; nella calcolatrice i multipli provati di π usano identità, in DEG il quadrante si riduce prima della conversione. Il motore interattivo non azzera indiscriminatamente i valori piccoli; RAD misti vicino ai poli restano soggetti alla precisione finita.
 I test in `PrecisionTest` confrontano i risultati con valori di riferimento calcolati a 40 cifre.
 
-### Aritmetica razionale e provenienza (1.7)
+### Aritmetica razionale e provenienza (1.8)
 
-`RationalMath` normalizza con MCD, positivo il denominatore. Conversione da decimale finito, periodo originale conservato nel token/AST, operazioni razionali (denominatore/numeratore fino a 4096 bit), percentuali, potenze intere, radici perfette. I prodotti incrociati cancellano fattori prima di moltiplicare; le potenze controllano la crescita prima di allocare. I risultati oltre il limite proseguono in BigDecimal senza affermazione di esattezza. Le radici dirette non razionali concedono l'uguaglianza della forma riconosciuta solo con prova esatta del quadrato. Fattoriale con BigInteger e arrotondamento finale; combinatoria/MCD/mcm conservano il razionale quando il risultato intero è provato nei limiti descritti dal codice.
+`RationalMath` normalizza con MCD, positivo il denominatore. Conversione da decimale finito, periodo originale conservato nel token/AST, operazioni razionali (denominatore/numeratore fino a 4096 bit), percentuali, potenze intere, radici perfette. I prodotti incrociati cancellano fattori prima di moltiplicare; le potenze controllano la crescita prima di allocare. I risultati oltre il limite proseguono in BigDecimal senza affermazione di esattezza. ProvenMath conserva ±√q e qπ nelle operazioni locali dimostrabili, anche per radicali compatibili, rapporti, quadrati, angoli notevoli, indici di radice fino a 32 e logaritmi razionali verificati tramite potenze. Non è un CAS; resta il fallback decimale. 0^0=1 è la convenzione già esistente. Fattoriale con BigInteger e arrotondamento finale; combinatoria/MCD/mcm conservano il razionale quando il risultato intero è provato nei limiti descritti dal codice.
 
-`EvalResult.Success` nel percorso `evaluateDetailed` porta valore e metadati opzionali. `CalculatorState` conserva Ans, `CalculatorSession` le variabili e la cronologia; JSON originario invariato per i campi esistenti, nuovi campi opzionali con verifica di coerenza. Richiamo di una frazione in una espressione usa la forma interna a due livelli quando serve. Le altre attività salvano il loro valore numerico senza attribuirgli arbitrariamente una frazione. Il valore della vecchia cronologia resta leggibile. Il calcolo esplicito richiamato dalla cronologia è ancora modificabile.
+`EvalResult.Success` nel percorso `evaluateDetailed` porta valore e metadati opzionali. `CalculatorState` conserva Ans, `CalculatorSession` le variabili e la cronologia; JSON originario invariato per i campi esistenti, nuovi campi opzionali con verifica di coerenza: ansPiMultiple e, per la cronologia, a/root/pi oltre a v/q. La modalità angolare viene recuperata per espressioni trigonometriche con dato noto. STO conserva i razionali, non ancora i metadati non razionali. Richiamo di una frazione in una espressione usa la forma interna a due livelli quando serve. Le altre attività salvano il loro valore numerico senza attribuirgli arbitrariamente una frazione. Il valore della vecchia cronologia resta leggibile. Il calcolo esplicito richiamato dalla cronologia è ancora modificabile.
 
 `SolutionFormatter.calculator` distingue uguaglianza e approssimazione rispetto alla rappresentazione visualizzata. Il periodico deriva dal razionale quando noto. Riconoscimenti numerici senza prova restano approssimati, senza modifiche al perimetro di studio/analisi.
 
-`EvaluationBudget` limita nodi/iterazioni, controlla il tempo monotono dell'anteprima e l'interruzione cooperativa. L'Activity usa un worker singolo con snapshot e revisione, scarta aggiornamenti superati e annulla alla pausa/distruzione. L'uguale resta sincrono, con preflight delle operazioni. Il limite di 40 ms è cooperativo, non garantisce l'interruzione di una singola chiamata Java. Parser posiziona intervalli AST con IdentityHashMap, report per divisore nullo e funzioni non definite. La UI mappa gli offset anche quando Ans viene espanso e mantiene l'errore visibile nelle espressioni lunghe; TalkBack annuncia l'errore e il tratto, se noto.
+`EvaluationBudget` limita nodi/iterazioni, controlla il tempo monotono dell'anteprima e l'interruzione cooperativa. L'Activity usa un worker singolo con snapshot e revisione, scarta aggiornamenti superati e annulla alla pausa/distruzione. Anche = usa il worker: CompletionRequest cattura espressione, revisione, angoli, variabili e metadati; solo l'esito ancora corrente è accettato una volta e salvato nella cronologia. Lo stato è annullabile con il tocco o un altro =; modifica/pausa invalidano il lavoro. STO e fattori primi possono richiedere prima la valutazione asincrona, ma non garantiscono un limite assoluto di durata. Il limite di 40 ms è cooperativo, non garantisce l'interruzione di una singola chiamata Java. Parser posiziona intervalli AST con IdentityHashMap, report per divisore nullo e funzioni non definite. La UI mappa gli offset anche quando Ans viene espanso e mantiene l'errore visibile nelle espressioni lunghe; TalkBack annuncia l'errore e il tratto, se noto.
 
 ### Menu MATH
 
@@ -398,7 +398,7 @@ almeno quanto, si usa quello.
 | File `SharedPreferences` | Contenuto |
 |---|---|
 | `calculator` | calcolo in corso (con il resto di ÷R), unità angolare, formato dei numeri, variabili, frazioni sì/no, colori, schermo acceso |
-| `calculator_history` | cronologia in JSON: `e` espressione, `r` risultato, `t` ora in millisecondi (0 nelle voci delle versioni precedenti, mostrate sotto "Prima"), `m` resto di ÷R |
+| `calculator_history` | cronologia in JSON: `e` espressione, `r` risultato, `t` ora in millisecondi (0 nelle voci delle versioni precedenti, mostrate sotto "Prima"), `m` resto di ÷R; opzionali `v` valore, `q` frazione, `a` angoli, `root` radicando, `pi` coefficiente di π |
 | `equations` | coefficienti di ogni modalità, segni delle disequazioni, modalità scelta, frazioni sì/no |
 | `functions` | funzioni f e g, parametri di tabella e analisi, vista scelta, gradi o radianti |
 | `units` | grandezza scelta, valore scritto, unità di partenza di ogni grandezza |
@@ -495,14 +495,8 @@ cambiare icona, un dialogo avvisa.
   vuoto. 450 ms con decelerazione.
 - **Cursore**: `CursorBlinker` ridisegna il display ogni 530 ms con il cursore trasparente o colorato; ogni
   `render()` lo riaccende e lo ferma per 500 ms. Il cursore compare solo quando non è in fondo.
-- **Guida** (`showHelp`): l'icona "?" (a sinistra della cronologia nella calcolatrice, in fondo alla barra
-  nelle altre schermate, `PadAction.ShowHelp`) apre un dialogo con tutte le sezioni (Calcolatrice, Equazioni,
-  Funzioni, Unità), a partire da quella della schermata. Al suo posto non ci sono più istruzioni sparse nelle
-  schermate (le schede dei risultati restano nascoste finché non c'è un risultato) né una guida al primo avvio.
-  I testi sono array di risorse (titolo, testo, …) generati da `tools/help_content.py`: si modificano lì.
-  Gli esempi numerici della guida (sconti, proporzioni, equivalenze) sono controllati da `HelpExamplesTest`:
-  se cambi un esempio, aggiorna anche il test.
-- **Barre in alto**: `naturalWidth()` misura i chip con testo, spunta e padding; `LayoutPolicy.toolbarFits` confronta il budget con le icone da 48 dp e i margini. Se insufficiente, le azioni e i chip occupano due righe; scorrimento orizzontale come fallback per finestre o font estremi. I titoli usano 22 sp e possono andare su due righe, senza autosize a 12 sp. I tasti con la sola icona mantengono `tooltipText`.
+- **Guida** (`HelpTopic`, `showHelp`): il pulsante ? apre esempi essenziali della scheda e operazione attiva; «Guida della sezione» apre solo il relativo approfondimento. Non ci sono tutorial al primo avvio o spiegazioni sparse; testi IT/EN generati da `tools/help_content.py`. Verifiche numeriche in `HelpExamplesTest` e `MathematicalReliabilityTest`.
+- **Barre in alto**: `naturalWidth()` misura i chip con testo, spunta e padding; `LayoutPolicy.toolbarFits` confronta il budget con le icone da 48 dp e i margini. Se insufficiente, le azioni e i chip occupano due righe; scorrimento orizzontale come fallback per finestre o font estremi. I titoli usano 22 sp e possono andare su due righe (tre nei fogli con font scale ≥1,3), senza autosize a 12 sp. I tasti con la sola icona mantengono `tooltipText`.
 - **Spazi e campi**: `UiMetrics` (8 dp, 16 dp, 48 dp, 18/16 sp). `SheetActivity.scaffold` assegna alla tastiera fino al 53% dell’altezza misurata, con preferenza per righe numeriche da 48 dp; l’editor usa lo spazio residuo. In orizzontale `sheetSideBySide` considera lo spazio dei fogli indipendentemente dalla cronologia. In Funzioni, `attachBody` sposta i campi condivisi solo al cambio scheda; Analisi/Studio scorrono, Tabella/Grafico conservano pannelli a peso. Chip Tastiera, Calcola al posto di = in Analisi/Studio e pulsante equivalente solo quando il tastierino è nascosto; `PopupMenu` nativo per i cinque versi, `FunctionSheet.limitSide` non più ciclico. `revealResult` porta in vista l’inizio dei risultati, `revealSelected` il campo scelto. Statistica: separazione righe/colonne, azioni arrotondate, frequenze più compatte e IME chiuso dopo calcolo esplicito riuscito. Non è stato collaudato il rendering Android.
 - **Caselle** (`CellInput`): la casella appena selezionata (tocco, ◀ ▶, dopo =) è "nuova" e il suo testo è
   evidenziato come una selezione (`replaceableText`). Il primo tasto che inizia un valore (cifra, virgola, −,
@@ -566,17 +560,17 @@ Non caricare mai il keystore o `keystore.txt` nel repository: il `.gitignore` es
 
 ### Pubblicare una versione
 
-Le compilazioni normali hanno la versione `1.7.<numero dell'esecuzione>`. Per una versione ufficiale si crea un
+Le compilazioni normali hanno la versione `1.8.<numero dell'esecuzione>`. Per una versione ufficiale si crea un
 tag che comincia con `v`: la compilazione usa il numero del tag (senza la v) e pubblica una Release con `nojacalc-X.Y.Z.apk` e `nojacalc-X.Y.Z-source.zip` (sorgente del commit del tag).
 
 ```bash
-git tag v1.7.0
-git push origin v1.7.0
+git tag v1.8.0
+git push origin v1.8.0
 ```
 
-Dal sito: **Releases → Draft a new release → Choose a tag**, scrivi `v1.7.0`, scegli **Create new tag on publish**
-con target `main`, poi **Publish release**. Dopo qualche minuto l'APK firmato `nojacalc-1.7.0.apk` e lo ZIP sorgente `nojacalc-1.7.0-source.zip` compaiono tra i file della Release.
-La 1.7.0 è candidata locale (aritmetica razionale, provenienza, errori e anteprima), non una release stabile attestata. Eseguire i comandi di pubblicazione soltanto dopo i gate del MASTER e l’autorizzazione dell’autore. Per le versioni successive, allineare la versione locale in Gradle e la serie delle compilazioni normali in `.github/workflows/build.yml`.
+Dal sito: **Releases → Draft a new release → Choose a tag**, scrivi `v1.8.0`, scegli **Create new tag on publish**
+con target `main`, poi **Publish release**. Dopo qualche minuto l'APK firmato `nojacalc-1.8.0.apk` e lo ZIP sorgente `nojacalc-1.8.0-source.zip` compaiono tra i file della Release.
+La 1.8.0 è candidata locale (provenienza estesa, trigonometria, cronologia, calcolo esplicito asincrono e Help contestuale), non una release stabile attestata. Eseguire i comandi di pubblicazione soltanto dopo i gate del MASTER e l’autorizzazione dell’autore. Per le versioni successive, allineare la versione locale in Gradle e la serie delle compilazioni normali in `.github/workflows/build.yml`.
 
 ## Personalizzare
 

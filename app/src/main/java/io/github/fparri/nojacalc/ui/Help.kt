@@ -20,50 +20,42 @@ enum class HelpSection(val title: Int, val texts: Int) {
     STATISTICS(R.string.statistics, R.array.help_statistics),
 }
 
-/**
- * Guida dell'icona "?": tutte le sezioni in un solo elenco da scorrere, che comincia da quella della
- * schermata da cui la si chiede. I titoli sono intestazioni per TalkBack, così si salta da una all'altra.
- */
-fun Activity.showHelp(palette: Palette, current: HelpSection) {
+/** Il tema specifico della scheda; la guida completa resta quella della singola sezione. */
+data class HelpTopic(val title: Int, val texts: Int)
+
+fun Activity.showHelp(palette: Palette, current: HelpSection, topic: HelpTopic? = when(current) {
+    HelpSection.CALCULATOR -> HelpTopic(R.string.calculator,R.array.help_topic_calc)
+    HelpSection.UNITS -> HelpTopic(R.string.units,R.array.help_topic_units)
+    else -> null
+}, full: Boolean = false) {
     val list = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(dp(24), dp(4), dp(24), dp(16))
     }
-    for (section in listOf(current) + HelpSection.entries.filter { it != current }) {
-        val heading = TextView(this).apply {
-            setText(section.title)
-            textSize = 20f
+    val array = if (full) current.texts else topic?.texts ?: current.texts
+    resources.getStringArray(array).toList().chunked(2).forEach { (title, text) ->
+        list.addView(TextView(this).apply {
+            this.text = title
+            textSize = 16f
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            setTextColor(palette.accent)
-            setPadding(0, if (list.childCount == 0) 0 else dp(28), 0, dp(4))
+            setTextColor(palette.onBackground)
+            setPadding(0, dp(16), 0, dp(4))
             markAsHeading()
-        }
-        list.addView(heading, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-        resources.getStringArray(section.texts).toList().chunked(2).forEach { (title, text) ->
-            list.addView(
-                TextView(this).apply {
-                    this.text = title
-                    textSize = 16f
-                    typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                    setTextColor(palette.onBackground)
-                    setPadding(0, dp(12), 0, dp(2))
-                },
-                LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT),
-            )
-            list.addView(
-                TextView(this).apply {
-                    this.text = text
-                    textSize = 15f
-                    setTextColor(palette.onBackgroundVariant)
-                    setLineSpacing(0f, 1.15f)
-                },
-                LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT),
-            )
-        }
+        }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+        list.addView(TextView(this).apply {
+            this.text = text
+            textSize = 16f
+            setTextColor(palette.onBackgroundVariant)
+            setLineSpacing(0f,1.15f)
+        }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
     }
     AlertDialog.Builder(this)
-        .setTitle(R.string.help)
+        .setTitle(if (full) current.title else topic?.title ?: current.title)
         .setView(ScrollView(this).apply { addView(list) })
         .setPositiveButton(R.string.close, null)
-        .show()
+        .apply {
+            if (!full && topic != null) setNeutralButton(R.string.help_full_section) { _,_ ->
+                showHelp(palette,current,topic,true)
+            }
+        }.show()
 }
